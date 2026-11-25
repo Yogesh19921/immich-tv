@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Build, install and launch the app on the Fire TV.
+#   scripts/deploy.sh            # debug build
+#   scripts/deploy.sh release    # R8-minified build (signed with the debug key unless keystore.properties exists)
+# Environment: FIRETV=host:port (default 10.10.0.99:5555), NO_LAUNCH=1 to skip launching.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+# shellcheck source=scripts/env.sh
+source "$ROOT/scripts/env.sh"
+
+VARIANT="${1:-debug}"
+case "$VARIANT" in
+  debug)   TASK=":app:installDebug";   PKG="app.immichtv.debug" ;;
+  release) TASK=":app:installRelease"; PKG="app.immichtv" ;;
+  *) echo "usage: $0 [debug|release]" >&2; exit 2 ;;
+esac
+
+adb connect "$FIRETV" >/dev/null
+if ! adb -s "$FIRETV" get-state >/dev/null 2>&1; then
+  echo "Fire TV $FIRETV is not reachable over ADB." >&2
+  exit 1
+fi
+
+# AGP installs to the device named by ANDROID_SERIAL.
+ANDROID_SERIAL="$FIRETV" "$ROOT/gradlew" -p "$ROOT" "$TASK"
+
+if [ "${NO_LAUNCH:-0}" != "1" ]; then
+  adb -s "$FIRETV" shell am force-stop "$PKG" >/dev/null 2>&1 || true
+  adb -s "$FIRETV" shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+  echo "Launched $PKG on $FIRETV"
+fi

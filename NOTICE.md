@@ -1,0 +1,19 @@
+# Third-party notices
+
+Immich TV (unofficial) is a community project and is **not affiliated with or endorsed by the Immich
+project or Amazon**. "Immich" is a trademark of its owners; "Fire TV" and "Amazon Photos" are
+trademarks of Amazon.com, Inc. No Amazon fonts, logos or assets are used.
+
+The combined work is distributed under the **GNU Affero General Public License v3.0 or later**
+(see `LICENSE`). It incorporates, or is derived from, the following works:
+
+| Component | Source | License | How it is used |
+|---|---|---|---|
+| Immich Android TV | https://github.com/giejay/Immich-Android-TV | GPL-3.0 | Selected logic is ported (API quirks and models, timeline logic, screensaver) with attribution headers in the affected files. |
+| MediaSliderView | https://github.com/giejay/MediaSliderView | Apache-2.0 | Vendored as the `:mediaslider` module (slideshow and viewer engine). |
+| Immich (server, web, mobile) | https://github.com/immich-app/immich | AGPL-3.0 | Translations (`i18n/*.json`), brand colors and API definition (OpenAPI spec) are reused. No application code is copied. |
+| AndroidX / Jetpack Compose / Media3 | https://developer.android.com | Apache-2.0 | Libraries. |
+| Coil, OkHttp, Retrofit, kotlinx.serialization, kotlinx.coroutines | various | Apache-2.0 | Libraries. |
+| ThumbHash (algorithm) | https://github.com/evanw/thumbhash | MIT / public domain | Re-implemented in Kotlin. |
+
+Files derived from the GPL-3.0 and Apache-2.0 works above carry a header naming the original project.

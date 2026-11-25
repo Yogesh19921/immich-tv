@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Rounded dark tile -->
+    <path
+        android:fillColor="#1A2130"
+        android:pathData="M24,0 H84 A24,24 0 0 1 108,24 V84 A24,24 0 0 1 84,108 H24 A24,24 0 0 1 0,84 V24 A24,24 0 0 1 24,0 Z" />
+    <!-- Four-petal flower, one petal per Immich brand color -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.82"
+        android:scaleY="0.82">
+        <group android:pivotX="54" android:pivotY="54" android:rotation="45">
+            <path
+                android:fillColor="#ED79B5"
+                android:pathData="M54,54 C35,43 33,17 54,7 C75,17 73,43 54,54 Z" />
+            <group android:pivotX="54" android:pivotY="54" android:rotation="90">
+                <path
+                    android:fillColor="#FFB400"
+                    android:pathData="M54,54 C35,43 33,17 54,7 C75,17 73,43 54,54 Z" />
+            </group>
+            <group android:pivotX="54" android:pivotY="54" android:rotation="180">
+                <path
+                    android:fillColor="#1E83F7"
+                    android:pathData="M54,54 C35,43 33,17 54,7 C75,17 73,43 54,54 Z" />
+            </group>
+            <group android:pivotX="54" android:pivotY="54" android:rotation="270">
+                <path
+                    android:fillColor="#18C249"
+                    android:pathData="M54,54 C35,43 33,17 54,7 C75,17 73,43 54,54 Z" />
+            </group>
+        </group>
+    </group>
+</vector>
