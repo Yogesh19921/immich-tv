@@ -8,6 +8,7 @@ import app.immichtv.core.data.map.MapRepository
 import app.immichtv.core.net.ApiError
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -52,19 +53,21 @@ class MapViewModel(private val repository: MapRepository) : ViewModel() {
         load()
     }
 
+    private var loading: Job? = null
+
     fun retry() = load()
 
     private fun load() {
         mutableState.value = MapUiState.Loading
-        viewModelScope.launch {
+        loading?.cancel()
+        loading = viewModelScope.launch {
             try {
-                val ready = coroutineScope {
+                val (index, styleUrl) = coroutineScope {
                     val style = async { repository.styleUrl(dark = true) }
                     val markers = async { repository.markers() }
-                    val index = withContext(Dispatchers.Default) { MapMarkerIndex.from(markers.await()) }
-                    index to style.await()
+                    withContext(Dispatchers.Default) { MapMarkerIndex.from(markers.await()) } to style.await()
                 }
-                mutableState.value = if (ready.first.size == 0) MapUiState.Empty else MapUiState.Ready(ready.first, ready.second)
+                mutableState.value = if (index.size == 0) MapUiState.Empty else MapUiState.Ready(index, styleUrl)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
