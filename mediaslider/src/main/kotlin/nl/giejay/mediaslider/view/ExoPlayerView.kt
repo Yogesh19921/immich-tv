@@ -13,6 +13,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.LoadControl // IMMICH-TV: createLoadControl may return a host supplied LoadControl
 import androidx.media3.exoplayer.RenderersFactory // IMMICH-TV: setupPlayer takes any RenderersFactory instead of NextRenderersFactory
 import androidx.media3.ui.PlayerView
 import com.bumptech.glide.Glide
@@ -143,7 +144,8 @@ class ExoPlayerView @JvmOverloads constructor(context: Context, resourceId: Int,
     }
 
     @OptIn(UnstableApi::class)
-    private fun createLoadControl(config: MediaSliderConfiguration): DefaultLoadControl {
+    private fun createLoadControl(config: MediaSliderConfiguration): LoadControl {
+        config.loadControl?.let { return it() } // IMMICH-TV: host supplied LoadControl wins over useLargeVideoBuffer
         val builder = DefaultLoadControl.Builder()
         if (config.useLargeVideoBuffer) {
             builder

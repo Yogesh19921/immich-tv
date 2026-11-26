@@ -3,6 +3,7 @@ package nl.giejay.mediaslider.config
 import android.content.Context
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.LoadControl
 import androidx.media3.exoplayer.RenderersFactory
 import nl.giejay.mediaslider.adapter.MetaDataItem
 import nl.giejay.mediaslider.model.SliderItemViewHolder
@@ -13,7 +14,7 @@ import nl.giejay.mediaslider.plugin.SliderViewPlugin
 import nl.giejay.mediaslider.transformations.GlideTransformations
 import nl.giejay.mediaslider.util.LoadMore
 
-@OptIn(UnstableApi::class) // IMMICH-TV: renderersFactory exposes a Media3 unstable type
+@OptIn(UnstableApi::class) // IMMICH-TV: renderersFactory / loadControl expose Media3 unstable types
 class MediaSliderConfiguration(
     val startPosition: Int,
     val interval: Int,
@@ -41,7 +42,10 @@ class MediaSliderConfiguration(
     var viewPlugins: List<SliderViewPlugin<*>> = emptyList(),
     var keyEventPlugins: List<SliderKeyEventPlugin> = emptyList(),
     // IMMICH-TV: builds the ExoPlayer renderers for each video page; see nl.giejay.mediaslider.player.defaultRenderersFactory
-    val renderersFactory: (Context) -> RenderersFactory = ::defaultRenderersFactory
+    val renderersFactory: (Context) -> RenderersFactory = ::defaultRenderersFactory,
+    // IMMICH-TV: builds the LoadControl of each video player and wins over useLargeVideoBuffer. Media3 buffers video
+    // in the Java heap: DefaultLoadControl grows to about 137 MiB, useLargeVideoBuffer to 384 MiB or more.
+    val loadControl: (() -> LoadControl)? = null
 ) {
     val isGradiantOverlayVisible: Boolean
         get() = (metaDataConfig.isNotEmpty()) && this.gradiantOverlay
