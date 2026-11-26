@@ -56,4 +56,15 @@ class AlbumDetailViewModelTest {
         assertFalse(anAlbum("b", members = listOf(member(ALEX)), activity = false).hasActivity)
         assertFalse(anAlbum("c", members = emptyList(), activity = true).hasActivity)
     }
+
+    @Test
+    fun theViewerOffersCommentsOnSharedAlbumsAndTheCoverOnlyToTheOwner() {
+        val mine = anAlbum("a", members = listOf(member(ALEX)))
+        val theirs = anAlbum("b", owner = ALEX, members = listOf(member(ME)))
+        val unshared = anAlbum("c")
+
+        assertEquals(AlbumViewerOptions(comments = true, setCover = true), AlbumViewerOptions.of(mine, ME))
+        assertEquals(AlbumViewerOptions(comments = true, setCover = false), AlbumViewerOptions.of(theirs, ME))
+        assertEquals(AlbumViewerOptions(comments = false, setCover = true), AlbumViewerOptions.of(unshared, ME))
+    }
 }
