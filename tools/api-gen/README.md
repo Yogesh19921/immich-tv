@@ -24,6 +24,9 @@ python3 tools/api-gen/generate.py --config other.json
 
 The hand-written files next to the generated package (`ImmichJson.kt`, `ImmichApiFactory.kt`) are never touched.
 
+`python3 -m unittest discover -s tools/api-gen -p 'test_*.py'` runs the generator's own tests, which use a synthetic spec
+with shapes the Immich spec does not contain yet (inline enums, keyword names, ...).
+
 ## Moving to a newer Immich server version
 
 1. Save the OpenAPI JSON of the new stable release (`open-api/immich-openapi-specs.json` in the Immich repository at

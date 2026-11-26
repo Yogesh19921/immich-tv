@@ -512,7 +512,9 @@ class Generator:
                 return KType(self.integer_type(schema, prop_path), nullable)
             name = self.unique_name(hint)
             fctx.decls.append(self.render_string_enum(name, schema, fctx))
-            return self.enum_type(name, nullable, fctx, element, annotate_enums)
+            if element and annotate_enums:  # an inline enum has no file of its own: its serializer sits next to it
+                fctx.decls.append(self.render_lenient_serializer(name, fctx))
+            return self.enum_type(name, nullable, fctx, element, annotate_enums, own_file=False)
         if t == "string":
             return KType("String", nullable)
         if t == "integer":
@@ -546,9 +548,11 @@ class Generator:
         fctx.imports.add(JSON_ELEMENT_IMPORT)
         return KType("JsonElement", nullable, kind="json")
 
-    def enum_type(self, name: str, nullable: bool, fctx: FileCtx, element: bool, annotate_enums: bool) -> KType:
+    def enum_type(self, name: str, nullable: bool, fctx: FileCtx, element: bool, annotate_enums: bool,
+                  own_file: bool = True) -> KType:
         if element and annotate_enums:
-            self.lenient_enums.add(name)
+            if own_file:
+                self.lenient_enums.add(name)  # the serializer is appended to the enum's own file later
             fctx.imports.add("kotlinx.serialization.Serializable")
             text = "@Serializable(with = %sLenientSerializer::class) %s" % (name, name)
             return KType(text, nullable, enum=name, kind="enum")
