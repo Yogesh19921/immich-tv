@@ -1,0 +1,87 @@
+{
+  "$comment": "Configuration for tools/api-gen/generate.py - see tools/api-gen/README.md for every key.",
+  "spec": "core/api-spec/immich-openapi-v3.4.2.json",
+  "output": "core/src/main/kotlin/app/immichtv/core/api/generated",
+  "package": "app.immichtv.core.api.generated",
+  "apiInterface": "ImmichApi",
+
+  "includeTags": [
+    "Server",
+    "Config (public)",
+    "Config (user)",
+    "Authentication",
+    "Users",
+    "Timeline",
+    "Assets",
+    "Asset files",
+    "Search",
+    "Albums",
+    "People",
+    "Faces",
+    "Memories",
+    "Map",
+    "Shared links",
+    "Partners",
+    "Stacks",
+    "Tags",
+    "Trash",
+    "Activities",
+    "Views",
+    "Duplicates",
+    "Notifications",
+    "Sessions"
+  ],
+  "excludeTags": [
+    "Libraries",
+    "Jobs",
+    "Queues",
+    "Maintenance (admin)",
+    "Plugins",
+    "Workflows",
+    "Passkeys",
+    "API keys",
+    "Database Backups (admin)",
+    "Cluster groups",
+    "System config",
+    "System metadata",
+    "Download",
+    "Sync"
+  ],
+  "excludeTagSuffixes": ["(admin)"],
+
+  "keepDeprecatedOperations": ["getServerFeatures", "getServerConfig"],
+  "excludeOperations": {},
+  "excludePathPrefixes": {
+    "/oauth/": "OAuth flow relies on browser redirects; the app only supports password login"
+  },
+
+  "models": "reachable",
+  "extraModels": [],
+
+  "int64Properties": [
+    "ExifResponseDto.fileSizeInByte",
+    "SyncAssetExifV1.fileSizeInByte",
+    "*.quotaSizeInBytes",
+    "*.quotaUsageInBytes",
+    "ServerStatsResponseDto.usage*",
+    "UsageByUserDto.usage*",
+    "ServerStorageResponseDto.disk*Raw",
+    "DownloadResponse.archiveSize",
+    "DownloadUpdate.archiveSize",
+    "DownloadInfoDto.archiveSize",
+    "DownloadResponseDto.totalSize",
+    "DownloadArchiveInfo.size",
+    "LibraryStatsResponseDto.usage",
+    "DatabaseBackupDto.filesize",
+    "AdminConfigOAuthDto.defaultStorageQuota",
+    "QueueJobResponseDto.timestamp"
+  ],
+
+  "parameterRenames": {
+    "searchMemories.for": "forDate",
+    "memoriesStatistics.for": "forDate"
+  },
+
+  "annotateDeprecated": false,
+  "propertyOverrides": {}
+}
