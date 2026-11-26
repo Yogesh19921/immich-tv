@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.MaterialTheme
@@ -55,20 +56,30 @@ fun DetailScaffold(
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalAlignment = Alignment.Bottom,
             ) {
-                Text(title, style = MaterialTheme.typography.headlineMedium, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
-                if (subtitle != null) {
+                // The title and count take whatever the actions leave; the title shrinks first.
+                Row(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalAlignment = Alignment.Bottom,
+                ) {
                     Text(
-                        subtitle,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = ImmichColors.TextSecondary,
-                        modifier = Modifier.padding(bottom = 3.dp),
+                        title,
+                        style = MaterialTheme.typography.headlineMedium,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
                     )
+                    if (subtitle != null) {
+                        Text(
+                            subtitle,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = ImmichColors.TextSecondary,
+                            modifier = Modifier.padding(bottom = 3.dp),
+                            maxLines = 1,
+                        )
+                    }
                 }
-                if (actions != null) {
-                    Box(modifier = Modifier.weight(1f))
-                    actions()
-                }
+                if (actions != null) actions()
             }
             content()
         }
