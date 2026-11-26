@@ -16,6 +16,8 @@ keystore.properties
 .venv-tools/
 __pycache__/
 tools/i18n-convert/.cache/
+# Generated test media for the mock Immich server (tools/mock-immich/make_test_video.sh)
+tools/mock-immich/testdata/
 
 # macOS
 .DS_Store

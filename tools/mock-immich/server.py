@@ -23,6 +23,7 @@ import json
 import random
 import re
 import struct
+import sys
 import threading
 import time
 import uuid
@@ -365,7 +366,7 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError:
             return None
 
-    def _send(self, code, payload=None, ctype="application/json"):
+    def _send(self, code, payload=None, ctype="application/json", headers=None):
         if payload is None:
             self.send_response(code)
             self.send_header("Content-Length", "0")
@@ -377,6 +378,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(data)))
         if ctype.startswith("image/"):
             self.send_header("Cache-Control", "private, max-age=3600")
+        for name, value in (headers or {}).items():
+            self.send_header(name, value)
         self.end_headers()
         try:
             self.wfile.write(data)
@@ -829,11 +832,38 @@ def _markers(h, m, q, b):
             for a in DATA.assets.values() if not a["trashed"] and not a["deleted"] and a["visibility"] == "timeline"]
 
 
+def load_plugins():
+    """Imports every tools/mock-immich/routes_*.py and calls its install(server): the way to add endpoints.
+
+    A plugin registers routes with `server.route(method, regex)` (same signature as the built-in handlers:
+    `fn(handler, match, query, body)` returning a dict/list (200), `None` (204) or `(status, payload[, ctype])`)
+    and reads or changes state through `server.DATA` (reset by POST /__reset: always go through `server.DATA`,
+    never keep a reference to it). Extra state a plugin needs should live on `server.DATA` too, created lazily
+    with `getattr(server.DATA, "my_state", None)`, so that /__reset clears it.
+    """
+    import importlib.util
+
+    here = Path(__file__).resolve().parent
+    me = sys.modules[__name__]
+    for path in sorted(here.glob("routes_*.py")):
+        spec = importlib.util.spec_from_file_location(path.stem, path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        before = len(ROUTES)
+        module.install(me)
+        # Routes of a plugin come before the built-in ones, so a plugin can refine or replace a built-in endpoint.
+        added = ROUTES[before:]
+        del ROUTES[before:]
+        ROUTES[0:0] = added
+        print(f"loaded plugin {path.name} ({len(added)} routes)", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, default=2283)
     parser.add_argument("--host", default="0.0.0.0")
     args = parser.parse_args()
+    load_plugins()
     server = ThreadingHTTPServer((args.host, args.port), Handler)
     server.daemon_threads = True
     print(f"Mock Immich on http://{args.host}:{args.port} (PIN {PIN})", flush=True)
@@ -841,4 +871,6 @@ def main():
 
 
 if __name__ == "__main__":
+    # Run as a script the module is called __main__; make the same module reachable under the name plugins expect.
+    sys.modules.setdefault("mock_immich_server", sys.modules[__name__])
     main()
