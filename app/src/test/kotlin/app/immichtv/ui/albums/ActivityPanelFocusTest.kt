@@ -4,12 +4,14 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.AnnotatedString
 import app.immichtv.ui.theme.ImmichTvTheme
@@ -144,6 +146,21 @@ class ActivityPanelFocusTest {
 
         assertTrue(gateway.calls.contains("addComment(alb|null|Great trip!)"))
         rule.onNodeWithText("Great trip!").assertExists()
+    }
+
+    @Test
+    fun sendingFromTheKeyboardPostsClearsTheFieldAndMovesFocusToSend() {
+        show()
+        type("From the keyboard")
+        rule.press("down*4")
+        rule.onNode(hasSetTextAction()).assertIsFocused()
+
+        rule.onNode(hasSetTextAction()).performImeAction()
+        rule.settle()
+
+        assertTrue(gateway.calls.contains("addComment(alb|null|From the keyboard)"))
+        rule.onNode(hasSetTextAction()).assertTextEquals("")
+        rule.assertFocusedText("Send")
     }
 
     @Test

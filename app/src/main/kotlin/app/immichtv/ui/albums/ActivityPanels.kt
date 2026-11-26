@@ -35,6 +35,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -153,12 +154,14 @@ private fun ColumnScope.ActivityContent(
 ) {
     val likeFocus = remember { FocusRequester() }
     val restoreFocus = remember { FocusRequester() }
+    val sendFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) {
         val restored = restoreId != null && restoreFocus.requestFocusWhenReady(attempts = 6)
         if (!restored) likeFocus.requestFocusWhenReady()
     }
     val you = stringResource(R.string.albums_you)
     val now = remember(view) { LocalDateTime.now() }
+    val keyboard = LocalSoftwareKeyboardController.current
 
     PanelRow(
         label = stringResource(if (view.likedByMe) R.string.albums_liked else R.string.albums_like),
@@ -203,7 +206,12 @@ private fun ColumnScope.ActivityContent(
         value = state.draft,
         onValueChange = model::setDraft,
         imeAction = ImeAction.Send,
-        onImeAction = model::post,
+        onImeAction = {
+            keyboard?.hide()
+            // A text field that keeps focus ignores the cleared draft, so hand focus to Send before the comment goes.
+            sendFocus.requestFocus()
+            model.post()
+        },
         modifier = Modifier.padding(horizontal = 6.dp),
     )
     PanelRow(
@@ -211,6 +219,7 @@ private fun ColumnScope.ActivityContent(
         icon = AlbumIcons.Send,
         detail = if (state.posting) "…" else null,
         onClick = model::post,
+        modifier = Modifier.focusRequester(sendFocus),
     )
 }
 

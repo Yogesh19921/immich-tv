@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
@@ -123,6 +124,7 @@ private fun FilterChip(label: String, selected: Boolean, onClick: () -> Unit, mo
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             color = if (selected || focused) ImmichColors.TextPrimary else ImmichColors.TextSecondary,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -143,7 +145,7 @@ private fun SortButton(sort: AlbumSort, onClick: () -> Unit, modifier: Modifier 
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Image(AlbumIcons.Sort, contentDescription = null, colorFilter = ColorFilter.tint(ImmichColors.Primary), modifier = Modifier.size(20.dp))
-        Text(sortLabel(sort.key), fontSize = 15.sp, color = ImmichColors.TextPrimary, maxLines = 1)
+        Text(sortLabel(sort.key), fontSize = 15.sp, color = ImmichColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
         Image(
             if (sort.descending) AlbumIcons.ArrowDownward else AlbumIcons.ArrowUpward,
             contentDescription = null,

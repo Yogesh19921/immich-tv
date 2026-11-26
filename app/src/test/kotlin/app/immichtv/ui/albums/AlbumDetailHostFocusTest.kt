@@ -118,6 +118,24 @@ class AlbumDetailHostFocusTest {
     }
 
     @Test
+    fun backInASubPageWalksUpInsideTheOverlayBeforeClosingIt() {
+        show(sharedAlbum)
+        focus(host.optionsFocus)
+        rule.press("center down center")
+        rule.onNode(hasSetTextAction()).assertExists()
+
+        rule.back()
+
+        rule.onNodeWithText("Sort order").assertExists()
+        rule.assertFocusedText("Change name")
+
+        rule.back()
+
+        rule.onNodeWithText("Sort order").assertDoesNotExist()
+        rule.assertFocusedText("Options")
+    }
+
+    @Test
     fun aRenameInTheOptionsReachesTheLoadedAlbum() {
         show(sharedAlbum)
         focus(host.optionsFocus)

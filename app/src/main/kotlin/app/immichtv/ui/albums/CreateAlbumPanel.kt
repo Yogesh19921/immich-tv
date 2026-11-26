@@ -1,14 +1,15 @@
 package app.immichtv.ui.albums
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -40,6 +41,7 @@ internal fun CreateAlbumContent(model: CreateAlbumModel, onCancel: () -> Unit) {
     val fallbackName = stringResource(R.string.immich_unnamed_album)
     val nameFocus = rememberInitialFocus()
     val descriptionFocus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
     AlbumPanel(stringResource(R.string.immich_create_album)) {
         TvTextField(
             label = stringResource(R.string.immich_album_name),
@@ -55,7 +57,10 @@ internal fun CreateAlbumContent(model: CreateAlbumModel, onCancel: () -> Unit) {
             value = state.description,
             onValueChange = model::setDescription,
             imeAction = ImeAction.Done,
-            onImeAction = { model.create(fallbackName) },
+            onImeAction = {
+                keyboard?.hide()
+                model.create(fallbackName)
+            },
             modifier = Modifier.padding(horizontal = 6.dp).focusRequester(descriptionFocus),
         )
         if (state.failed) PanelNote(stringResource(R.string.immich_errors_failed_to_create_album), isError = true)

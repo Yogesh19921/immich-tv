@@ -10,11 +10,13 @@ import app.immichtv.core.data.actions.UserItem
 import app.immichtv.ui.common.Load
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.Clock
 import java.time.Duration
 import java.time.LocalDateTime
@@ -283,10 +285,13 @@ class AlbumOptionsModel(
         _state.update { it.copy(busy = true, problem = null) }
         scope.launch {
             try {
-                block()
-                gateway.notifyChanged()
-                // Stays busy: the album is gone and its screen is closing.
-                onDeleted()
+                // Not cancelled when the panel goes away: once asked, the album is gone and its screen must close.
+                withContext(NonCancellable) {
+                    block()
+                    gateway.notifyChanged()
+                    // Stays busy: the album is gone and its screen is closing.
+                    onDeleted()
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -298,7 +303,8 @@ class AlbumOptionsModel(
 
     /**
      * Runs one change: [block] asks the server, then the album is read again (or patched with [patch] when that read
-     * fails) and [then] gets the result of [block].
+     * fails) and [then] gets the result of [block]. The change is carried through even if the panel is closed meanwhile,
+     * so the screen behind it still hears about the new album.
      */
     private fun <T> change(patch: (AlbumItem) -> AlbumItem, then: (T) -> Unit = {}, block: suspend () -> T) {
         if (_state.value.busy) return
@@ -306,12 +312,14 @@ class AlbumOptionsModel(
         _state.update { it.copy(busy = true, problem = null) }
         scope.launch {
             try {
-                val result = block()
-                gateway.notifyChanged()
-                val fresh = reread(before.id) ?: patch(before)
-                _state.update { it.copy(album = fresh, busy = false) }
-                onChanged(fresh)
-                then(result)
+                withContext(NonCancellable) {
+                    val result = block()
+                    gateway.notifyChanged()
+                    val fresh = reread(before.id) ?: patch(before)
+                    _state.update { it.copy(album = fresh, busy = false) }
+                    onChanged(fresh)
+                    then(result)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

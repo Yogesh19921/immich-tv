@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -235,13 +236,17 @@ private fun TextEditPage(
 ) {
     var text by remember { mutableStateOf(initial) }
     val fieldFocus = rememberInitialFocus()
+    val keyboard = LocalSoftwareKeyboardController.current
     AlbumPanel(title) {
         TvTextField(
             label = label,
             value = text,
             onValueChange = { text = it },
             imeAction = ImeAction.Done,
-            onImeAction = { onSave(text) },
+            onImeAction = {
+                keyboard?.hide()
+                onSave(text)
+            },
             modifier = Modifier.padding(horizontal = 6.dp).focusRequester(fieldFocus),
         )
         state.problem?.let { PanelNote(it.text(), isError = true) }

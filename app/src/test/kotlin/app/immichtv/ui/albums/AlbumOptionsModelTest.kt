@@ -5,7 +5,9 @@ import app.immichtv.core.data.actions.AlbumAssetOrder
 import app.immichtv.core.data.actions.AlbumRole
 import app.immichtv.ui.common.Load
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.Assert.assertEquals
@@ -131,6 +133,22 @@ class AlbumOptionsModelTest {
         assertTrue(model.state.value.album.isActivityEnabled)
 
         assertEquals("setActivityEnabled(alb|false)", gateway.calls.first())
+    }
+
+    @Test
+    fun aChangeCarriesOnWhenThePanelIsClosedMeanwhile() {
+        val job = Job()
+        val album = anAlbum("alb", name = "Holiday")
+        gateway.albums[album.id] = album
+        val model = AlbumOptionsModel(CoroutineScope(UnconfinedTestDispatcher() + job), gateway, album, onChanged = { changed += it })
+        val held = CompletableDeferred<Unit>().also { gateway.gate = it }
+
+        model.toggleOrder()
+        job.cancel() // the user pressed Back: the panel and its scope are gone
+        held.complete(Unit)
+
+        assertEquals(1, gateway.notified)
+        assertEquals(listOf(AlbumAssetOrder.OLDEST_FIRST), changed.map { it.order })
     }
 
     @Test
