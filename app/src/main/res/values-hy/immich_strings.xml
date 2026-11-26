@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  GENERATED FILE - DO NOT EDIT. Regenerate: python3 tools/i18n-convert/convert.py
+  Source: i18n/hy.json of https://github.com/immich-app/immich at v3.4.2 (GNU AGPL-3.0, see NOTICE.md).
+  Subset of tools/i18n-convert/keys.txt; keys a locale does not translate fall back to values/.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="all">
+    <string name="immich_photos">Նկարներ</string>
+    <string name="immich_search">Փնտրե</string>
+    <string name="immich_trash">Աղբ</string>
+    <string name="immich_shared_with_me">Ինձ հետ կիսված</string>
+    <string name="immich_back">Հետ</string>
+    <string name="immich_yes">Այո</string>
+    <string name="immich_add">Ավելացնել</string>
+    <string name="immich_save">Պահե</string>
+    <string name="immich_delete">Ջնջել</string>
+    <string name="immich_unknown">Անհայտ</string>
+    <string name="immich_type">Տեսակ</string>
+    <string name="immich_unknown_country">Անհայտ Երկիր</string>
+    <string name="immich_login_form_endpoint_url">Սերվերի վերջնակետի URL</string>
+    <string name="immich_sort_oldest">Ամենահին նկարը</string>
+    <string name="immich_sort_recent">Ամենանոր նկարը</string>
+    <string name="immich_search_filter_date">Ամսաթիվ</string>
+    <string name="immich_search_filter_location">Տեղ</string>
+    <string name="immich_country">Երկիր</string>
+    <string name="immich_city">Քաղաք</string>
+    <string name="immich_search_no_more_result">Այլևս արդյունքներ չկան</string>
+    <string name="immich_add_to_album">Ավելացնել ալբոմին</string>
+    <string name="immich_create_new_person">Ստեղծել նոր անձ</string>
+    <string name="immich_add_a_name">Ավելացնել անուն</string>
+    <string name="immich_change_name">Փոխել անուն</string>
+    <string name="immich_map_settings_date_range_option_day">Վերջին 24 ժամում</string>
+    <string name="immich_map_settings_date_range_option_days">Վերջին %1$s օրում</string>
+    <string name="immich_map_settings_date_range_option_years">Վերջին %1$s տարում</string>
+    <string name="immich_added_to_favorites">Ավելացվել է հավածներում</string>
+    <string name="immich_added_to_archive">Ավելացվել է արխիվում</string>
+    <string name="immich_wrong_pin_code">Սխալ ՊԻՆ կոդ</string>
+    <string name="immich_folder_not_found">Թղթապանակը չի հայտնաբերվել</string>
+    <string name="immich_dark">Մութ</string>
+    <string name="immich_failed_to_authenticate">Նույնականացումը ձախողվել է</string>
+</resources>

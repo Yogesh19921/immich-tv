@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  GENERATED FILE - DO NOT EDIT. Regenerate: python3 tools/i18n-convert/convert.py
+  Source: i18n/fil.json of https://github.com/immich-app/immich at v3.4.2 (GNU AGPL-3.0, see NOTICE.md).
+  Subset of tools/i18n-convert/keys.txt; keys a locale does not translate fall back to values/.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="all">
+    <string name="immich_explore">I-explore</string>
+    <string name="immich_done">Tapos na</string>
+    <string name="immich_add">Mag dagdag</string>
+    <string name="immich_edit">I-edit</string>
+    <string name="immich_no_results">Walang resulta</string>
+    <string name="immich_info">Informasyon</string>
+    <string name="immich_country">Bansa</string>
+    <string name="immich_edit_album">I-edit ang album</string>
+    <string name="immich_add_to_album">Idagdag sa album</string>
+    <string name="immich_add_to_album_bottom_sheet_added">Naidagdag sa %1$s</string>
+    <string name="immich_add_to_album_bottom_sheet_already_exists">Nasa %1$s na</string>
+    <string name="immich_add_a_name">Dagdagan ng pangalan</string>
+    <string name="immich_added_to_favorites">Naidagdag sa mga paborito</string>
+    <string name="immich_added_to_archive">Naidagdag sa archive</string>
+    <string name="immich_language">Wika</string>
+</resources>

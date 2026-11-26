@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  GENERATED FILE - DO NOT EDIT. Regenerate: python3 tools/i18n-convert/convert.py
+  Source: i18n/pa.json of https://github.com/immich-app/immich at v3.4.2 (GNU AGPL-3.0, see NOTICE.md).
+  Subset of tools/i18n-convert/keys.txt; keys a locale does not translate fall back to values/.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="all">
+    <string name="immich_add">ਸ਼ਾਮਲ ਕਰੋ</string>
+    <string name="immich_add_to_album">ਐਲਬਮ ਵਿੱਚ ਜੋੜੋ</string>
+    <string name="immich_add_to_album_bottom_sheet_added">%1$s ਵਿਚ ਸ਼ਾਮਿਲ ਕੀਤਾ</string>
+    <string name="immich_add_to_album_bottom_sheet_already_exists">ਪਹਿਲਾਂ ਹੀ %1$s ਵਿੱਚ</string>
+    <string name="immich_add_a_name">ਨਾਮ ਸ਼ਾਮਲ ਕਰੋ</string>
+</resources>

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  GENERATED FILE - DO NOT EDIT. Regenerate: python3 tools/i18n-convert/convert.py
+  Source: i18n/af.json of https://github.com/immich-app/immich at v3.4.2 (GNU AGPL-3.0, see NOTICE.md).
+  Subset of tools/i18n-convert/keys.txt; keys a locale does not translate fall back to values/.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="all">
+    <string name="immich_videos">Video’s</string>
+    <string name="immich_albums">Albums</string>
+    <string name="immich_archive">Argief</string>
+    <string name="immich_view_all">Bekyk alle</string>
+    <string name="immich_cancel">Kanselleer</string>
+    <string name="immich_close">Sluit</string>
+    <string name="immich_back">Terug</string>
+    <string name="immich_done">Gereed</string>
+    <string name="immich_continue">Gaan voort</string>
+    <string name="immich_confirm">Bevestig</string>
+    <string name="immich_yes">Ja</string>
+    <string name="immich_add">Voeg toe</string>
+    <string name="immich_create">Skep</string>
+    <string name="immich_edit">Wysig</string>
+    <string name="immich_delete">Skrap</string>
+    <string name="immich_all">Alle</string>
+    <string name="immich_description">Beskrywing</string>
+    <string name="immich_validate_endpoint_error">Voer asb. ’n geldige bronadres in</string>
+    <string name="immich_start_date">Begindatum</string>
+    <string name="immich_camera">Kamera</string>
+    <string name="immich_duration">Duur</string>
+    <string name="immich_country">Land</string>
+    <string name="immich_city">Stad</string>
+    <string name="immich_search_by_description">Soek op beskrywing</string>
+    <string name="immich_add_to_album">Voeg toe tot album</string>
+    <string name="immich_add_to_album_bottom_sheet_added">Tot %1$s toegevoeg</string>
+    <string name="immich_add_to_album_bottom_sheet_already_exists">Reeds in %1$s</string>
+    <string name="immich_add_a_name">Voeg ’n naam toe</string>
+    <string name="immich_added_to_favorites">Tot gunstelinge toegevoeg</string>
+    <string name="immich_added_to_archive">Tot argief toegevoeg</string>
+    <string name="immich_wrong_pin_code">Verkeerde PIN-kode</string>
+    <string name="immich_assets">Items</string>
+    <plurals name="immich_videos_count">
+        <item quantity="one">%1$d video</item>
+        <item quantity="other">%1$d video’s</item>
+    </plurals>
+    <string name="immich_stop_motion_photo">Stop bewegingsfoto</string>
+    <string name="immich_video">Video</string>
+    <string name="immich_you_dont_have_any_shared_links">U het geen gedeelde skakels nie</string>
+    <string name="immich_advanced">Gevorderd</string>
+    <string name="immich_dark">Donker</string>
+    <string name="immich_version">Weergawe</string>
+</resources>
