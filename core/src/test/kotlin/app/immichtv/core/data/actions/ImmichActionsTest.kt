@@ -3,6 +3,7 @@ package app.immichtv.core.data.actions
 import app.immichtv.core.api.Fixtures
 import app.immichtv.core.api.ImmichApiFactory
 import app.immichtv.core.data.AlbumItem
+import app.immichtv.core.data.PersonItem
 import app.immichtv.core.data.TagItem
 import app.immichtv.core.net.ApiError
 import kotlinx.coroutines.test.runTest
@@ -882,6 +883,31 @@ class ImmichActionsTest {
         expectRequest("PUT", "faces/person-9", body = """{"id":"face-1"}""")
     }
 
+    @Test
+    fun createPersonSendsTheTrimmedNameAndMapsTheNewPerson() = runTest {
+        val born = JsonObject(
+            Json.parseToJsonElement(Fixtures.text("person")).jsonObject + ("birthDate" to JsonPrimitive("1990-05-17")),
+        )
+        respondJson(born.toString(), code = 201)
+
+        val person = actions.createPerson("  Mia ")
+
+        expectRequest("POST", "people", body = """{"name":"Mia"}""")
+        assertEquals(
+            PersonItem("a109aeb4-8dc0-4366-9276-a5c5a9303560", "The 11x Developer", birthDate = LocalDate.of(1990, 5, 17)),
+            person,
+        )
+    }
+
+    @Test
+    fun setPersonFeaturePhotoNamesTheAssetWhoseFaceBecomesThePicture() = runTest {
+        respondJson(Fixtures.text("person"))
+
+        actions.setPersonFeaturePhoto(personId = "p1", assetId = "asset-9")
+
+        expectRequest("PUT", "people/p1", body = """{"featureFaceAssetId":"asset-9"}""")
+    }
+
     // ---- Memories --------------------------------------------------------------------------
 
     @Test
@@ -1027,6 +1053,8 @@ class ImmichActionsTest {
             call("mergePeople") { mergePeople("t", listOf("s")) },
             call("facesOfAsset") { facesOfAsset("a") },
             call("reassignFace") { reassignFace("f", "p") },
+            call("createPerson") { createPerson("name") },
+            call("setPersonFeaturePhoto") { setPersonFeaturePhoto("p", "a") },
             call("markMemorySeen") { markMemorySeen("m") },
             call("deleteMemory") { deleteMemory("m") },
             call("authStatus") { authStatus() },
