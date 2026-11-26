@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings of the settings screen that Immich's own translations do not have. Labels Immich does have (immich_settings,
+     immich_slideshow, immich_sign_out, immich_shuffle, immich_licenses, immich_advanced_settings_clear_image_cache, ...)
+     are used straight from the generated immich_strings.xml; a few older labels live in strings.xml (settings_*) and
+     strings_slideshow.xml (screensaver_*). -->
+<resources>
+    <!-- Categories -->
+    <string name="settings_category_account">Account</string>
+    <string name="settings_category_photos">Photos &amp; videos</string>
+    <string name="settings_category_storage">Storage</string>
+
+    <!-- Account -->
+    <string name="settings_server_version">Server version</string>
+    <string name="settings_server_features">Server features</string>
+    <string name="settings_feature_smart_search">Smart search</string>
+    <string name="settings_feature_ocr">Text in photos</string>
+    <string name="settings_feature_faces">Face recognition</string>
+    <string name="settings_feature_transcoding">Live video conversion</string>
+
+    <!-- Photos & videos -->
+    <string name="settings_full_quality_detail">Opens the original instead of a 1440 px preview. Sharper, but slower on big photos.</string>
+
+    <!-- Slideshow and screensaver playback -->
+    <string name="settings_interval">Time per photo</string>
+    <string name="settings_interval_seconds">%1$d s</string>
+    <string name="settings_interval_minutes">%1$d min</string>
+    <string name="settings_interval_min_sec">%1$d min %2$d s</string>
+    <string name="settings_videos_detail">Play videos between the photos</string>
+    <string name="settings_video_sound">Video sound</string>
+    <string name="settings_sound_needs_videos">Only when videos are shown</string>
+    <string name="settings_ken_burns">Slow zoom and pan</string>
+    <string name="settings_ken_burns_detail">A gentle movement over each photo</string>
+    <string name="settings_ken_burns_low_memory">Not used in low-memory mode</string>
+    <string name="settings_transition">Transition</string>
+    <string name="settings_transition_fast">Fast</string>
+    <string name="settings_transition_normal">Normal</string>
+    <string name="settings_transition_slow">Slow</string>
+    <string name="settings_low_memory">Low-memory mode</string>
+    <string name="settings_low_memory_detail">Smaller image caches and no zoom. Try it if the show stutters or the app closes.</string>
+
+    <!-- Screensaver -->
+    <string name="settings_saver_select">Select Immich TV as the screensaver</string>
+    <string name="settings_saver_select_detail">Immich TV was given the permission to do this itself</string>
+    <string name="settings_saver_preview">Preview</string>
+    <string name="settings_saver_preview_detail">Play the screensaver now</string>
+    <string name="settings_saver_system">Open the system screensaver settings</string>
+    <string name="settings_saver_system_detail">Not every device lists other screensavers there</string>
+    <string name="settings_saver_options">What the screensaver shows</string>
+    <string name="settings_saver_source">Show</string>
+    <string name="settings_source_random">Random photos</string>
+    <string name="settings_source_all">All photos</string>
+    <string name="settings_saver_album_none">Choose an album</string>
+    <string name="settings_saver_album_detail">Random photos are shown until you choose one</string>
+    <string name="settings_only_photos">Only photos</string>
+    <string name="settings_only_photos_detail">Skip videos</string>
+    <string name="settings_saver_selected_ok">Immich TV is now the screensaver</string>
+    <string name="settings_saver_select_failed">The system refused. Use the steps below.</string>
+    <string name="settings_saver_no_system_settings">This device has no screensaver settings. Use the steps below.</string>
+
+    <!-- Selecting the screensaver from a computer. %1$d is the step number; the commands themselves are not translated. -->
+    <string name="settings_saver_adb_header">Select it from a computer</string>
+    <string name="settings_saver_adb_intro">Android TV and Fire TV do not let apps pick their own screensaver. Use a computer with ADB (Android Debug Bridge). On the TV, turn on Developer options (Settings > About, press Select seven times on the device or build name), then turn on ADB debugging.</string>
+    <string name="settings_saver_adb_connect">Step %1$d: on the computer, connect to the TV (use its IP address).</string>
+    <string name="settings_saver_adb_ambient">Step %1$d, Fire TV only: turn off the Ambient Experience, which otherwise keeps showing Fire TV\'s own screensaver, then restart the TV.</string>
+    <string name="settings_saver_adb_select">Step %1$d: select Immich TV as the screensaver.</string>
+    <string name="settings_saver_adb_grant">Optional: allow Immich TV to select itself, so the button above works.</string>
+
+    <!-- Storage -->
+    <string name="settings_cache_photos">Photo cache on disk</string>
+    <string name="settings_cache_memory">Photo cache in memory</string>
+    <string name="settings_cache_slideshow">Slideshow cache on disk</string>
+    <string name="settings_cache_measuring">Measuring…</string>
+    <string name="settings_cache_clear_detail">Photos are downloaded again when they are needed</string>
+    <string name="settings_searches_none">There are none</string>
+    <string name="settings_searches_cleared">Recent searches cleared</string>
+
+    <!-- About -->
+    <string name="settings_licenses_detail">Open-source software in Immich TV</string>
+    <string name="settings_licenses_unavailable">The license information could not be loaded.</string>
+</resources>

@@ -30,9 +30,10 @@ import app.immichtv.ui.theme.Dimens
 import app.immichtv.ui.theme.ImmichColors
 
 /**
- * Settings: account, grid density, photo quality, partners, and about. Rows are focusable; a value
- * row changes with Left/Right (or Select for on/off switches).
+ * The old flat settings list. Superseded by [SettingsHost]; it stays only so that `AppNav` keeps compiling until the
+ * destination is switched over, then delete this file.
  */
+@Deprecated("Use SettingsHost, the category-based settings screen.")
 @Composable
 fun SettingsScreen(
     userName: String,
