@@ -9,6 +9,7 @@ import app.immichtv.core.api.generated.AlbumUserRole
 import app.immichtv.core.api.generated.AssetBulkDeleteDto
 import app.immichtv.core.api.generated.AssetBulkUpdateDto
 import app.immichtv.core.api.generated.AssetFaceResponseDto
+import app.immichtv.core.api.generated.AssetOrder
 import app.immichtv.core.api.generated.AssetVisibility
 import app.immichtv.core.api.generated.BulkIdErrorReason
 import app.immichtv.core.api.generated.BulkIdResponseDto
@@ -192,6 +193,22 @@ class ImmichActions(
     /** Switches comments and likes on an album on or off. */
     suspend fun setAlbumActivityEnabled(albumId: String, enabled: Boolean) {
         apiCall { api.updateAlbumInfo(albumId, UpdateAlbumDto(isActivityEnabled = enabled)) }
+    }
+
+    /** Changes only the description of an album; an empty [text] clears it. */
+    suspend fun setAlbumDescription(albumId: String, text: String) {
+        apiCall { api.updateAlbumInfo(albumId, UpdateAlbumDto(description = text)) }
+    }
+
+    /** Chooses whether the album lists its newest or its oldest photos first. */
+    suspend fun setAlbumOrder(albumId: String, order: AlbumAssetOrder) {
+        val apiOrder = if (order == AlbumAssetOrder.OLDEST_FIRST) AssetOrder.ASC else AssetOrder.DESC
+        apiCall { api.updateAlbumInfo(albumId, UpdateAlbumDto(order = apiOrder)) }
+    }
+
+    /** Makes [assetId] the photo that represents the album in lists; the server answers HTTP 400 when it is not in the album. */
+    suspend fun setAlbumCover(albumId: String, assetId: String) {
+        apiCall { api.updateAlbumInfo(albumId, UpdateAlbumDto(albumThumbnailAssetId = assetId)) }
     }
 
     /**
@@ -588,5 +605,9 @@ internal fun AlbumResponseDto.toAlbumItem(): AlbumItem {
         isActivityEnabled = isActivityEnabled,
         ownerId = owner?.id,
         members = members,
+        ownerName = owner?.name,
+        order = if (order == AssetOrder.ASC) AlbumAssetOrder.OLDEST_FIRST else AlbumAssetOrder.NEWEST_FIRST,
+        createdAt = ImmichDates.parseLenient(createdAt),
+        updatedAt = ImmichDates.parseLenient(updatedAt),
     )
 }
