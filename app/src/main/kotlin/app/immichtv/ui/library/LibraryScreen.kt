@@ -110,8 +110,16 @@ fun NavTile(
                     )
                 }
             }
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(label, fontSize = 19.sp, fontWeight = FontWeight.Medium, color = ImmichColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    label,
+                    fontSize = 18.sp,
+                    lineHeight = 21.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = ImmichColors.TextPrimary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 if (detail != null) Text(detail, fontSize = 13.sp, color = ImmichColors.TextSecondary, maxLines = 1)
             }
         }
