@@ -1,5 +1,6 @@
 package app.immichtv.core.data
 
+import app.immichtv.core.data.actions.AlbumAssetOrder
 import app.immichtv.core.data.actions.AlbumRole
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -17,6 +18,13 @@ data class AlbumItem(
     val ownerId: String? = null,
     /** The people the album is shared with (not the owner), with what each may do. */
     val members: List<AlbumMember> = emptyList(),
+    /** The owner's display name; null when the server did not list the owner. */
+    val ownerName: String? = null,
+    /** In which order the album lists its photos. */
+    val order: AlbumAssetOrder = AlbumAssetOrder.NEWEST_FIRST,
+    val createdAt: LocalDateTime? = null,
+    /** When the album itself (name, photos, members, ...) last changed. */
+    val updatedAt: LocalDateTime? = null,
 ) {
     /** True when [userId] may add photos to the album: the owner, or a member with the editor role. */
     fun canAddAssets(userId: String): Boolean =

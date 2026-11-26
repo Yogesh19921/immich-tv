@@ -13,6 +13,7 @@ import app.immichtv.core.data.TagItem
 import app.immichtv.di.AssetSourceRegistry
 import app.immichtv.di.SessionServices
 import app.immichtv.di.SessionServices.DataKind
+import app.immichtv.ui.albums.AlbumViewerOptions
 import app.immichtv.ui.common.Load
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -35,7 +36,7 @@ import kotlinx.coroutines.launch
 class ViewerViewModel(
     sourceKey: String,
     val source: AssetSource,
-    private val services: SessionServices,
+    val services: SessionServices,
     private val registry: AssetSourceRegistry,
 ) : ViewModel() {
 
@@ -49,6 +50,36 @@ class ViewerViewModel(
 
     private val _panel = MutableStateFlow<ViewerPanel>(ViewerPanel.None)
     val panel: StateFlow<ViewerPanel> = _panel.asStateFlow()
+
+    private val _albumOptions = MutableStateFlow(AlbumViewerOptions())
+
+    /** What the album the photo is viewed in allows: comments and a new cover. Nothing outside an album. */
+    val albumOptions: StateFlow<AlbumViewerOptions> = _albumOptions.asStateFlow()
+
+    init {
+        (context as? ViewerContext.Album)?.let { album ->
+            viewModelScope.launch {
+                try {
+                    _albumOptions.value = AlbumViewerOptions.of(services.repository.album(album.albumId), userId)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w(TAG, "Loading album ${album.albumId} failed", e)
+                }
+            }
+        }
+    }
+
+    /** Makes the photo the cover of the album it is viewed in (album owners only). */
+    fun setAlbumCover(item: AssetItem) {
+        val albumId = (context as? ViewerContext.Album)?.albumId ?: return
+        closePanel()
+        perform(error = UiText(R.string.action_failed)) {
+            actions.setAlbumCover(albumId, item.id)
+            say(UiText(R.string.immich_set_as_album_cover))
+            services.notifyChanged(DataKind.ALBUMS)
+        }
+    }
 
     fun showPanel(panel: ViewerPanel) {
         _panel.value = panel

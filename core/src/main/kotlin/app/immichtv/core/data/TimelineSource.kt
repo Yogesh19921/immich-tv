@@ -41,7 +41,9 @@ data class TimelineFilter(
         /** The Photos tab: the timeline with stacks collapsed, optionally including partners' photos. */
         fun library(withPartners: Boolean = true) = TimelineFilter(withStacked = true, withPartners = withPartners)
 
-        fun album(id: String) = TimelineFilter(albumId = id, visibility = null, withStacked = true)
+        /** An album's photos; pass the album's own order (see `AlbumItem.order`) to list them the way it is set up. */
+        fun album(id: String, newestFirst: Boolean = true) =
+            TimelineFilter(albumId = id, visibility = null, withStacked = true, newestFirst = newestFirst)
 
         fun person(id: String) = TimelineFilter(personId = id, withStacked = true)
 

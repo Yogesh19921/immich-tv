@@ -1,12 +1,20 @@
 package app.immichtv.ui.library
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.immichtv.R
+import app.immichtv.ui.albums.AlbumDetailOverlay
+import app.immichtv.ui.albums.AlbumHeaderActions
+import app.immichtv.ui.albums.rememberAlbumDetailHost
 import app.immichtv.core.api.generated.AssetVisibility
 import app.immichtv.core.data.AssetPage
 import app.immichtv.core.data.AssetSource
@@ -75,27 +83,42 @@ fun CollectionScreen(
     onOpenViewer: (sourceKey: String, index: Int) -> Unit,
     subtitleFallback: String? = null,
     onSlideshow: (() -> Unit)? = null,
+    /** The id of the album this screen shows, if it shows one: adds the album's Comments and Options. */
+    albumId: String? = null,
+    /** The album was deleted (or left): leave the screen. */
+    onAlbumGone: () -> Unit = {},
 ) {
     val snapshot by source.snapshot.collectAsStateWithLifecycle()
-    DetailScaffold(
-        title = title,
-        subtitle = if (snapshot.total > 0) countLabel(R.plurals.immich_items_count, snapshot.total, snapshot.hasMore) else subtitleFallback,
-        actions = if (onSlideshow != null && snapshot.total > 0) {
-            { HeaderAction(AppIcons.Slideshow, stringResource(R.string.immich_slideshow), onSlideshow) }
-        } else {
-            null
-        },
-    ) {
-        AssetGridContent(
-            source = source,
-            media = services.media,
-            registry = registry,
-            columns = columns,
-            onOpenViewer = onOpenViewer,
-            onRetry = onRetry,
-            emptyText = emptyText,
-            services = services,
-        )
+    val album = albumId?.let { rememberAlbumDetailHost(it, services) }
+    val loadedAlbum = album?.album?.collectAsStateWithLifecycle()?.value
+    val showSlideshow = onSlideshow != null && snapshot.total > 0
+    Box(Modifier.fillMaxSize()) {
+        DetailScaffold(
+            title = loadedAlbum?.name ?: title,
+            subtitle = if (snapshot.total > 0) countLabel(R.plurals.immich_items_count, snapshot.total, snapshot.hasMore) else subtitleFallback,
+            actions = if (showSlideshow || album != null) {
+                {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (showSlideshow) HeaderAction(AppIcons.Slideshow, stringResource(R.string.immich_slideshow), onSlideshow!!)
+                        if (album != null) AlbumHeaderActions(album)
+                    }
+                }
+            } else {
+                null
+            },
+        ) {
+            AssetGridContent(
+                source = source,
+                media = services.media,
+                registry = registry,
+                columns = columns,
+                onOpenViewer = onOpenViewer,
+                onRetry = onRetry,
+                emptyText = emptyText,
+                services = services,
+            )
+        }
+        if (album != null) AlbumDetailOverlay(album, services, onDeleted = onAlbumGone)
     }
 }
 

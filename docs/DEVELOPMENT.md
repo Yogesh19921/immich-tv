@@ -88,5 +88,10 @@ The Fire TV Stick 4K is reachable over ADB (`FIRETV`, default `10.10.0.99:5555`,
 - A 401 alone does not end the session: Immich also answers 401 to a valid session (the locked folder's timeline before
   its PIN was entered), so `AuthInterceptor` asks `POST auth/validateToken` first and only signs out when that is refused
   too. The pictures of locked photos answer 400 instead.
+- A `TextFieldState` text field only holds an input session (so only `LocalSoftwareKeyboardController.show()` can open
+  the keyboard) while `KeyboardOptions.showKeyboardOnFocus` is true. `TvTextField` keeps it false while the D-pad just
+  passes over a field and flips it on when Select is pressed; do not use bare `BasicTextField` for user input.
+  The Fire TV keyboard swallows the D-pad while it is open; adb `input text` bypasses it, so tests that type with
+  `adb shell input text` must **not** press Select on the field first.
 - Immich quirks (v3.4): search `total` is the page size; timeline buckets are columnar; `duration` is milliseconds;
   `explicitNulls=false` means a null cannot clear a field (see `ImmichActions` for how clearing works).

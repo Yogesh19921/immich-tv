@@ -235,8 +235,25 @@ class ImmichActionsTest {
                 endDate = LocalDate.of(2012, 11, 23),
                 isActivityEnabled = true,
                 ownerId = "6bbe2767-7851-461a-aa2d-afbd3460aa85",
+                ownerName = "Jane Doe",
+                createdAt = LocalDateTime.of(2026, 1, 22, 11, 37, 11, 712_000_000),
+                updatedAt = LocalDateTime.of(2026, 1, 22, 11, 37, 11, 712_000_000),
             ),
             album,
+        )
+    }
+
+    @Test
+    fun albumMappingReadsTheOrderOfTheAlbumAndTreatsAnUnknownOrderAsNewestFirst() = runTest {
+        val ascending = JsonObject(albumObject() + ("order" to JsonPrimitive("asc"))).toString()
+        val unknown = JsonObject(albumObject() + ("order" to JsonPrimitive("sideways"))).toString()
+        respondJson("[$ascending,$unknown,${albumObject()}]")
+
+        val albums = actions.albumsContaining("asset")
+
+        assertEquals(
+            listOf(AlbumAssetOrder.OLDEST_FIRST, AlbumAssetOrder.NEWEST_FIRST, AlbumAssetOrder.NEWEST_FIRST),
+            albums.map { it.order },
         )
     }
 
@@ -376,6 +393,23 @@ class ImmichActionsTest {
 
         expectRequest("PATCH", "albums/alb", body = """{"isActivityEnabled":true}""")
         expectRequest("PATCH", "albums/alb", body = """{"isActivityEnabled":false}""")
+    }
+
+    @Test
+    fun albumDescriptionOrderAndCoverEachPatchOnlyTheirOwnField() = runTest {
+        repeat(5) { respondJson(Fixtures.text("album-info")) }
+
+        actions.setAlbumDescription("alb", "Summer 2026")
+        actions.setAlbumDescription("alb", "")
+        actions.setAlbumOrder("alb", AlbumAssetOrder.OLDEST_FIRST)
+        actions.setAlbumOrder("alb", AlbumAssetOrder.NEWEST_FIRST)
+        actions.setAlbumCover("alb", "asset-9")
+
+        expectRequest("PATCH", "albums/alb", body = """{"description":"Summer 2026"}""")
+        expectRequest("PATCH", "albums/alb", body = """{"description":""}""")
+        expectRequest("PATCH", "albums/alb", body = """{"order":"asc"}""")
+        expectRequest("PATCH", "albums/alb", body = """{"order":"desc"}""")
+        expectRequest("PATCH", "albums/alb", body = """{"albumThumbnailAssetId":"asset-9"}""")
     }
 
     @Test
@@ -984,6 +1018,9 @@ class ImmichActionsTest {
             call("removeAlbumMember") { removeAlbumMember("alb", "u") },
             call("setAlbumMemberRole") { setAlbumMemberRole("alb", "u", AlbumRole.VIEWER) },
             call("setAlbumActivityEnabled") { setAlbumActivityEnabled("alb", true) },
+            call("setAlbumDescription") { setAlbumDescription("alb", "text") },
+            call("setAlbumOrder") { setAlbumOrder("alb", AlbumAssetOrder.OLDEST_FIRST) },
+            call("setAlbumCover") { setAlbumCover("alb", "a") },
             call("searchUsers") { searchUsers() },
             call("activities") { activities("alb") },
             call("addComment") { addComment("alb", null, "hi") },
