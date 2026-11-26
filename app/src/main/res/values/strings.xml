@@ -8,6 +8,7 @@
     <string name="items_count">| %1$s items</string>
     <string name="photos_title">Photos</string>
     <string name="photos_empty">No photos yet.</string>
+    <string name="player_error">This video cannot be played on this device.</string>
 
 
     <!-- Login -->

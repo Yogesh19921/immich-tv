@@ -20,6 +20,7 @@ import app.immichtv.ui.login.LoginScreen
 import app.immichtv.ui.login.LoginViewModel
 import app.immichtv.ui.photos.PhotosScreen
 import app.immichtv.ui.photos.PhotosViewModel
+import app.immichtv.ui.player.PlayerScreen
 import app.immichtv.ui.theme.ImmichTvTheme
 import app.immichtv.ui.viewer.ViewerScreen
 
@@ -84,9 +85,12 @@ fun MainNav(container: AppContainer, client: ImmichClient) {
                 )
             }
         }
-        composable<PlayerRoute> {
-            // Video playback lands with the Media3 player screen.
-            app.immichtv.ui.components.MessageState("Video playback is coming next", androidx.compose.ui.Modifier)
+        composable<PlayerRoute> { entry ->
+            val route = entry.toRoute<PlayerRoute>()
+            PlayerScreen(
+                sources = listOf(client.media.videoPlayback(route.assetId), client.media.hlsPlaylist(route.assetId)),
+                okHttp = container.okHttp,
+            )
         }
     }
 }
