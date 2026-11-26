@@ -80,7 +80,6 @@ fun SearchScreen(
     onSettings: () -> Unit,
     onOpenViewer: (sourceKey: String, index: Int) -> Unit,
 ) {
-    val query by viewModel.query.collectAsStateWithLifecycle()
     val mode by viewModel.mode.collectAsStateWithLifecycle()
     val modes by viewModel.modes.collectAsStateWithLifecycle()
     val filters by viewModel.filters.collectAsStateWithLifecycle()
@@ -108,7 +107,7 @@ fun SearchScreen(
     Box(modifier = Modifier.fillMaxSize()) {
         TopLevelScaffold(selected = null, onTab = onTab, onSearch = {}, onSettings = onSettings, trailingText = countText) {
             SearchHeader(
-                query = query,
+                query = viewModel.query,
                 onQueryChange = viewModel::setQuery,
                 onSubmit = { viewModel.submit() },
                 mode = mode,
@@ -159,7 +158,7 @@ fun SearchScreen(
 
 @Composable
 private fun SearchHeader(
-    query: String,
+    query: StateFlow<String>,
     onQueryChange: (String) -> Unit,
     onSubmit: () -> Unit,
     mode: SearchMode,
@@ -172,6 +171,8 @@ private fun SearchHeader(
     fieldFocus: FocusRequester,
     chipFocus: Map<FilterKind, FocusRequester>,
 ) {
+    // Read here, not in the screen: a keystroke then recomposes the header only, not the result grid.
+    val text by query.collectAsStateWithLifecycle()
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = Dimens.ScreenPaddingHorizontal, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -179,7 +180,7 @@ private fun SearchHeader(
     ) {
         TvTextField(
             label = stringResource(R.string.immich_search_your_photos),
-            value = query,
+            value = text,
             onValueChange = onQueryChange,
             placeholder = modeHint(mode),
             imeAction = ImeAction.Search,

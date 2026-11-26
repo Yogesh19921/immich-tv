@@ -54,19 +54,26 @@ enum class FilterKind { PEOPLE, LOCATION, CAMERA, DATE, MEDIA_TYPE, TAGS, RATING
 data class SearchLocation(val country: String? = null, val state: String? = null, val city: String? = null) {
     val isEmpty: Boolean get() = country == null && state == null && city == null
 
-    /** "Paris, Île-de-France, France": the most specific part first, without repeating a name (a city that is also its state). */
-    fun summary(): String = listOfNotNull(city, state, country).distinct().joinToString(", ")
+    /**
+     * "Paris, Île-de-France, France": the most specific part first, without repeating a name (a city that is also its
+     * state). The server's values can carry stray spaces; the summary is for display, so they are trimmed.
+     */
+    fun summary(): String = listOfNotNull(city, state, country).map { it.trim() }.distinct().joinToString(", ")
 }
 
 /** A camera as the server's camera suggestions know it: the make, and optionally one of its models. */
 data class SearchCamera(val make: String? = null, val model: String? = null) {
     val isEmpty: Boolean get() = make == null && model == null
 
-    /** "Google Pixel 4a"; models that already start with the make ("Canon EOS R5") are not prefixed again. */
-    fun summary(): String = when {
-        model == null -> make.orEmpty()
-        make == null || model.startsWith(make, ignoreCase = true) -> model
-        else -> "$make $model"
+    /** "Google Pixel 4a"; models that already start with the make ("Canon EOS R5") are not prefixed again. Values are trimmed. */
+    fun summary(): String {
+        val make = make?.trim()
+        val model = model?.trim()
+        return when {
+            model == null -> make.orEmpty()
+            make == null || model.startsWith(make, ignoreCase = true) -> model
+            else -> "$make $model"
+        }
     }
 }
 

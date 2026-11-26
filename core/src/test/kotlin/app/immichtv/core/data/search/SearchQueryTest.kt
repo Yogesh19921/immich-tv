@@ -243,4 +243,10 @@ class SearchQueryTest {
         assertEquals("Canon EOS R5", SearchCamera("Canon", "Canon EOS R5").summary())
         assertEquals("Apple", SearchCamera("Apple").summary())
     }
+
+    @Test
+    fun summariesDropTheStraySpacesTheServerKeepsInCameraNames() {
+        assertEquals("SONY ILCE-7M3", SearchCamera("SONY           ", "ILCE-7M3 ").summary())
+        assertEquals("Paris, France", SearchLocation(country = "France ", city = " Paris").summary())
+    }
 }

@@ -22,11 +22,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -294,14 +293,14 @@ private fun ColumnScope.LocationBody(
         state == null && !withoutStates -> Suggestion.States(country)
         else -> Suggestion.Cities(country, state)
     }
-    val load by rememberSuggestions(suggestion, suggestions, attempt)
-    val loaded = load
+    val loaded = rememberSuggestions(suggestion, suggestions, attempt)
     if (suggestion is Suggestion.States && loaded is Load.Loaded && loaded.value.isEmpty()) {
         LaunchedEffect(country) { withoutStates = true }
     }
-    if (country != null) Breadcrumb(path.picks.joinToString(" › "))
+    if (country != null) Breadcrumb(path.picks.joinToString(" › ") { it.trim() })
     DrillBody(
         load = loaded,
+        listKey = suggestion,
         onRetry = { attempt++ },
         whole = country?.let { c ->
             val parent = state ?: c
@@ -333,10 +332,11 @@ private fun ColumnScope.CameraBody(
     BackHandler(enabled = path.level > 0) { path = path.back() }
     val make = path.picks.firstOrNull()
     val suggestion = if (make == null) Suggestion.CameraMakes else Suggestion.CameraModels(make)
-    val load by rememberSuggestions(suggestion, suggestions, attempt)
-    if (make != null) Breadcrumb(make)
+    val load = rememberSuggestions(suggestion, suggestions, attempt)
+    if (make != null) Breadcrumb(make.trim())
     DrillBody(
         load = load,
+        listKey = suggestion,
         onRetry = { attempt++ },
         whole = make?.let { m -> WholeParent(m, selected = current == SearchCamera(make = m)) { onPick(SearchCamera(make = m)) } },
         selectedValue = if (make == null) current.make else current.model.takeIf { current.make == make },
@@ -361,6 +361,8 @@ private fun ColumnScope.DateBody(
     if (year != null) Breadcrumb(year.toString())
     DrillBody(
         load = Load.Loaded(if (year == null) years.map { it.toString() } else monthsOf(year).map { it.toString() }),
+        listKey = year,
+        searchable = false,
         onRetry = {},
         whole = year?.let { y -> WholeParent(y.toString(), selected = current == SearchDate(y)) { onPick(SearchDate(y)) } },
         selectedValue = if (year == null) current?.year?.toString() else current?.takeIf { it.year == year }?.month?.toString(),
@@ -376,58 +378,69 @@ private fun ColumnScope.DateBody(
 @Composable
 private fun ColumnScope.DrillBody(
     load: Load<List<String>>,
+    listKey: Any?,
     onRetry: () -> Unit,
     whole: WholeParent?,
     selectedValue: String?,
     chevron: Boolean,
-    labelOf: (String) -> String = { it },
+    labelOf: (String) -> String = { it.trim() },
+    searchable: Boolean = true,
     onPick: (String) -> Unit,
 ) {
-    when (load) {
-        Load.Loading -> PanelLoading()
-        Load.Failed -> PanelFailed(onRetry)
-        is Load.Loaded -> {
-            val all = stringResource(R.string.immich_all)
-            OptionList(
-                items = load.value,
-                keyOf = { it },
-                labelOf = labelOf,
-                initialKey = selectedValue,
-                header = whole?.let { w -> { OptionRow(label = w.label, value = all, selected = w.selected, onClick = w.onPick) } },
-            ) { value, focus ->
-                OptionRow(
-                    label = labelOf(value),
-                    selected = value == selectedValue,
-                    chevron = chevron,
-                    onClick = { onPick(value) },
-                    modifier = focus,
-                )
+    // Each level is a list of its own: a fresh scroll position, filter text and focus.
+    key(listKey) {
+        when (load) {
+            Load.Loading -> PanelLoading()
+            Load.Failed -> PanelFailed(onRetry)
+            is Load.Loaded -> {
+                val all = stringResource(R.string.immich_all)
+                OptionList(
+                    items = load.value,
+                    keyOf = { it },
+                    labelOf = labelOf,
+                    initialKey = selectedValue,
+                    searchable = searchable,
+                    header = whole?.let { w -> { OptionRow(label = w.label.trim(), value = all, selected = w.selected, onClick = w.onPick) } },
+                ) { value, focus ->
+                    OptionRow(
+                        label = labelOf(value),
+                        selected = value == selectedValue,
+                        chevron = chevron,
+                        onClick = { onPick(value) },
+                        modifier = focus,
+                    )
+                }
             }
         }
     }
 }
 
+/** The values of [suggestion], loading from scratch whenever the suggestion (or [attempt], after a failure) changes. */
 @Composable
 private fun rememberSuggestions(
     suggestion: Suggestion,
     loader: suspend (Suggestion) -> List<String>,
     attempt: Int,
-): State<Load<List<String>>> = produceState<Load<List<String>>>(Load.Loading, suggestion, attempt) {
-    value = Load.Loading
-    value = try {
-        Load.Loaded(loader(suggestion))
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        Load.Failed
+): Load<List<String>> {
+    var state by remember(suggestion, attempt) { mutableStateOf<Load<List<String>>>(Load.Loading) }
+    LaunchedEffect(suggestion, attempt) {
+        state = try {
+            Load.Loaded(loader(suggestion))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Load.Failed
+        }
     }
+    return state
 }
 
 // ---- Building blocks -----------------------------------------------------------------------
 
 /**
  * A scrolling list of rows with the first (or the selected) one focused. Lists longer than [FILTER_THRESHOLD] get a text
- * field on top that narrows them down; its keyboard action moves focus to the list. [header] sits above the list.
+ * field on top that narrows them down ([searchable] = false: not even then); its keyboard action moves focus to the list.
+ * [header] sits above the list.
  */
 @Composable
 private fun <T> ColumnScope.OptionList(
@@ -435,6 +448,7 @@ private fun <T> ColumnScope.OptionList(
     keyOf: (T) -> String,
     labelOf: (T) -> String,
     initialKey: String?,
+    searchable: Boolean = true,
     header: (@Composable () -> Unit)? = null,
     row: @Composable (item: T, focus: Modifier) -> Unit,
 ) {
@@ -456,7 +470,7 @@ private fun <T> ColumnScope.OptionList(
         if (needle.isEmpty()) items else items.filter { labelOf(it).contains(needle, ignoreCase = true) }
     }
 
-    if (items.size > FILTER_THRESHOLD) {
+    if (searchable && items.size > FILTER_THRESHOLD) {
         TvTextField(
             label = stringResource(R.string.immich_search),
             value = filter,
