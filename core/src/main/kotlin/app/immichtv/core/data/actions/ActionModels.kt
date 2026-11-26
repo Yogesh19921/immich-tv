@@ -14,6 +14,9 @@ enum class AlbumRole {
     VIEWER,
 }
 
+/** In which order an album lists its photos. */
+enum class AlbumAssetOrder { NEWEST_FIRST, OLDEST_FIRST }
+
 /** What someone did on a shared album or on one of its photos. */
 enum class ActivityType { COMMENT, LIKE }
 

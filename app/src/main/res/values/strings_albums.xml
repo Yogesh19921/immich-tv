@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Album management, sharing and comments. Prefer the translated R.string.immich_* labels; these are only for what Immich's app has no string for. -->
+<resources>
+    <!-- Albums tab: filter and sort -->
+    <string name="albums_filter_owned">My albums</string>
+    <string name="albums_sort_items">Number of items</string>
+    <string name="albums_sort_order">Order</string>
+    <string name="albums_sort_ascending">Ascending</string>
+    <string name="albums_sort_descending">Descending</string>
+
+    <!-- Create album -->
+    <string name="albums_creating">Creating…</string>
+
+    <!-- Album options -->
+    <string name="albums_edit_description">Edit description</string>
+    <string name="albums_photo_order">Sort order</string>
+    <string name="albums_activity">Comments and likes</string>
+    <string name="albums_share_with_people">Share with people</string>
+    <string name="albums_create_link">Create shared link</string>
+    <string name="albums_leave">Leave album</string>
+    <string name="albums_leave_confirm">Leave \"%1$s\"? You will not see it any more unless it is shared with you again.</string>
+    <string name="albums_comments">Comments</string>
+
+    <!-- Sharing with people -->
+    <string name="albums_add_people">Add people</string>
+    <string name="albums_you">You</string>
+    <string name="albums_role">Role</string>
+    <string name="albums_role_editor">Editor</string>
+    <string name="albums_role_viewer">Viewer</string>
+    <string name="albums_role_editor_detail">Can add and remove photos</string>
+    <string name="albums_role_viewer_detail">Can only look at the album</string>
+    <string name="albums_nobody_to_add">There is nobody else on this server to share with.</string>
+
+    <!-- Shared link -->
+    <string name="albums_link_title">Shared link</string>
+    <string name="albums_link_create">Create link</string>
+    <string name="albums_link_hint">Anyone with this address can open the album.</string>
+    <string name="albums_link_expires">Expires</string>
+    <string name="albums_expiry_never">Never</string>
+    <string name="albums_expiry_hour">After 1 hour</string>
+    <string name="albums_expiry_day">After 1 day</string>
+    <string name="albums_expiry_week">After 7 days</string>
+    <string name="albums_expiry_month">After 30 days</string>
+    <string name="albums_expiry_quarter">After 90 days</string>
+    <string name="albums_link_allow_download">Allow downloads</string>
+    <string name="albums_link_show_metadata">Show metadata</string>
+
+    <!-- Comments and likes -->
+    <string name="albums_like">Like</string>
+    <string name="albums_liked">Liked</string>
+    <string name="albums_liked_by">Liked by %1$s</string>
+    <string name="albums_add_comment">Add a comment</string>
+    <string name="albums_send">Send</string>
+    <string name="albums_no_comments">No comments yet.</string>
+    <string name="albums_delete_comment">Delete comment</string>
+    <string name="albums_delete_comment_message">Delete this comment? This cannot be undone.</string>
+    <string name="albums_comment_failed">Your comment could not be sent.</string>
+    <string name="albums_like_failed">Your like could not be saved.</string>
+    <string name="albums_delete_comment_failed">The comment could not be deleted.</string>
+</resources>
