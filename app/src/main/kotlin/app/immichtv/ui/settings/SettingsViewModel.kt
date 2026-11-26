@@ -148,9 +148,6 @@ class SettingsViewModel(
         lastRow[local.value.category] = row
     }
 
-    /** The row that was focused last in the open category, whether or not it is still listed. */
-    fun lastFocusedRow(): RowId? = lastRow[local.value.category]
-
     /** Where focus goes when it enters the pane: the row it left last time, else the first row it can stop on. */
     fun entryRow(): RowId? {
         val current = state.value

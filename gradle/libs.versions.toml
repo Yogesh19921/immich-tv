@@ -29,6 +29,9 @@ gson = "2.15.0"
 # android.hardware.vulkan.version), which the Fire TV Stick may lack.
 maplibre = "13.8.0"
 
+# :app UI tests that run on the JVM (focus and D-pad behaviour of Compose screens)
+robolectric = "4.18.1"
+
 [libraries]
 androidx-compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
 androidx-compose-ui = { module = "androidx.compose.ui:ui" }
@@ -79,6 +82,11 @@ glide-okhttp3-integration = { module = "com.github.bumptech.glide:okhttp3-integr
 
 # :app map
 maplibre-android = { module = "org.maplibre.gl:android-sdk-opengl", version.ref = "maplibre" }
+
+# :app UI tests on the JVM (Robolectric); the Compose versions come from the BOM
+robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
+androidx-compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
+androidx-compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

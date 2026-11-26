@@ -18,7 +18,7 @@
     <string name="settings_feature_transcoding">Live video conversion</string>
 
     <!-- Photos & videos -->
-    <string name="settings_full_quality_detail">Opens the original instead of a 1440 px preview. Sharper, but slower on big photos.</string>
+    <string name="settings_full_quality_detail">Opens the original, not a 1440 px preview: sharper, but slower</string>
 
     <!-- Slideshow and screensaver playback -->
     <string name="settings_interval">Time per photo</string>

@@ -44,6 +44,8 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -84,12 +86,17 @@ internal fun SettingsLayout(viewModel: SettingsViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val albums by viewModel.albums.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
 
     val categoryFocus = remember { SettingsCategory.entries.associateWith { FocusRequester() } }
     val rowFocus = remember { RowFocusRequesters() }
     val listStates = SettingsCategory.entries.map { rememberLazyListState() }
     val panelOrigin = remember { Holder<RowId?>(null) }
     state.panel.origin?.let { panelOrigin.value = it }
+    // The panel sliding out has to keep drawing what it showed: by then the live state has no panel any more, and a
+    // panel that empties itself would take the focus with it.
+    var panelState by remember { mutableStateOf(state) }
+    if (state.panel != SettingsPanel.None) panelState = state
 
     var toast by remember { mutableStateOf<SettingsText?>(null) }
     LaunchedEffect(viewModel) {
@@ -105,14 +112,6 @@ internal fun SettingsLayout(viewModel: SettingsViewModel) {
         val paneTarget = if (viewModel.paneHadFocus) viewModel.entryRow() else null
         val inPane = paneTarget != null && rowFocus[paneTarget].requestFocusWhenReady()
         if (!inPane) categoryFocus.getValue(viewModel.state.value.category).requestFocusWhenReady()
-    }
-
-    // A row can disappear under the focus (a status changed): never leave the focus stranded.
-    LaunchedEffect(state.rows) {
-        val last = viewModel.lastFocusedRow()
-        if (viewModel.paneHadFocus && state.panel == SettingsPanel.None && last != null && state.rows.none { it.id == last }) {
-            viewModel.entryRow()?.let { rowFocus[it].requestFocusWhenReady() }
-        }
     }
 
     val enterPane: () -> Unit = {
@@ -143,6 +142,7 @@ internal fun SettingsLayout(viewModel: SettingsViewModel) {
                 CategoryList(
                     selected = state.category,
                     requesters = categoryFocus,
+                    rtl = rtl,
                     onFocused = viewModel::onCategoryFocused,
                     onEnterPane = enterPane,
                     modifier = Modifier.width(CategoryColumnWidth),
@@ -152,6 +152,7 @@ internal fun SettingsLayout(viewModel: SettingsViewModel) {
                     listState = listStates[state.category.ordinal],
                     rowFocus = rowFocus,
                     viewModel = viewModel,
+                    rtl = rtl,
                     onHorizontal = onHorizontal,
                     modifier = Modifier.weight(1f).fillMaxSize(),
                 )
@@ -163,7 +164,7 @@ internal fun SettingsLayout(viewModel: SettingsViewModel) {
             onDismiss = viewModel::dismissPanel,
             returnFocusTo = panelOrigin.value?.let { rowFocus[it] },
         ) {
-            FocusTrap { PanelContent(state, albums, viewModel) }
+            FocusTrap { PanelContent(panelState, albums, viewModel) }
         }
 
         toast?.let { message ->
@@ -201,6 +202,7 @@ private fun PanelContent(state: SettingsUiState, albums: Load<List<AlbumItem>>, 
 private fun CategoryList(
     selected: SettingsCategory,
     requesters: Map<SettingsCategory, FocusRequester>,
+    rtl: Boolean,
     onFocused: (SettingsCategory) -> Unit,
     onEnterPane: () -> Unit,
     modifier: Modifier = Modifier,
@@ -208,8 +210,13 @@ private fun CategoryList(
     Column(
         modifier = modifier
             .padding(top = 12.dp)
-            // Up and Down stop at the ends instead of jumping into the pane, and nothing is to the left.
-            .focusProperties { stopDpadExit(up = true, down = true, left = true) }
+            // Up and Down stop at the ends instead of jumping into the pane, and nothing is on the outer side.
+            .focusProperties {
+                stopDpadExit(up = true, down = true, left = !rtl, right = rtl)
+                // Whatever puts focus into the list, the system re-focusing the screen included, lands on the open
+                // category: landing on another one would switch the pane.
+                onEnter = { requesters.getValue(selected).requestFocus() }
+            }
             .focusGroup(),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -218,6 +225,7 @@ private fun CategoryList(
                 category = category,
                 selected = category == selected,
                 requester = requesters.getValue(category),
+                rtl = rtl,
                 onFocused = { onFocused(category) },
                 onEnterPane = onEnterPane,
             )
@@ -230,11 +238,13 @@ private fun CategoryItem(
     category: SettingsCategory,
     selected: Boolean,
     requester: FocusRequester,
+    rtl: Boolean,
     onFocused: () -> Unit,
     onEnterPane: () -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(8.dp)
+    val enterKey = if (rtl) Key.DirectionLeft else Key.DirectionRight
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -254,7 +264,7 @@ private fun CategoryItem(
                 if (it.isFocused) onFocused()
             }
             .onKeyEvent { event ->
-                if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionRight) {
+                if (event.type == KeyEventType.KeyDown && event.key == enterKey) {
                     onEnterPane()
                     true
                 } else {
@@ -289,13 +299,15 @@ private fun SettingsPane(
     listState: LazyListState,
     rowFocus: RowFocusRequesters,
     viewModel: SettingsViewModel,
+    rtl: Boolean,
     onHorizontal: (SettingsRow, Int, Boolean) -> Boolean,
     modifier: Modifier = Modifier,
 ) {
     Box(
         modifier = modifier
-            // Up and Down stop at the first and last row, nothing is to the right; Left is handled by the rows.
-            .focusProperties { stopDpadExit(up = true, down = true, right = true) }
+            // Up and Down stop at the first and last row and nothing is on the outer side; the rows handle the way
+            // back to the categories themselves.
+            .focusProperties { stopDpadExit(up = true, down = true, left = rtl, right = !rtl) }
             .focusGroup(),
     ) {
         key(state.category) {
@@ -310,6 +322,7 @@ private fun SettingsPane(
                         row = row,
                         callbacks = RowCallbacks(
                             requester = rowFocus[row.id],
+                            rtl = rtl,
                             onFocused = { viewModel.onRowFocused(row.id) },
                             onActivate = { viewModel.activate(row.id) },
                             onHorizontal = { direction, isRepeat -> onHorizontal(row, direction, isRepeat) },

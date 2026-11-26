@@ -30,6 +30,7 @@ import androidx.compose.ui.focus.FocusProperties
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -254,10 +255,11 @@ private fun NoticeView(entry: NoticeEntry, modifier: Modifier) {
         Text(
             entry.text,
             fontSize = 15.sp,
+            lineHeight = 22.sp,
             color = ImmichColors.TextPrimary,
             modifier = modifier
                 .fillMaxWidth()
-                .background(if (focused) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.16f) else androidx.compose.ui.graphics.Color.Transparent, shape)
+                .background(if (focused) Color.White.copy(alpha = 0.16f) else Color.Transparent, shape)
                 .then(if (focused) Modifier.border(2.dp, ImmichColors.FocusOutline, shape) else Modifier)
                 .onFocusChanged { focused = it.isFocused }
                 .focusable()

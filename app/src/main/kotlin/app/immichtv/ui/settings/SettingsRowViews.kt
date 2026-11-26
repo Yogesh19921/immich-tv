@@ -47,9 +47,14 @@ private val RowShape = RoundedCornerShape(8.dp)
 /** What a row needs from its surroundings: where to send focus, and what its keys do. */
 internal class RowCallbacks(
     val requester: FocusRequester,
+    /** Right-to-left layout: the category list is on the right, so Right is the way back to it. */
+    val rtl: Boolean,
     val onFocused: () -> Unit,
     val onActivate: () -> Unit,
-    /** A Left (-1) or Right (+1) press with the row's key-repeat flag; true when the row used the key. */
+    /**
+     * A press towards the category list (-1) or away from it (+1), which is also decrease and increase for a value
+     * row; the flag tells the auto-repeat events of a held key from a fresh press. True when the row used the key.
+     */
     val onHorizontal: (direction: Int, isRepeat: Boolean) -> Boolean,
 )
 
@@ -89,8 +94,8 @@ private fun RowFrame(callbacks: RowCallbacks, clickable: Boolean, content: @Comp
             .onKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
                 val direction = when (event.key) {
-                    Key.DirectionLeft -> -1
-                    Key.DirectionRight -> 1
+                    Key.DirectionLeft -> if (callbacks.rtl) 1 else -1
+                    Key.DirectionRight -> if (callbacks.rtl) -1 else 1
                     else -> return@onKeyEvent false
                 }
                 callbacks.onHorizontal(direction, event.nativeKeyEvent.repeatCount > 0)
@@ -117,8 +122,10 @@ private fun HeaderView(row: SettingsRow.Header) {
 @Composable
 private fun RowScope.LabelWithDetail(label: String, detail: String?, labelColor: Color = ImmichColors.TextPrimary, detailColor: Color = ImmichColors.TextSecondary) {
     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(label, fontSize = 18.sp, color = labelColor, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        if (detail != null) Text(detail, fontSize = 13.sp, color = detailColor, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(label, fontSize = 18.sp, lineHeight = 24.sp, color = labelColor, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (detail != null) {
+            Text(detail, fontSize = 13.sp, lineHeight = 18.sp, color = detailColor, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 
@@ -200,6 +207,7 @@ private fun InfoView(row: SettingsRow.Info, callbacks: RowCallbacks) {
         Text(
             row.label.resolve(),
             fontSize = 17.sp,
+            lineHeight = 23.sp,
             color = ImmichColors.TextPrimary,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
@@ -208,6 +216,7 @@ private fun InfoView(row: SettingsRow.Info, callbacks: RowCallbacks) {
         Text(
             row.value.resolve(),
             fontSize = 17.sp,
+            lineHeight = 23.sp,
             color = ImmichColors.TextSecondary,
             textAlign = TextAlign.End,
             maxLines = 3,
@@ -221,7 +230,7 @@ private fun InfoView(row: SettingsRow.Info, callbacks: RowCallbacks) {
 private fun NoteView(row: SettingsRow.Note, callbacks: RowCallbacks) {
     RowFrame(callbacks, clickable = false) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(row.text.resolve(), fontSize = 15.sp, color = ImmichColors.TextSecondary)
+            Text(row.text.resolve(), fontSize = 15.sp, lineHeight = 21.sp, color = ImmichColors.TextSecondary)
             if (row.command != null) CommandBox(row.command)
         }
     }
@@ -233,6 +242,7 @@ private fun CommandBox(command: String) {
     Text(
         command,
         fontSize = 14.sp,
+        lineHeight = 20.sp,
         fontFamily = FontFamily.Monospace,
         color = ImmichColors.TextPrimary,
         modifier = Modifier

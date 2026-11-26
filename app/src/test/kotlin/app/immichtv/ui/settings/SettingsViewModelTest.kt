@@ -502,7 +502,6 @@ class SettingsViewModelTest {
 
         fixture.slideshow.updateScreensaver { it.copy(source = ScreensaverSourceType.RANDOM) }
 
-        assertEquals(RowId.SAVER_ALBUM, vm.lastFocusedRow())
         assertEquals("the first row it can stop on", RowId.SAVER_STATUS, vm.entryRow())
     }
 
