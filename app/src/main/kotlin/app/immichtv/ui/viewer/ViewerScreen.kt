@@ -66,6 +66,10 @@ import app.immichtv.core.media.MediaUrls
 import app.immichtv.ui.common.Formatters
 import app.immichtv.ui.albums.AlbumIcons
 import app.immichtv.ui.albums.AssetActivityPanel
+import app.immichtv.ui.people.FaceEditorHost
+import app.immichtv.ui.people.PeopleIcons
+import app.immichtv.ui.people.PersonPhotoPanel
+import app.immichtv.ui.people.personIdOfSourceKey
 import app.immichtv.ui.components.ActionListPanel
 import app.immichtv.ui.components.AppIcons
 import app.immichtv.ui.components.ConfirmPanel
@@ -285,7 +289,7 @@ fun ViewerScreen(
         }
 
         AnimatedVisibility(
-            visible = panel != ViewerPanel.None,
+            visible = panel != ViewerPanel.None && panel != ViewerPanel.EditFaces,
             enter = slideInHorizontally(tween(180)) { it / 2 } + fadeIn(tween(180)),
             exit = slideOutHorizontally(tween(140)) { it / 2 } + fadeOut(tween(140)),
             modifier = Modifier.align(Alignment.CenterEnd),
@@ -306,6 +310,11 @@ fun ViewerScreen(
                 onViewStack = { item -> viewModel.viewStack(item) { key -> onOpenSource(key, 0) } },
                 onShowOnMap = onShowOnMap,
             )
+        }
+
+        // The face editor uses the whole screen (it draws the face frames over the photo), so it is not a side panel.
+        if (panel == ViewerPanel.EditFaces && current != null) {
+            FaceEditorHost(current.id, viewModel.services, onClose = viewModel::closePanel, modifier = Modifier.fillMaxSize())
         }
 
         toast?.let { message ->
@@ -355,6 +364,11 @@ private fun PanelHost(
             onOpenPerson = onOpenPerson,
             onOpenAlbum = onOpenAlbum,
             onShowOnMap = onShowOnMap,
+            onEditFaces = if (viewModel.services.capabilities.value.facialRecognition && !item.isVideo) {
+                { viewModel.showPanel(ViewerPanel.EditFaces) }
+            } else {
+                null
+            },
         )
         ViewerPanel.AlbumPicker -> {
             LaunchedEffect(Unit) { viewModel.loadAlbums() }
@@ -394,6 +408,13 @@ private fun PanelHost(
         ViewerPanel.Comments -> (viewModel.context as? ViewerContext.Album)?.let {
             AssetActivityPanel(it.albumId, item.id, viewModel.services)
         }
+        ViewerPanel.EditFaces -> Unit
+        ViewerPanel.PersonPhoto -> PersonPhotoPanel(
+            assetId = item.id,
+            services = viewModel.services,
+            onClose = viewModel::closePanel,
+            preferredPersonId = personIdOfSourceKey(viewModel.sourceKey),
+        )
         is ViewerPanel.Confirm -> {
             val (message, label) = when (panel.action) {
                 ConfirmAction.TRASH -> stringResource(if (viewModel.trashEnabled) R.string.viewer_confirm_trash else R.string.viewer_confirm_trash_permanent) to stringResource(R.string.immich_delete)
@@ -456,6 +477,9 @@ private fun buildOptions(
                 ) { viewModel.toggleFavorite(item) },
             )
             add(PanelAction(AppIcons.Info, stringResource(R.string.immich_info)) { onOpenInfo(item) })
+            if (!item.isVideo && personIdOfSourceKey(viewModel.sourceKey) != null && viewModel.services.capabilities.value.facialRecognition) {
+                add(PanelAction(PeopleIcons.Face, stringResource(R.string.people_use_as_photo)) { viewModel.showPanel(ViewerPanel.PersonPhoto) })
+            }
             if (context != ViewerContext.Locked) {
                 add(PanelAction(AppIcons.PhotoLibrary, stringResource(R.string.immich_add_to_album)) { viewModel.showPanel(ViewerPanel.AlbumPicker) })
             }

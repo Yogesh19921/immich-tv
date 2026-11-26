@@ -21,6 +21,7 @@ import app.immichtv.core.api.generated.MemoryUpdateDto
 import app.immichtv.core.api.generated.MergePersonDto
 import app.immichtv.core.api.generated.PartnerCreateDto
 import app.immichtv.core.api.generated.PartnerUpdateDto
+import app.immichtv.core.api.generated.PersonCreateDto
 import app.immichtv.core.api.generated.PersonUpdateDto
 import app.immichtv.core.api.generated.PinCodeSetupDto
 import app.immichtv.core.api.generated.ReactionLevel
@@ -37,7 +38,9 @@ import app.immichtv.core.api.generated.UpdateAssetDto
 import app.immichtv.core.data.AlbumItem
 import app.immichtv.core.data.AlbumMember
 import app.immichtv.core.data.ImmichDates
+import app.immichtv.core.data.PersonItem
 import app.immichtv.core.data.TagItem
+import app.immichtv.core.data.toPersonItem
 import app.immichtv.core.net.apiCall
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
@@ -451,6 +454,22 @@ class ImmichActions(
     /** Assigns a face to another person (the server has no call to leave a face unassigned). */
     suspend fun reassignFace(faceId: String, personId: String) {
         apiCall { api.reassignFacesById(personId, FaceDto(id = faceId)) }
+    }
+
+    /**
+     * Creates a person, who can then be given faces with [reassignFace]. A person without any face is removed by the
+     * server's cleanup job, so assign one soon after.
+     */
+    suspend fun createPerson(name: String): PersonItem =
+        apiCall { api.createPerson(PersonCreateDto(name = name.trim())) }.toPersonItem()
+
+    /**
+     * Uses the person's face in the photo [assetId] as their picture. The server refuses (HTTP 400, an
+     * [app.immichtv.core.net.ApiError.Unknown]) when the photo has no face of that person, and regenerates the
+     * picture in the background, so the new one shows up a moment later.
+     */
+    suspend fun setPersonFeaturePhoto(personId: String, assetId: String) {
+        updatePerson(personId, PersonUpdateDto(featureFaceAssetId = assetId))
     }
 
     private suspend fun updatePerson(id: String, dto: PersonUpdateDto) {

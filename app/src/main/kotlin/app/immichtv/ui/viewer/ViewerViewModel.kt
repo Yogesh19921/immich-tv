@@ -34,7 +34,7 @@ import kotlinx.coroutines.launch
  * to every cached list straight away so grids stay in step, and rolled back if the server refuses.
  */
 class ViewerViewModel(
-    sourceKey: String,
+    val sourceKey: String,
     val source: AssetSource,
     val services: SessionServices,
     private val registry: AssetSourceRegistry,

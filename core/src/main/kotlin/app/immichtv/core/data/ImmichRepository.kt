@@ -7,7 +7,6 @@ import app.immichtv.core.api.generated.AssetVisibility
 import app.immichtv.core.api.generated.ImmichApi
 import app.immichtv.core.api.generated.MetadataSearchDto
 import app.immichtv.core.api.generated.PartnerDirection
-import app.immichtv.core.api.generated.PersonResponseDto
 import app.immichtv.core.api.generated.SmartSearchDto
 import app.immichtv.core.data.actions.toAlbumItem
 import app.immichtv.core.net.apiCall
@@ -70,6 +69,26 @@ class ImmichRepository(private val api: ImmichApi) {
     }
 
     suspend fun person(id: String): PersonItem = apiCall { api.getPerson(id) }.toPersonItem()
+
+    /**
+     * Every person, reading page after page until the server has no more or [limit] people are loaded; hidden people
+     * are included when [withHidden] is set. The server lists favorites first, then named people, then the rest by
+     * number of photos; that order is kept.
+     */
+    suspend fun allPeople(withHidden: Boolean = true, pageSize: Int = PEOPLE_PAGE_SIZE, limit: Int = MAX_PEOPLE): List<PersonItem> {
+        val all = ArrayList<PersonItem>()
+        var page = 1
+        while (all.size < limit) {
+            val result = people(page = page, size = pageSize, withHidden = withHidden)
+            all += result.people
+            if (!result.hasNext || result.people.isEmpty()) break
+            page++
+        }
+        return if (all.size > limit) all.subList(0, limit).toList() else all
+    }
+
+    /** How many photos and videos the person appears in. */
+    suspend fun personPhotoCount(id: String): Int = apiCall { api.getPersonStatistics(id) }.assets
 
     suspend fun memories(): List<MemoryItem> = apiCall { api.searchMemories(forDate = Instant.now().toString()) }
         .map { m ->
@@ -155,14 +174,6 @@ class ImmichRepository(private val api: ImmichApi) {
         val stack = apiCall { api.getStack(stackId) }
         return stack.assets.map { it.toAssetItem() }.sortedByDescending { it.id == stack.primaryAssetId }
     }
-
-    private fun PersonResponseDto.toPersonItem() = PersonItem(
-        id = id,
-        name = name,
-        isFavorite = isFavorite == true,
-        isHidden = isHidden,
-    )
-
     private fun AssetResponseDto.toDetails(): AssetDetails {
         val exif = exifInfo
         return AssetDetails(
@@ -198,6 +209,8 @@ class ImmichRepository(private val api: ImmichApi) {
     companion object {
         const val PAGE_SIZE = 100
         private const val RECENT_COUNT = 40
+        private const val PEOPLE_PAGE_SIZE = 500
+        private const val MAX_PEOPLE = 5_000
 
         fun today(): LocalDate = LocalDate.now()
     }

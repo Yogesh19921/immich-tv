@@ -17,6 +17,10 @@ data object AlbumsRoute
 @Serializable
 data object PeopleRoute
 
+/** Steps through the people without a name, one face at a time. */
+@Serializable
+data object NamePeopleRoute
+
 @Serializable
 data object PlacesRoute
 

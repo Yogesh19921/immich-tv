@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -30,6 +31,7 @@ import app.immichtv.di.AppContainer
 import app.immichtv.di.SessionServices
 import app.immichtv.slideshow.SlideshowRoute
 import app.immichtv.slideshow.SlideshowScreen
+import app.immichtv.slideshow.SlideshowSettingsRepository
 import app.immichtv.ui.albums.AlbumsScreen
 import app.immichtv.ui.albums.AlbumsViewModel
 import app.immichtv.ui.albums.ServicesGateway
@@ -47,13 +49,16 @@ import app.immichtv.ui.library.TagsScreen
 import app.immichtv.ui.login.LoginScreen
 import app.immichtv.ui.login.LoginViewModel
 import app.immichtv.ui.map.MapScreenHost
-import app.immichtv.ui.people.PeopleScreen
+import app.immichtv.ui.people.NamePeopleHost
+import app.immichtv.ui.people.PeopleScreenHost
+import app.immichtv.ui.people.PersonDetailHost
 import app.immichtv.ui.photos.TopSourceScreen
 import app.immichtv.ui.places.PlacesScreen
 import app.immichtv.ui.player.PlayerScreen
 import app.immichtv.ui.search.SearchScreen
 import app.immichtv.ui.search.SearchViewModel
-import app.immichtv.ui.settings.SettingsScreen
+import app.immichtv.ui.settings.SettingsHost
+import app.immichtv.ui.settings.previewRoute
 import app.immichtv.ui.theme.ImmichTvTheme
 import app.immichtv.ui.viewer.ViewerScreen
 import app.immichtv.ui.viewer.ViewerViewModel
@@ -202,19 +207,18 @@ fun MainNav(container: AppContainer, services: SessionServices) {
         }
 
         composable<PeopleRoute> {
-            val viewModel: LoaderViewModel<List<app.immichtv.core.data.PersonItem>> = viewModel(
-                factory = viewModelFactory { initializer { LoaderViewModel { repo.people(size = 500).people } } },
-            )
-            val state by viewModel.state.collectAsStateWithLifecycle()
-            PeopleScreen(
-                state = state,
-                media = services.media,
-                onRetry = viewModel::reload,
+            PeopleScreenHost(
+                services = services,
                 onTab = onTab,
                 onSearch = onSearch,
                 onSettings = onSettings,
                 onOpenPerson = { nav.navigate(CollectionRoute(Collections.PERSON + it.id, it.name.ifBlank { "?" })) },
+                onNamePeople = { nav.navigate(NamePeopleRoute) },
             )
+        }
+
+        composable<NamePeopleRoute> {
+            NamePeopleHost(services = services, onClose = { nav.popBackStack() })
         }
 
         composable<PlacesRoute> {
@@ -279,26 +283,47 @@ fun MainNav(container: AppContainer, services: SessionServices) {
                 factory = viewModelFactory { initializer { SourceViewModel(registry) { scope -> Collections.source(route.kind, repo, scope) } } },
             )
             val title = LibraryEntry.fromId(route.title)?.let { stringResource(it.label) } ?: route.title
-            CollectionScreen(
-                title = title,
-                emptyText = when (route.kind) {
-                    Collections.FAVORITES -> stringResource(R.string.immich_no_favorites_message)
-                    Collections.ARCHIVE -> stringResource(R.string.immich_no_archived_assets_message)
-                    Collections.TRASH -> stringResource(R.string.immich_trash_no_results_message)
-                    else -> stringResource(R.string.immich_nothing_here_yet)
-                },
-                source = viewModel.source,
-                onRetry = viewModel::refresh,
-                services = services,
-                registry = registry,
-                columns = columns,
-                onOpenViewer = openViewer,
-                onSlideshow = if (route.kind == Collections.TRASH) null else {
-                    { nav.navigate(SlideshowListRoute(viewModel.source.key, 0)) }
-                },
-                albumId = route.kind.takeIf { it.startsWith(Collections.ALBUM) }?.removePrefix(Collections.ALBUM),
-                onAlbumGone = { nav.popBackStack() },
-            )
+            val personId = route.kind.takeIf { it.startsWith(Collections.PERSON) }?.removePrefix(Collections.PERSON)
+            val emptyText = when (route.kind) {
+                Collections.FAVORITES -> stringResource(R.string.immich_no_favorites_message)
+                Collections.ARCHIVE -> stringResource(R.string.immich_no_archived_assets_message)
+                Collections.TRASH -> stringResource(R.string.immich_trash_no_results_message)
+                else -> stringResource(R.string.immich_nothing_here_yet)
+            }
+            val screen: @Composable (String, String?, (@Composable () -> Unit)?) -> Unit = { screenTitle, subtitle, actions ->
+                CollectionScreen(
+                    title = screenTitle,
+                    emptyText = emptyText,
+                    source = viewModel.source,
+                    onRetry = viewModel::refresh,
+                    services = services,
+                    registry = registry,
+                    columns = columns,
+                    onOpenViewer = openViewer,
+                    subtitleFallback = subtitle,
+                    onSlideshow = if (route.kind == Collections.TRASH) null else {
+                        { nav.navigate(SlideshowListRoute(viewModel.source.key, 0)) }
+                    },
+                    albumId = route.kind.takeIf { it.startsWith(Collections.ALBUM) }?.removePrefix(Collections.ALBUM),
+                    onAlbumGone = { nav.popBackStack() },
+                    headerActions = actions,
+                )
+            }
+            if (personId != null) {
+                PersonDetailHost(
+                    personId = personId,
+                    fallbackTitle = title,
+                    services = services,
+                    // A merged person no longer exists: continue with the person they were merged into.
+                    onMerged = { target ->
+                        nav.navigate(CollectionRoute(Collections.PERSON + target.id, target.name.ifBlank { "?" })) {
+                            popUpTo<CollectionRoute> { inclusive = true }
+                        }
+                    },
+                ) { personTitle, subtitle, actions -> screen(personTitle, subtitle, actions) }
+            } else {
+                screen(title, null, null)
+            }
         }
 
         composable<TagsRoute> {
@@ -345,22 +370,13 @@ fun MainNav(container: AppContainer, services: SessionServices) {
         }
 
         composable<SettingsRoute> {
-            val fullQuality by container.settings.fullQualityPhotos.collectAsStateWithLifecycle()
-            val showPartners by container.settings.showPartnerPhotos.collectAsStateWithLifecycle()
-            val capabilities by services.capabilities.collectAsStateWithLifecycle()
             val scope = androidx.compose.runtime.rememberCoroutineScope()
-            SettingsScreen(
-                userName = services.client.session.userName.ifBlank { services.client.session.userEmail },
-                serverUrl = services.client.session.serverUrl,
-                serverVersion = capabilities.version.ifBlank { "?" },
-                appVersion = BuildConfig.VERSION_NAME,
-                gridColumns = columns,
-                onGridColumns = container.settings::setGridColumns,
-                fullQuality = fullQuality,
-                onFullQuality = container.settings::setFullQualityPhotos,
-                showPartners = showPartners,
-                onShowPartners = container.settings::setShowPartnerPhotos,
+            val context = LocalContext.current
+            SettingsHost(
+                container = container,
+                services = services,
                 onSignOut = { scope.launch { container.auth.logout() } },
+                onPreviewScreensaver = { nav.navigate(SlideshowSettingsRepository.get(context).screensaver.value.previewRoute()) },
             )
         }
 

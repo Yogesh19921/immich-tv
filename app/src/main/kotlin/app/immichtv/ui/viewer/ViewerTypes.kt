@@ -40,6 +40,8 @@ sealed interface ViewerPanel {
     data object NewTag : ViewerPanel
     data object Description : ViewerPanel
     data object Comments : ViewerPanel
+    data object EditFaces : ViewerPanel
+    data object PersonPhoto : ViewerPanel
     data class Confirm(val action: ConfirmAction) : ViewerPanel
 }
 
