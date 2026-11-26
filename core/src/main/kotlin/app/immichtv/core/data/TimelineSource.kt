@@ -28,6 +28,8 @@ data class TimelineFilter(
     val newestFirst: Boolean = true,
     /** Order by upload time ("recently added") instead of capture time. */
     val orderByAdded: Boolean = false,
+    /** Only assets taken inside this area: `west,south,east,north` in WGS84 degrees (see `GeoBounds.toBboxParam`). */
+    val bbox: String? = null,
 ) {
     enum class Visibility { TIMELINE, ARCHIVE, HIDDEN, LOCKED }
 

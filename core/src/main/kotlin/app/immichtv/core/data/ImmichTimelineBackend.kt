@@ -11,6 +11,7 @@ class ImmichTimelineBackend(private val api: ImmichApi) : TimelineBackend {
     override suspend fun buckets(filter: TimelineFilter): List<TimelineBucket> =
         api.getTimeBuckets(
             albumId = filter.albumId,
+            bbox = filter.bbox,
             isFavorite = filter.isFavorite,
             isTrashed = filter.isTrashed,
             order = filter.order(),
@@ -27,6 +28,7 @@ class ImmichTimelineBackend(private val api: ImmichApi) : TimelineBackend {
         api.getTimeBucket(
             timeBucket = bucketKey,
             albumId = filter.albumId,
+            bbox = filter.bbox,
             isFavorite = filter.isFavorite,
             isTrashed = filter.isTrashed,
             order = filter.order(),

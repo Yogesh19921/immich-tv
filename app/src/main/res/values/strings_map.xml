@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings of the map screen that Immich's own translations do not have. Labels Immich does have (immich_map,
+     immich_show_photos_in_area, immich_map_assets_in_bounds, immich_retry, immich_errors_unable_to_load_map) are used
+     straight from the generated immich_strings.xml. -->
+<resources>
+    <string name="map_unavailable">The map is not included in this build of Immich TV.</string>
+    <string name="map_empty">No photos with a location yet. Photos taken with location services on appear here.</string>
+    <string name="map_error_offline">The map needs an internet connection to load.</string>
+    <string name="map_no_photos_here">No photos in this view</string>
+    <string name="map_hint">OK zoom in · Menu zoom out · Play opens the photos in view · Down twice selects the button</string>
+    <string name="map_attribution" translatable="false">© OpenStreetMap</string>
+</resources>
