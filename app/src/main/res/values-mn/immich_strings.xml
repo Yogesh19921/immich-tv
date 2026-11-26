@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  GENERATED FILE - DO NOT EDIT. Regenerate: python3 tools/i18n-convert/convert.py
+  Source: i18n/mn.json of https://github.com/immich-app/immich at v3.4.2 (GNU AGPL-3.0, see NOTICE.md).
+  Subset of tools/i18n-convert/keys.txt; keys a locale does not translate fall back to values/.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="all">
+    <string name="immich_albums">Цомгууд</string>
+    <string name="immich_people">Хүмүүс</string>
+    <string name="immich_places">Байршилууд</string>
+    <string name="immich_explore">Хайлт</string>
+    <string name="immich_favorites">Дуртай зүйлс</string>
+    <string name="immich_archive">Архив</string>
+    <string name="immich_trash">Хогийн сав</string>
+    <string name="immich_library">Сан</string>
+    <string name="immich_folders">Хавтаснууд</string>
+    <string name="immich_settings">Тохиргоо</string>
+    <string name="immich_view_all">Бүгдийг харах</string>
+    <string name="immich_sharing">Хуваалцах</string>
+    <string name="immich_cancel">Цуцлах</string>
+    <string name="immich_yes">Тийм</string>
+    <string name="immich_add">Нэмэх</string>
+    <string name="immich_all">Бүгд</string>
+    <string name="immich_sign_out">Гарах</string>
+    <string name="immich_only_favorites">Зөвхөн дуртай зүйлс</string>
+    <string name="immich_camera">Камер</string>
+    <string name="immich_camera_brand">Камерын бренд</string>
+    <string name="immich_camera_model">Камерын загвар</string>
+    <string name="immich_city">Хот</string>
+    <string name="immich_search_places">Байршилууд хайх</string>
+    <string name="immich_search_your_photos">Зурагнаас хайлт хийх</string>
+    <string name="immich_album_name">Цомгийн нэр</string>
+    <string name="immich_add_to_album">Цомогт оруулах</string>
+    <string name="immich_asset_added_to_album">Цомогт нэмсэн</string>
+    <string name="immich_add_to_album_bottom_sheet_added">%1$s-д нэмлээ</string>
+    <string name="immich_add_to_album_bottom_sheet_already_exists">%1$s-д аль хэдийн орсон байна</string>
+    <string name="immich_add_a_name">Нэр нэмэх</string>
+    <string name="immich_change_name">Нэр өөрчлөх</string>
+    <string name="immich_added_to_favorites">Дуртай зүйлс-д нэмэх</string>
+    <string name="immich_removed_from_favorites">Дуртай зүйлсээс хасагдсан</string>
+    <string name="immich_added_to_archive">Архивд оруулах</string>
+    <string name="immich_empty_trash">Хогийн сав хоослох</string>
+    <string name="immich_you_dont_have_any_shared_links">Танд хуваалцсан холбоос алга</string>
+    <string name="immich_errors_unable_to_empty_trash">Хогийн савыг хоослож чадсангүй</string>
+</resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  GENERATED FILE - DO NOT EDIT. Regenerate: python3 tools/i18n-convert/convert.py
+  Source: i18n/az.json of https://github.com/immich-app/immich at v3.4.2 (GNU AGPL-3.0, see NOTICE.md).
+  Subset of tools/i18n-convert/keys.txt; keys a locale does not translate fall back to values/.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="all">
+    <string name="immich_timeline">Zaman şkalası</string>
+    <string name="immich_add">Əlavə et</string>
+    <string name="immich_add_to_album">Alboma əlavə et</string>
+    <string name="immich_add_to_album_bottom_sheet_added">%1$s albomuna əlavə edildi</string>
+    <string name="immich_add_to_album_bottom_sheet_already_exists">Artıq %1$s albomunda var</string>
+    <string name="immich_add_a_name">Ad əlavə et</string>
+    <string name="immich_added_to_favorites">Sevimlilələrə əlavə edildi</string>
+    <string name="immich_added_to_archive">Arxivə əlavə edildi</string>
+</resources>

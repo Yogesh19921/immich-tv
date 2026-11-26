@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  GENERATED FILE - DO NOT EDIT. Regenerate: python3 tools/i18n-convert/convert.py
+  Source: i18n/kmr.json of https://github.com/immich-app/immich at v3.4.2 (GNU AGPL-3.0, see NOTICE.md).
+  Subset of tools/i18n-convert/keys.txt; keys a locale does not translate fall back to values/.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="all">
+    <string name="immich_photos">Sûret</string>
+    <string name="immich_albums">Albûm</string>
+    <string name="immich_people">Kes</string>
+    <string name="immich_search">Lê bigere</string>
+    <string name="immich_archive">Arşîv</string>
+    <string name="immich_archived">Arşîvkirî</string>
+    <string name="immich_map">Xerîte</string>
+    <string name="immich_library">Kitêbxane</string>
+    <string name="immich_cancel">Betal bike</string>
+    <string name="immich_back">Vegere</string>
+    <string name="immich_confirm">Tesdîq bike</string>
+    <string name="immich_no">Na</string>
+    <string name="immich_add">Lê zêde bike</string>
+    <string name="immich_save">Qeyd bike</string>
+    <string name="immich_delete">Jê bibe</string>
+    <string name="immich_remove">Jê bibe</string>
+    <string name="immich_retry">Dîse biceribîne</string>
+    <string name="immich_next">Ya were</string>
+    <string name="immich_more">Bêhtir</string>
+    <string name="immich_options">\'Eyar</string>
+    <string name="immich_pause">Bisekinîne</string>
+    <string name="immich_all">Ḧemû</string>
+    <string name="immich_name">Nav</string>
+    <string name="immich_no_name">Nav nîne</string>
+    <string name="immich_log_out">Derkeve</string>
+    <string name="immich_password">Şîfre</string>
+    <string name="immich_server_info_box_app_version">Versiyona aplîkasyonê</string>
+    <string name="immich_sort_created">Tarîxa çêkirinê</string>
+    <string name="immich_sort_modified">Tarîxa guhertinê</string>
+    <string name="immich_search_filter_date">Tarîx</string>
+    <string name="immich_search_filter_location">Dever</string>
+    <string name="immich_date_range">Neqeba tarîxê</string>
+    <string name="immich_media_type">Çeşîdê medyayê</string>
+    <string name="immich_date">Tarîx</string>
+    <string name="immich_date_and_time">Tarîx û wext</string>
+    <string name="immich_location">Dever</string>
+    <string name="immich_iso">ISO</string>
+    <string name="immich_city">Bajar</string>
+    <string name="immich_owner">Xwedî</string>
+    <string name="immich_search_albums">Li albûman bigere</string>
+    <string name="immich_search_by_context">Bi kontekstê lê bigere</string>
+    <string name="immich_album">Albûm</string>
+    <string name="immich_album_name">Navê albûmê</string>
+    <string name="immich_delete_album">Albûmê jê bibe</string>
+    <string name="immich_album_delete_confirmation">Tu emîn î ko tu dixwazî albûma %1$s jê bibî?</string>
+    <string name="immich_album_deleted">Albûm hat jêbirin</string>
+    <string name="immich_add_to_album">Li albûm zêde bike</string>
+    <string name="immich_asset_added_to_album">Li albûmê hat zêdekirin</string>
+    <string name="immich_add_to_album_bottom_sheet_added">Li %1$s hat zêdekirin</string>
+    <string name="immich_person">Kes</string>
+    <string name="immich_add_a_name">Navekî lê zêde bike</string>
+    <string name="immich_change_name">Nav biguhere</string>
+    <string name="immich_photos_from_previous_years">Sûretên ji salên berê</string>
+    <string name="immich_map_settings_date_range_option_day">24 se\'etên çûyî</string>
+    <string name="immich_map_settings_date_range_option_days">%1$s rojên çûyî</string>
+    <string name="immich_map_settings_date_range_option_year">Par</string>
+    <string name="immich_map_settings_date_range_option_years">%1$s salên çûyî</string>
+    <string name="immich_added_to_favorites">Li favorîtan hat zêdekirin</string>
+    <string name="immich_added_to_archive">Li arşîvê hat zêdekirin</string>
+    <string name="immich_trash_page_delete_all">Ḧemûkan jê bibe</string>
+    <string name="immich_media_chrome_captions_off">Girtî</string>
+    <string name="immich_media_chrome_mute">Bêdeng bike</string>
+    <string name="immich_media_chrome_quality">Qalîte</string>
+    <string name="immich_shared_from_partner">Sûretên ji %1$s</string>
+    <string name="immich_preferences_settings_title">Tercîḧ</string>
+    <string name="immich_advanced">Pêşketî</string>
+    <string name="immich_setting_languages_subtitle">Zimanê aplîkasyonê biguhere</string>
+    <string name="immich_theme">Tema</string>
+    <string name="immich_dark">Tarî</string>
+    <string name="immich_light">Reḧnik</string>
+    <string name="immich_licenses">Lîsans</string>
+    <string name="immich_errors_page_not_found">Rûpel nehat dîtin</string>
+</resources>

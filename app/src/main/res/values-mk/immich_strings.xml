@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  GENERATED FILE - DO NOT EDIT. Regenerate: python3 tools/i18n-convert/convert.py
+  Source: i18n/mk.json of https://github.com/immich-app/immich at v3.4.2 (GNU AGPL-3.0, see NOTICE.md).
+  Subset of tools/i18n-convert/keys.txt; keys a locale does not translate fall back to values/.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="all">
+    <string name="immich_photos">Слики</string>
+    <string name="immich_albums">Албуми</string>
+    <string name="immich_people">Луѓе</string>
+    <string name="immich_explore">Истражи</string>
+    <string name="immich_search">Пребарај</string>
+    <string name="immich_favorites">Омилени</string>
+    <string name="immich_archive">Архива</string>
+    <string name="immich_trash">Ѓубре</string>
+    <string name="immich_memories">Мемории</string>
+    <string name="immich_map">Карта</string>
+    <string name="immich_library">Библиотека</string>
+    <string name="immich_folders">Папки</string>
+    <string name="immich_settings">Поставки</string>
+    <string name="immich_slideshow">Слајдшоу</string>
+    <string name="immich_sharing">Споделување</string>
+    <string name="immich_ok">Ок</string>
+    <string name="immich_cancel">Откажи</string>
+    <string name="immich_close">Затвори</string>
+    <string name="immich_back">Назад</string>
+    <string name="immich_done">Готово</string>
+    <string name="immich_continue">Продолжи</string>
+    <string name="immich_confirm">Потврди</string>
+    <string name="immich_no">Не</string>
+    <string name="immich_add">Додади</string>
+    <string name="immich_create">Создади</string>
+    <string name="immich_save">Зачувај</string>
+    <string name="immich_edit">Уреди</string>
+    <string name="immich_delete">Избриши</string>
+    <string name="immich_remove">Отстрани</string>
+    <string name="immich_restore">Поврати</string>
+    <string name="immich_next">Следно</string>
+    <string name="immich_more">Уште</string>
+    <string name="immich_options">Опции</string>
+    <string name="immich_share">Сподели</string>
+    <string name="immich_loading">Вчитување</string>
+    <string name="immich_error">Грешка</string>
+    <string name="immich_failed">Неуспешно</string>
+    <string name="immich_all">Сите</string>
+    <string name="immich_other">Друго</string>
+    <string name="immich_unknown">Непознато</string>
+    <string name="immich_enable">Овозможи</string>
+    <string name="immich_enabled">Овозможено</string>
+    <string name="immich_disabled">Оневозможено</string>
+    <string name="immich_offline">Офлајн</string>
+    <string name="immich_online">Онлајн</string>
+    <string name="immich_name">Име</string>
+    <string name="immich_no_name">Без име</string>
+    <string name="immich_description">Опис</string>
+    <string name="immich_no_results">Нема резултати</string>
+    <string name="immich_login">Најава</string>
+    <string name="immich_log_out">Одјави се</string>
+    <string name="immich_email">Е-пошта</string>
+    <string name="immich_password">Лозинка</string>
+    <string name="immich_hide_password">Скриј лозинка</string>
+    <string name="immich_filter_people">Филтрирај луѓе</string>
+    <string name="immich_in_archive">Во архива</string>
+    <string name="immich_end_date">Краен датум</string>
+    <string name="immich_media_type">Тип на медија</string>
+    <string name="immich_info">Информации</string>
+    <string name="immich_camera">Камера</string>
+    <string name="immich_camera_brand">Марка на камера</string>
+    <string name="immich_camera_model">Модел на камера</string>
+    <string name="immich_filetype">Тип на датотека</string>
+    <string name="immich_duration">Времетраење</string>
+    <string name="immich_country">Држава</string>
+    <string name="immich_city">Град</string>
+    <string name="immich_appears_in">Се појавува во</string>
+    <string name="immich_create_album">Создади албум</string>
+    <string name="immich_add_to_album">Додади во албум</string>
+    <string name="immich_add_to_album_bottom_sheet_added">Додадено во %1$s</string>
+    <string name="immich_add_to_album_bottom_sheet_already_exists">Веќе во %1$s</string>
+    <string name="immich_add_a_name">Додади име</string>
+    <string name="immich_memory">Меморија</string>
+    <string name="immich_place">Место</string>
+    <string name="immich_favorite">Омилено</string>
+    <string name="immich_unfavorite">Извади од омилени</string>
+    <string name="immich_unarchive">Извади од архива</string>
+    <string name="immich_added_to_favorites">Додадено во омилени</string>
+    <string name="immich_added_to_archive">Додадено во архива</string>
+    <string name="immich_empty_trash">Испразни го ѓубрето</string>
+    <string name="immich_assets">Средства</string>
+    <string name="immich_image">Слика</string>
+    <string name="immich_video">Видео</string>
+    <string name="immich_expired">Истечено</string>
+    <string name="immich_general">Генерално</string>
+    <string name="immich_advanced">Напредно</string>
+    <string name="immich_language">Јазик</string>
+    <string name="immich_dark">Темно</string>
+    <string name="immich_light">Светло</string>
+</resources>

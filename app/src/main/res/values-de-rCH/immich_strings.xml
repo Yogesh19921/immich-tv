@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  GENERATED FILE - DO NOT EDIT. Regenerate: python3 tools/i18n-convert/convert.py
+  Source: i18n/de_CH.json of https://github.com/immich-app/immich at v3.4.2 (GNU AGPL-3.0, see NOTICE.md).
+  Subset of tools/i18n-convert/keys.txt; keys a locale does not translate fall back to values/.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="all">
+    <string name="immich_videos">Videos</string>
+    <string name="immich_view_all">Alles aazeige</string>
+    <string name="immich_add">Hinzuefüge</string>
+    <string name="immich_add_to_album">Zu Album hinzufügen</string>
+    <string name="immich_add_to_album_bottom_sheet_added">Zu %1$s hinzugefügt</string>
+    <string name="immich_add_to_album_bottom_sheet_already_exists">Bereits in %1$s</string>
+    <string name="immich_add_a_name">Namä hinzefügä</string>
+    <string name="immich_added_to_favorites">Zu Favoriten hinzugefügt</string>
+    <string name="immich_added_to_archive">Zum Archiv hinzugefügt</string>
+    <string name="immich_video_quality">Videoqualität</string>
+</resources>

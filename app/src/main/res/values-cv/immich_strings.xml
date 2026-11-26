@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  GENERATED FILE - DO NOT EDIT. Regenerate: python3 tools/i18n-convert/convert.py
+  Source: i18n/cv.json of https://github.com/immich-app/immich at v3.4.2 (GNU AGPL-3.0, see NOTICE.md).
+  Subset of tools/i18n-convert/keys.txt; keys a locale does not translate fall back to values/.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="all">
+    <string name="immich_photos">Сӑнӳкерчӗксем</string>
+    <string name="immich_albums">Албумсем</string>
+    <string name="immich_people">Ҫынсем</string>
+    <string name="immich_places">Тӗлсем</string>
+    <string name="immich_explore">Тишкер</string>
+    <string name="immich_favorites">Юратнисем</string>
+    <string name="immich_map">Карттӑ</string>
+    <string name="immich_sharing">Пайлани</string>
+    <string name="immich_add">Хуш</string>
+    <string name="immich_play">Выля</string>
+    <string name="immich_all">Пурте</string>
+    <string name="immich_search_your_photos">Сӑнӳкерчӗксене шырӑр</string>
+    <string name="immich_add_to_album">Альбома хуш</string>
+    <string name="immich_add_a_name">Ятне хуш</string>
+    <string name="immich_photos_from_previous_years">Иртнӗ ҫулсенчи сӑнӳкерчӗксем</string>
+    <string name="immich_play_memories">Асаилӳсем выля</string>
+    <string name="immich_place">Тӗл</string>
+    <string name="immich_map_settings">Карттӑ ĕнерленĕвĕ</string>
+    <string name="immich_favorite">Юратнӑ</string>
+    <string name="immich_added_to_favorites">Суйласа илнине хушнӑ</string>
+    <string name="immich_added_to_archive">Архива хушнӑ</string>
+    <plurals name="immich_albums_count">
+        <item quantity="one">%1$d албум</item>
+        <item quantity="other">%1$d албумсем</item>
+    </plurals>
+</resources>

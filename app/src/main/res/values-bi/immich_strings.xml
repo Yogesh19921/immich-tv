@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  GENERATED FILE - DO NOT EDIT. Regenerate: python3 tools/i18n-convert/convert.py
+  Source: i18n/bi.json of https://github.com/immich-app/immich at v3.4.2 (GNU AGPL-3.0, see NOTICE.md).
+  Subset of tools/i18n-convert/keys.txt; keys a locale does not translate fall back to values/.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="all">
+    <string name="immich_trash">Toti</string>
+    <string name="immich_add">Ad</string>
+    <string name="immich_recent_searches">lukabout wea i no old tu mas</string>
+    <string name="immich_add_a_name">Putem nam blo hem</string>
+    <string name="immich_trash_page_delete_all">Delete oli ol</string>
+    <string name="immich_trash_no_results_message">Foto mo video lo basket blo toti yu save lukem lo plaes ia.</string>
+    <string name="immich_trash_count">Toti %1$d</string>
+    <string name="immich_to_parent">go lo parent</string>
+</resources>
