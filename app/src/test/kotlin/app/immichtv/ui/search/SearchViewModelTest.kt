@@ -229,8 +229,13 @@ class SearchViewModelTest {
 
         vm.submit()
         vm.setMode(SearchMode.DESCRIPTION)
+        vm.setMode(SearchMode.DESCRIPTION)
 
-        assertEquals(listOf(SearchMode.FILE_NAME, SearchMode.DESCRIPTION), backend.searches.map { it.query.mode })
+        assertEquals(
+            "picking the mode that is already active does nothing",
+            listOf(SearchMode.FILE_NAME, SearchMode.DESCRIPTION),
+            backend.searches.map { it.query.mode },
+        )
     }
 
     // ---- Filters ---------------------------------------------------------------------------

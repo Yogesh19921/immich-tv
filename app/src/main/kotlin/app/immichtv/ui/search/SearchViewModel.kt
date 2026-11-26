@@ -133,8 +133,9 @@ class SearchViewModel internal constructor(
 
     /** Picks how the text is matched; with results on screen for a text search they are searched again in the new mode. */
     fun setMode(mode: SearchMode) {
+        val before = chosenMode.value.orDefault(capabilities.value)
         chosenMode.value = mode
-        if (_results.value != null && _query.value.isNotBlank()) search()
+        if (mode.resolve(capabilities.value) != before && _results.value != null && _query.value.isNotBlank()) search()
     }
 
     /** Searches for [text] (the keyboard's search action, a recent search) with the current mode and filters. */
