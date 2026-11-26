@@ -67,7 +67,9 @@ object ScreensaverSetup {
 
     // ---- Device ----------------------------------------------------------------------------
 
-    fun componentName(context: Context): ComponentName = ComponentName(context.packageName, DREAM_SERVICE_CLASS)
+    fun componentName(packageName: String): ComponentName = ComponentName(packageName, DREAM_SERVICE_CLASS)
+
+    fun componentName(context: Context): ComponentName = componentName(context.packageName)
 
     fun isSelected(context: Context): Boolean =
         containsComponent(Settings.Secure.getString(context.contentResolver, SETTING_SCREENSAVER), context.packageName)
