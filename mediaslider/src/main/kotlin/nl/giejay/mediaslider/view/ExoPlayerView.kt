@@ -4,6 +4,7 @@ import android.app.ActivityManager
 import android.content.Context
 import android.util.AttributeSet
 import android.view.LayoutInflater
+import android.view.SurfaceView
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -33,6 +34,12 @@ class ExoPlayerView @JvmOverloads constructor(context: Context, resourceId: Int,
     private val loadingView: ProgressBar
     private var player: ExoPlayer? = null
     private var awaitingFirstFrame = false
+
+    /**
+     * IMMICH-TV: whether the video is drawn into a SurfaceView, a layer of its own that ignores the alpha and the
+     * translation of this view (a TextureView does not).
+     */
+    val drawsInSurfaceView: Boolean get() = playerView.videoSurfaceView is SurfaceView
 
     init {
         LayoutInflater.from(context).inflate(resourceId, this, true)

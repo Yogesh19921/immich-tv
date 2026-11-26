@@ -8,12 +8,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** Duration of the slide between two assets. */
+/** How long the cross-fade between two assets lasts. */
 enum class TransitionSpeed(val millis: Int) {
     OFF(0),
-    FAST(250),
-    NORMAL(600),
-    SLOW(1_200),
+    FAST(400),
+    NORMAL(1_000),
+    SLOW(2_000),
 }
 
 /** What the screensaver shows. */
@@ -59,11 +59,21 @@ data class SlideshowSettings(
 
 /** The screensaver: [playback] plus what to show. [albumId] is only used by [ScreensaverSourceType.ALBUM]. */
 data class ScreensaverSettings(
-    val playback: SlideshowSettings = SlideshowSettings(shuffle = true, includeVideos = false, playVideoSound = false),
+    val playback: SlideshowSettings = SlideshowSettings(
+        intervalSeconds = DEFAULT_INTERVAL_SECONDS,
+        shuffle = true,
+        includeVideos = false,
+        playVideoSound = false,
+    ),
     val source: ScreensaverSourceType = ScreensaverSourceType.RANDOM,
     val albumId: String? = null,
     val albumName: String? = null,
 ) {
+    companion object {
+        /** A screensaver is ambient: each photo stays longer than in a slideshow someone is watching and steering. */
+        const val DEFAULT_INTERVAL_SECONDS = 15
+    }
+
     val onlyPhotos: Boolean get() = playback.onlyPhotos
 
     fun withOnlyPhotos(onlyPhotos: Boolean) = copy(playback = playback.copy(includeVideos = !onlyPhotos))
@@ -91,6 +101,7 @@ class SlideshowSettingsRepository(
 
         fun screensaver() = ScreensaverSettings(
             playback = SlideshowSettings(
+                intervalSeconds = ScreensaverSettings.DEFAULT_INTERVAL_SECONDS,
                 shuffle = true,
                 includeVideos = false,
                 playVideoSound = false,

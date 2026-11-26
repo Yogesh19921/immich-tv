@@ -18,9 +18,10 @@ Fire TV, wearing Immich's colors.
 - **Viewer**: full-screen photos with zoom and pan, motion photos, stacks, an info panel (details, camera, place, people,
   albums, tags) and video playback with transport controls and seeking.
 - **Interactive map** of geotagged photos (clusters, pan and zoom, open the photos of an area).
-- **Slideshow** (random, timeline, album, person, memories) and a Fire TV **screensaver** (a DreamService).
-- **Settings**: grid size, image quality, partner photos, video compatibility mode, slideshow and screensaver options,
-  cache, licenses.
+- **Slideshow** (random, timeline, album, person, memories) with cross-fades between photos, and a Fire TV
+  **screensaver** (a DreamService) that shows each photo for 15 seconds by default.
+- **Settings**: grid size, image quality, partner photos, video compatibility mode, slideshow and screensaver options
+  (what to show, time per photo, fade speed, date and place overlay), cache, licenses.
 
 Not included on purpose: upload and backup, and everything that changes the library (favouriting, archiving, deleting,
 album, people, tag and sharing management, multi-select). That code exists in the repository but is switched off; see
@@ -43,7 +44,7 @@ album, people, tag and sharing management, multi-select). That code exists in th
 
 ```bash
 adb connect <fire-tv-ip>:5555
-adb install -r dist/immich-tv-0.1.1.apk
+adb install -r dist/immich-tv-0.1.2.apk
 adb shell cmd package compile -m speed -f app.immichtv    # do this after every install
 ```
 

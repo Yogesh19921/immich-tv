@@ -99,6 +99,8 @@ class SlideshowItemsTest {
         assertNotNull("video buffering is capped", plain.loadControl)
         assertTrue(plain.zoomAndScrollPanorama)
         assertTrue(plain.enableSlideAnimation)
+        assertTrue("pictures dissolve into each other", plain.fadeTransition)
+        assertEquals(TransitionSpeed.NORMAL.millis, plain.animationSpeedMillis)
         assertEquals(2, plain.metaDataConfig.size)
         assertTrue(plain.isGradiantOverlayVisible)
         assertEquals(1, plain.viewPlugins.size)
@@ -112,7 +114,7 @@ class SlideshowItemsTest {
         )
 
         assertFalse("low memory turns zoom and pan off", lean.zoomAndScrollPanorama)
-        assertFalse(lean.enableSlideAnimation)
+        assertFalse("no transition means an instant change", lean.enableSlideAnimation)
         assertFalse(lean.isVideoSoundEnable)
         assertTrue(lean.metaDataConfig.isEmpty())
         assertFalse(lean.isGradiantOverlayVisible)

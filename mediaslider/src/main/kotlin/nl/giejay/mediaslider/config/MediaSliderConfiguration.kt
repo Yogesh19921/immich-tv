@@ -45,7 +45,9 @@ class MediaSliderConfiguration(
     val renderersFactory: (Context) -> RenderersFactory = ::defaultRenderersFactory,
     // IMMICH-TV: builds the LoadControl of each video player and wins over useLargeVideoBuffer. Media3 buffers video
     // in the Java heap: DefaultLoadControl grows to about 137 MiB, useLargeVideoBuffer to 384 MiB or more.
-    val loadControl: (() -> LoadControl)? = null
+    val loadControl: (() -> LoadControl)? = null,
+    // IMMICH-TV: dissolve from page to page (see FadePageTransformer) instead of sliding; the speed is animationSpeedMillis.
+    val fadeTransition: Boolean = false
 ) {
     val isGradiantOverlayVisible: Boolean
         get() = (metaDataConfig.isNotEmpty()) && this.gradiantOverlay

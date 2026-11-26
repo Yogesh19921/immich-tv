@@ -108,6 +108,7 @@ internal object SlideshowConfig {
             glideTransformation = GlideTransformations.CENTER_INSIDE,
             gradiantOverlay = settings.showOverlay,
             enableSlideAnimation = settings.transition != TransitionSpeed.OFF,
+            fadeTransition = true,
             metaDataConfig = if (settings.showOverlay) overlayMetaData() else emptyList(),
             zoomAndScrollPanorama = kenBurns,
             zoomEffectPercent = EFFECT_PERCENT,

@@ -127,6 +127,13 @@ The Fire TV Stick 4K is reachable over ADB (`FIRETV`, default `10.10.0.99:5555`,
   keep rule (`app/proguard-rules.pro`, `core/consumer-rules.pro`). Always run a perf/release build before calling a
   screen done.
 - A `SurfaceView` (the map) ignores its parent's alpha, so give such destinations no enter/exit transition.
+- The slideshow cross-fades pages with `FadePageTransformer` (alpha on the page that fades in; the other stays opaque
+  underneath). A video page drawn in a `SurfaceView` cannot be faded, so it keeps the pager's slide
+  (`ExoPlayerView.drawsInSurfaceView`); vertical videos and compatibility mode use a `TextureView` and do fade.
+- **Do not run `screenrecord` while the Fire TV plays 4K video.** Recording the slideshow while it decoded the mock's 4K
+  clips took the Stick's system down (`Can't find service: activity`); adb then stayed `offline` for 20+ minutes
+  although the Stick still answered pings (it probably needs a power cycle). Record 1080p content only, or take a
+  series of `screencap`s.
 - **Vertical videos must not use a `SurfaceView` on TV hardware.** Phones store a vertical video as landscape pixels plus
   a "rotate 90" flag. On some TVs (the Fire TV Stick 4K, some Sony Android 9 sets; see androidx/media#1065 and
   giejay/Immich-Android-TV#7) the hardware video layer ignores that flag: the canvas is correctly vertical but the

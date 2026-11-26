@@ -11,6 +11,7 @@ import android.os.Looper
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.AccelerateDecelerateInterpolator
 import android.view.animation.DecelerateInterpolator
 import android.widget.Toast
 import androidx.constraintlayout.widget.ConstraintLayout
@@ -39,6 +40,7 @@ import nl.giejay.mediaslider.model.SliderItemViewHolder
 import nl.giejay.mediaslider.plugin.MetadataViewPlugin
 import nl.giejay.mediaslider.plugin.SliderViewPlugin
 import nl.giejay.mediaslider.plugin.SliderViewPluginContext
+import nl.giejay.mediaslider.util.FadePageTransformer
 import nl.giejay.mediaslider.util.FixedSpeedScroller
 import nl.giejay.mediaslider.util.LoadMoreResult
 import timber.log.Timber
@@ -182,11 +184,23 @@ open class MediaSliderView(context: Context) : ConstraintLayout(context) {
             if (config.enableSlideAnimation && config.animationSpeedMillis > 0) {
                 val mScroller: Field = ViewPager::class.java.getDeclaredField("mScroller")
                 mScroller.isAccessible = true
-                val scroller = FixedSpeedScroller(mPager.context, DecelerateInterpolator(0.75F), config.animationSpeedMillis)
+                // IMMICH-TV: a dissolve eases in and out; the slide keeps upstream's decelerating curve.
+                val interpolator = if (config.fadeTransition) AccelerateDecelerateInterpolator() else DecelerateInterpolator(0.75F)
+                val scroller = FixedSpeedScroller(mPager.context, interpolator, config.animationSpeedMillis)
                 mScroller.set(mPager, scroller)
             }
         } catch (e: Exception) {
             Timber.e(e, "Could not set scroller")
+        }
+
+        if (config.fadeTransition && config.enableSlideAnimation && config.animationSpeedMillis > 0) {
+            // IMMICH-TV: no extra hardware layers for the pages (a full-screen texture each); only the page that is
+            // fading in is drawn through an offscreen buffer.
+            mPager.setPageTransformer(
+                false,
+                FadePageTransformer { page -> !(page is ExoPlayerView && page.drawsInSurfaceView) },
+                View.LAYER_TYPE_NONE,
+            )
         }
 
         mPager.setAdapter(pagerAdapter)

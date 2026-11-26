@@ -23,7 +23,18 @@ class SlideshowSettingsTest {
         assertEquals(ScreensaverSourceType.RANDOM, dream.source)
         assertTrue("the screensaver shows photos only", dream.onlyPhotos)
         assertFalse(dream.playback.playVideoSound)
-        assertEquals(8, dream.playback.intervalSeconds)
+        assertEquals("a screensaver keeps each photo longer than the slideshow", 15, dream.playback.intervalSeconds)
+    }
+
+    @Test
+    fun aChosenScreensaverIntervalWinsOverTheDefaultAndLeavesTheAppAlone() {
+        val repo = SlideshowSettingsRepository(prefs)
+
+        repo.updateScreensaver { it.copy(playback = it.playback.copy(intervalSeconds = 5)) }
+
+        val reloaded = SlideshowSettingsRepository(prefs)
+        assertEquals(5, reloaded.screensaver.value.playback.intervalSeconds)
+        assertEquals(8, reloaded.slideshow.value.intervalSeconds)
     }
 
     @Test
@@ -41,7 +52,7 @@ class SlideshowSettingsTest {
     @Test
     fun changesSurviveARestartAndStayIndependent() {
         val repo = SlideshowSettingsRepository(prefs)
-        repo.updateSlideshow { it.copy(intervalSeconds = 15, shuffle = true, transition = TransitionSpeed.SLOW, showOverlay = false) }
+        repo.updateSlideshow { it.copy(intervalSeconds = 30, shuffle = true, transition = TransitionSpeed.SLOW, showOverlay = false) }
         repo.updateScreensaver {
             it.copy(source = ScreensaverSourceType.ALBUM, albumId = "alb-1", albumName = "Holiday").withOnlyPhotos(false)
         }
@@ -49,7 +60,7 @@ class SlideshowSettingsTest {
         val reloaded = SlideshowSettingsRepository(prefs)
 
         with(reloaded.slideshow.value) {
-            assertEquals(15, intervalSeconds)
+            assertEquals(30, intervalSeconds)
             assertTrue(shuffle)
             assertEquals(TransitionSpeed.SLOW, transition)
             assertFalse(showOverlay)
@@ -59,7 +70,7 @@ class SlideshowSettingsTest {
             assertEquals("alb-1", albumId)
             assertEquals("Holiday", albumName)
             assertFalse(onlyPhotos)
-            assertEquals("the app profile is untouched", 8, playback.intervalSeconds)
+            assertEquals("the app's interval does not reach the screensaver", ScreensaverSettings.DEFAULT_INTERVAL_SECONDS, playback.intervalSeconds)
         }
     }
 

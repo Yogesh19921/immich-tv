@@ -238,9 +238,9 @@ class SettingsViewModelTest {
         vm.open(SettingsCategory.SCREENSAVER)
         vm.adjust(RowId.SAVER_INTERVAL, +1)
         vm.activate(RowId.SAVER_OVERLAY)
-        assertEquals(saverBefore.intervalSeconds + 1, fixture.slideshow.screensaver.value.playback.intervalSeconds)
+        assertEquals(IntervalSteps.step(saverBefore.intervalSeconds, +1), fixture.slideshow.screensaver.value.playback.intervalSeconds)
         assertEquals(!saverBefore.showOverlay, fixture.slideshow.screensaver.value.playback.showOverlay)
-        assertEquals(appBefore.intervalSeconds + 1, fixture.slideshow.slideshow.value.intervalSeconds)
+        assertEquals(IntervalSteps.step(appBefore.intervalSeconds, +1), fixture.slideshow.slideshow.value.intervalSeconds)
         assertEquals(appBefore.showOverlay, fixture.slideshow.slideshow.value.showOverlay)
     }
 
