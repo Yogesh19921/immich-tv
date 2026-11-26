@@ -13,6 +13,7 @@ import androidx.core.view.doOnLayout
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
+import app.immichtv.BuildConfig
 import app.immichtv.core.data.map.AreaSummary
 import app.immichtv.core.data.map.CameraLimits
 import app.immichtv.core.data.map.GeoBounds
@@ -275,6 +276,7 @@ internal class MapController(
         view.removeCallbacks(settle)
         glide.cancel()
         map?.removeOnCameraIdleListener(cameraIdle)
+        if (BuildConfig.DEBUG_SCREENS) map?.setOnFpsChangedListener(null)
         view.removeOnDidFailLoadingMapListener(loadFailure)
         map = null
         markerSource = null
@@ -294,6 +296,7 @@ internal class MapController(
         }
         map.addOnCameraIdleListener(cameraIdle)
         view.addOnDidFailLoadingMapListener(loadFailure)
+        if (BuildConfig.DEBUG_SCREENS) logFramesPerSecond(map)
         // The camera can only be fitted to the photos once the view has a size.
         view.doOnLayout { applyStartCamera() }
         loadStyle()
@@ -301,6 +304,19 @@ internal class MapController(
 
     private fun loadStyle() {
         map?.setStyle(Style.Builder().fromUri(styleUrl)) { style -> onStyleLoaded(style) }
+    }
+
+    /** Debug and perf builds log the map's frame rate once a second (`adb logcat -s MapController`). */
+    private fun logFramesPerSecond(map: MapLibreMap) {
+        var lastLoggedMs = 0L
+        // Called on the render thread, hence no camera or view access in here.
+        map.setOnFpsChangedListener { fps ->
+            val now = SystemClock.uptimeMillis()
+            if (now - lastLoggedMs >= FPS_LOG_INTERVAL_MS) {
+                lastLoggedMs = now
+                Log.d(TAG, "map fps %.1f".format(fps))
+            }
+        }
     }
 
     private fun onStyleLoaded(style: Style) {
@@ -519,6 +535,7 @@ internal class MapController(
         const val TAG = "MapController"
         const val NANOS_PER_MS = 1_000_000f
         const val ANIMATION_SLACK_MS = 40L
+        const val FPS_LOG_INTERVAL_MS = 1_000L
 
         const val SOURCE_ID = "immich-photos"
         const val CLUSTER_LAYER = "immich-photo-clusters"
