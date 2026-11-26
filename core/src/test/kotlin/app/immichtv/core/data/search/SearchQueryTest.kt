@@ -162,7 +162,7 @@ class SearchQueryTest {
         fun visibility(scope: ArchiveScope) = metadata(SearchQuery(filters = SearchFilters(archive = scope, favoritesOnly = true))).visibility
 
         assertEquals(AssetVisibility.TIMELINE, visibility(ArchiveScope.EXCLUDE))
-        assertEquals("the server then searches timeline and archive together", null, visibility(ArchiveScope.INCLUDE))
+        assertEquals("sent without a visibility; the repository drops hidden and locked assets from the answer", null, visibility(ArchiveScope.INCLUDE))
         assertEquals(AssetVisibility.ARCHIVE, visibility(ArchiveScope.ONLY))
     }
 

@@ -38,8 +38,9 @@ data class SearchQuery(
      *   text becomes `originalFileName`, `description` or `ocr`, and without text only the filters remain. A mode the
      *   server cannot run ([capabilities]) falls back to a file name search.
      * - Filters at their default are not sent at all (no empty id lists, no `false` flags). Archived assets are kept out
-     *   with `visibility=timeline` unless the filters say otherwise; [ArchiveScope.INCLUDE] leaves the visibility to the
-     *   server, which then searches the timeline and the archive.
+     *   with `visibility=timeline` unless the filters say otherwise ([ArchiveScope.ONLY]: `archive`). [ArchiveScope.INCLUDE]
+     *   sends no visibility, which the server answers with everything but the locked folder: see
+     *   [SearchRepository.search] for how the extras are dropped again.
      * - A date filter becomes `takenAfter` / `takenBefore` instants in [zone], written in UTC with an explicit `Z`,
      *   because the server rejects timestamps without an offset.
      * - [language] (e.g. `en`) tells multilingual smart search models which language the text is in.

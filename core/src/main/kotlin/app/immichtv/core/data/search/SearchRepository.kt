@@ -1,5 +1,6 @@
 package app.immichtv.core.data.search
 
+import app.immichtv.core.api.generated.AssetVisibility
 import app.immichtv.core.api.generated.ImmichApi
 import app.immichtv.core.api.generated.SearchSuggestionType
 import app.immichtv.core.data.AssetPage
@@ -37,6 +38,10 @@ class SearchRepository(private val api: ImmichApi) {
     /**
      * The results of [query] as a list that fetches [pageSize] results at a time. Nothing is requested before the
      * source is refreshed; [scope] runs the follow-up pages. Dates are interpreted in [zone].
+     *
+     * With [ArchiveScope.INCLUDE] no visibility is requested, and the server then answers with everything but the locked
+     * folder (the hidden motion parts of live photos included, and the locked folder too while its PIN is unlocked); those
+     * are dropped here, so the list holds the timeline and the archive only.
      */
     fun search(
         key: String,
@@ -46,12 +51,20 @@ class SearchRepository(private val api: ImmichApi) {
         pageSize: Int = ImmichRepository.PAGE_SIZE,
         zone: ZoneId = ZoneId.systemDefault(),
         language: String? = Locale.getDefault().language.ifEmpty { null },
-    ): PagedAssetSource = PagedAssetSource(key, scope) { page ->
-        val assets = when (val request = query.toRequest(page, pageSize, capabilities, zone, language)) {
-            is SearchRequest.Smart -> apiCall { api.searchSmart(request.dto) }.assets
-            is SearchRequest.Metadata -> apiCall { api.searchAssets(request.dto) }.assets
+    ): PagedAssetSource {
+        val dropHiddenAndLocked = query.filters.archive == ArchiveScope.INCLUDE
+        return PagedAssetSource(key, scope) { page ->
+            val assets = when (val request = query.toRequest(page, pageSize, capabilities, zone, language)) {
+                is SearchRequest.Smart -> apiCall { api.searchSmart(request.dto) }.assets
+                is SearchRequest.Metadata -> apiCall { api.searchAssets(request.dto) }.assets
+            }
+            val shown = if (dropHiddenAndLocked) {
+                assets.items.filter { it.visibility != AssetVisibility.HIDDEN && it.visibility != AssetVisibility.LOCKED }
+            } else {
+                assets.items
+            }
+            AssetPage(shown.map { it.toAssetItem() }, hasNext = assets.nextPage != null && assets.items.isNotEmpty())
         }
-        AssetPage(assets.items.map { it.toAssetItem() }, hasNext = assets.nextPage != null && assets.items.isNotEmpty())
     }
 
     /** The values of [suggestion], in the order the server sorts them, without blanks. */

@@ -134,6 +134,25 @@ class SearchRepositoryTest {
     }
 
     @Test
+    fun includingTheArchiveSendsNoVisibilityAndDropsWhatTheServerAddsToIt() = runTest {
+        // Without a visibility the server answers with everything but the locked folder (live photo motion parts
+        // are "hidden"), and with the locked folder too while its PIN is unlocked.
+        respondJson(
+            firstPage
+                .replaceFirst("\"visibility\": \"timeline\"", "\"visibility\": \"hidden\"")
+                .replaceFirst("\"visibility\": \"timeline\"", "\"visibility\": \"locked\""),
+        )
+        val source = search(SearchQuery(text = "sunset", filters = SearchFilters(archive = ArchiveScope.INCLUDE)))
+
+        source.refresh()
+
+        assertNull("no visibility in the request", bodyOf(nextRequest())["visibility"])
+        val snapshot = source.snapshot.value
+        assertEquals(listOf("5741d2e2-54b6-4858-b4cb-e2b40b5ac455"), (0 until snapshot.total).map { snapshot.itemAt(it)?.id })
+        assertTrue("the answer still announces the next page", snapshot.hasMore)
+    }
+
+    @Test
     fun aFailedSearchIsReportedOnTheSourceInsteadOfThrown() = runTest {
         respondJson("{\"message\":\"ML down\"}", code = 500)
         val source = search(SearchQuery(text = "x"))

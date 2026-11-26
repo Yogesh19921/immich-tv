@@ -44,6 +44,10 @@ enum class SearchMediaType { ALL, PHOTOS, VIDEOS }
 /**
  * What a search does with archived assets. The apps hide them by default ([EXCLUDE]); [INCLUDE] searches the timeline
  * and the archive together, [ONLY] just the archive.
+ *
+ * The server's flat search API cannot ask for "timeline and archive": without a visibility it answers with everything
+ * that is not in the locked folder. [INCLUDE] therefore sends no visibility and `SearchRepository` drops the hidden
+ * (live photo motion parts) and locked assets from the answer.
  */
 enum class ArchiveScope { EXCLUDE, INCLUDE, ONLY }
 

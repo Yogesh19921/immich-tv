@@ -7,7 +7,8 @@ Routes
 
 Filters honoured (as the real server does): personIds and tagIds (an asset must have all of them), country / state / city,
 make / model, takenAfter / takenBefore (instants with an offset, compared with the asset's UTC capture time), type,
-isFavorite, isNotInAlbum, rating, visibility (absent: timeline and archive, never the locked folder).
+isFavorite, isNotInAlbum, rating, visibility (absent: everything but the locked folder, so also the archive and the hidden
+assets, which the app has to drop again).
 Smart search matches the words of the query against places, people, tags, descriptions, cameras, years and months, plus
 "video(s)" and "favorite(s)": try "Paris", "video", "favorite", "Mia", "holiday", "iphone", "2024", "april", "sunset".
 Paging behaves like the real server: `total` and `count` are the size of the returned page (not of all matches) and
@@ -18,7 +19,8 @@ Demo data this plugin adds to every fresh server.Data (also after POST /__reset)
   - 7 more cities, a Reykjavik without a state, so country -> state -> city has several levels and a gap,
   - tags Holiday, Family, Food, Nature and Receipts on some assets,
   - descriptions on some assets and OCR text on a few,
-  - five cameras (also in the viewer's info panel) and star ratings.
+  - five cameras (also in the viewer's info panel) and star ratings,
+  - two hidden assets (the motion parts of live photos), which only a search without a visibility returns.
 """
 import datetime as dt
 import re
@@ -33,6 +35,7 @@ CAMERAS = [
 ]
 LENS = "Pixel 4a back camera 4.38mm f/1.7"
 RATINGS = [None, 3, 4, 5, None, 2, 5, 1]
+HIDDEN_ASSETS = (150, 151)
 
 EXTRA_PEOPLE = ["Liam", "Emma", "Oliver", "Sophia", "Lucas", "Mila", "Henry", "Zoe"]
 EXTRA_CITIES = [  # (city, state, country, latitude, longitude)
@@ -131,6 +134,8 @@ def install(server):
                 a["description"] = DESCRIPTIONS[(i // 5) % len(DESCRIPTIONS)]
             if i % 9 == 4:
                 data.search_ocr[a["id"]] = OCR_TEXTS[(i // 9) % len(OCR_TEXTS)]
+            if i in HIDDEN_ASSETS:
+                a["visibility"] = "hidden"
 
     # Every fresh Data (the one that exists now and the ones POST /__reset creates) gets the demo data.
     original_init = server.Data.__init__
@@ -162,7 +167,7 @@ def install(server):
             return False
         visibility = f.get("visibility")
         if visibility is None:
-            if a["visibility"] not in ("archive", "timeline"):
+            if a["visibility"] == "locked":
                 return False
         elif a["visibility"] != visibility:
             return False
