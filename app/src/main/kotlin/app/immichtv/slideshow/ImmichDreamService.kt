@@ -81,6 +81,8 @@ class ImmichDreamService : DreamService(), MediaSliderListener {
     }
 
     private suspend fun play(view: SlideshowSliderView, signedIn: ImmichClient) {
+        val container = (application as ImmichTvApp).container
+        val textureForVideos = container.settings.compatVideo.value
         val playback = settings.playback
         val loader = SlideshowLoader(settings.toSource(), ImmichSlideshowBackend(signedIn), playback.loaderOptions(inApp = false))
         val first = withContext(Dispatchers.Default) { firstBatch(loader) }
@@ -90,8 +92,8 @@ class ImmichDreamService : DreamService(), MediaSliderListener {
             else -> view.start(
                 SlideshowConfig.create(
                     settings = playback,
-                    items = first.items.map { it.toSliderItemViewHolder(signedIn.media) },
-                    loadMore = if (first.hasMore) loader.asLoadMore(signedIn.media) else null,
+                    items = first.items.map { it.toSliderItemViewHolder(signedIn.media, textureForVideos) },
+                    loadMore = if (first.hasMore) loader.asLoadMore(signedIn.media, textureForVideos) else null,
                     selectTogglesPlayback = false,
                 ),
             )

@@ -103,7 +103,8 @@ fun ViewerScreen(
     startIndex: Int,
     fullQuality: Boolean,
     onIndexChanged: (Int) -> Unit,
-    onPlayVideo: (assetId: String) -> Unit,
+    /** Plays a video; [vertical] tells the player the video is taller than wide (it then draws into a TextureView). */
+    onPlayVideo: (assetId: String, vertical: Boolean) -> Unit,
     onOpenPerson: (PersonItem) -> Unit,
     onOpenAlbum: (AlbumItem) -> Unit,
     onClose: () -> Unit,
@@ -249,14 +250,14 @@ fun ViewerScreen(
                     Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> {
                         when {
                             current == null -> Unit
-                            current.isVideo -> onPlayVideo(current.id)
+                            current.isVideo -> onPlayVideo(current.id, current.isVertical)
                             else -> zoomStep(current)
                         }
                         true
                     }
                     Key.MediaPlayPause, Key.MediaPlay -> {
                         when {
-                            current?.isVideo == true -> onPlayVideo(current.id)
+                            current?.isVideo == true -> onPlayVideo(current.id, current.isVertical)
                             onStartSlideshow != null -> onStartSlideshow(page)
                             else -> return@onPreviewKeyEvent false
                         }
@@ -350,7 +351,7 @@ private fun PanelHost(
     albums: app.immichtv.ui.common.Load<List<AlbumItem>>,
     tags: app.immichtv.ui.common.Load<List<TagItem>>,
     onOpenInfo: (AssetItem) -> Unit,
-    onPlayVideo: (String) -> Unit,
+    onPlayVideo: (String, Boolean) -> Unit,
     onOpenPerson: (PersonItem) -> Unit,
     onOpenAlbum: (AlbumItem) -> Unit,
     onStartSlideshow: (() -> Unit)?,
@@ -454,17 +455,17 @@ private fun buildOptions(
     item: AssetItem,
     viewModel: ViewerViewModel,
     onOpenInfo: (AssetItem) -> Unit,
-    onPlayVideo: (String) -> Unit,
+    onPlayVideo: (String, Boolean) -> Unit,
     onStartSlideshow: (() -> Unit)?,
     onViewStack: (AssetItem) -> Unit,
 ): List<PanelAction> {
     val context = viewModel.context
     return buildList {
         if (item.isVideo) {
-            add(PanelAction(AppIcons.PlayArrow, stringResource(R.string.viewer_play_video)) { viewModel.closePanel(); onPlayVideo(item.id) })
+            add(PanelAction(AppIcons.PlayArrow, stringResource(R.string.viewer_play_video)) { viewModel.closePanel(); onPlayVideo(item.id, item.isVertical) })
         } else if (item.livePhotoVideoId != null) {
             val liveId = item.livePhotoVideoId!!
-            add(PanelAction(AppIcons.PlayArrow, stringResource(R.string.viewer_play_motion)) { viewModel.closePanel(); onPlayVideo(liveId) })
+            add(PanelAction(AppIcons.PlayArrow, stringResource(R.string.viewer_play_motion)) { viewModel.closePanel(); onPlayVideo(liveId, item.isVertical) })
         }
         if (onStartSlideshow != null && context != ViewerContext.Trash) {
             add(PanelAction(AppIcons.Slideshow, stringResource(R.string.immich_slideshow)) { viewModel.closePanel(); onStartSlideshow() })

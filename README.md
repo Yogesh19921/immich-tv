@@ -19,7 +19,8 @@ Fire TV, wearing Immich's colors.
   albums, tags) and video playback with transport controls and seeking.
 - **Interactive map** of geotagged photos (clusters, pan and zoom, open the photos of an area).
 - **Slideshow** (random, timeline, album, person, memories) and a Fire TV **screensaver** (a DreamService).
-- **Settings**: grid size, image quality, partner photos, slideshow and screensaver options, cache, licenses.
+- **Settings**: grid size, image quality, partner photos, video compatibility mode, slideshow and screensaver options,
+  cache, licenses.
 
 Not included on purpose: upload and backup, and everything that changes the library (favouriting, archiving, deleting,
 album, people, tag and sharing management, multi-select). That code exists in the repository but is switched off; see
@@ -42,7 +43,7 @@ album, people, tag and sharing management, multi-select). That code exists in th
 
 ```bash
 adb connect <fire-tv-ip>:5555
-adb install -r dist/immich-tv-0.1.0.apk
+adb install -r dist/immich-tv-0.1.1.apk
 adb shell cmd package compile -m speed -f app.immichtv    # do this after every install
 ```
 
@@ -60,6 +61,12 @@ an `adb` command or the system screensaver settings).
 D-pad moves focus, **Select** opens. In the viewer: Left/Right page, Select zooms a photo or plays a video, **Up** (or
 Menu) opens Options (slideshow, info), **Down** opens Info, Back closes the panel and then the viewer. Play/Pause, rewind
 and fast-forward work in the video player.
+
+**Videos look wrong?** Vertical phone videos are drawn so that they stay upright on TVs whose video hardware ignores the
+"rotate" flag. If any video still looks squeezed, stretched or sideways, turn on *Settings > Photos & videos > Video
+compatibility mode* (every video is then drawn inside the app's own window; a little more work for the stick, but
+right on every TV we know of). To report what the player sees, press **Menu** while a video plays: it shows the stream's
+size and rotation, the decoder and how the picture is drawn.
 
 ## Build
 

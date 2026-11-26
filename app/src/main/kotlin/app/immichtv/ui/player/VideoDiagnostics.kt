@@ -30,6 +30,10 @@ data class VideoDiagnostics(
     val shownHeight: Int = 0,
     /** The pixel ratio the player reports for the shown video (the stream's, inverted when it turned the picture). */
     val shownPixelRatio: Float = 1f,
+    /** What the video is drawn into: `SurfaceView` (a hardware video layer) or `TextureView` (the app's own window). */
+    val surface: String? = null,
+    /** Frames the player had to skip since the video started (it could not keep up). */
+    val droppedFrames: Int = 0,
 ) {
     val hasVideo: Boolean get() = streamWidth > 0 || shownWidth > 0
 
@@ -67,6 +71,7 @@ data class VideoDiagnostics(
                 },
             )
             decoder?.let { add("decoder $it") }
+            surface?.let { add("draws into a $it" + if (droppedFrames > 0) "  (dropped $droppedFrames frames)" else "") }
             val (layoutWidth, layoutHeight) = fitInside(shownAspect, windowWidth, windowHeight)
             add("fits as ${layoutWidth}x$layoutHeight px in the ${windowWidth}x$windowHeight window")
         }

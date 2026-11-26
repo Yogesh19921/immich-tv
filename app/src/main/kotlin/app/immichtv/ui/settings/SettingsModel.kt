@@ -57,6 +57,7 @@ enum class RowId(val profile: PlaybackProfile? = null, val field: PlaybackField?
     GRID_COLUMNS,
     FULL_QUALITY,
     SHOW_PARTNERS,
+    COMPAT_VIDEO,
 
     SLIDESHOW_INTERVAL(PlaybackProfile.SLIDESHOW, PlaybackField.INTERVAL),
     SLIDESHOW_SHUFFLE(PlaybackProfile.SLIDESHOW, PlaybackField.SHUFFLE),

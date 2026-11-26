@@ -50,14 +50,15 @@ private const val LOAD_MORE_MAX_RETRY_MS = 30_000L
  * and gets stuck once, so a failed load is retried here with a growing pause until it succeeds or the slider is
  * destroyed (which cancels the call).
  */
-internal fun SlideshowLoader.asLoadMore(media: MediaUrls): LoadMore = { nextForSlider(media) }
+internal fun SlideshowLoader.asLoadMore(media: MediaUrls, textureForVideos: Boolean = false): LoadMore =
+    { nextForSlider(media, textureForVideos) }
 
-private suspend fun SlideshowLoader.nextForSlider(media: MediaUrls): LoadMoreResult {
+private suspend fun SlideshowLoader.nextForSlider(media: MediaUrls, textureForVideos: Boolean): LoadMoreResult {
     var pauseMs = LOAD_MORE_FIRST_RETRY_MS
     while (true) {
         try {
             val batch = next()
-            return LoadMoreResult(batch.items.map { it.toSliderItemViewHolder(media) }, batch.hasMore)
+            return LoadMoreResult(batch.items.map { it.toSliderItemViewHolder(media, textureForVideos) }, batch.hasMore)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

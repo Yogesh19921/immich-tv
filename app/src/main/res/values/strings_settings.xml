@@ -19,6 +19,8 @@
 
     <!-- Photos & videos -->
     <string name="settings_full_quality_detail">Opens the original, not a 1440 px preview: sharper, but slower</string>
+    <string name="settings_compat_video">Video compatibility mode</string>
+    <string name="settings_compat_video_detail">Try this if videos look squeezed, stretched or sideways on your TV</string>
 
     <!-- Slideshow and screensaver playback -->
     <string name="settings_interval">Time per photo</string>

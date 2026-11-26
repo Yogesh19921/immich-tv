@@ -32,6 +32,19 @@ class AppSettings(context: Context) {
         _fullQualityPhotos.value = value
     }
 
+    private val _compatVideo = MutableStateFlow(prefs.getBoolean(KEY_COMPAT_VIDEO, false))
+
+    /**
+     * Draw every video inside the app's own window (a TextureView) instead of a hardware video layer (a SurfaceView).
+     * Vertical videos always are (see `PlayerScreen`); this is the way out when other videos look wrong on a TV too.
+     */
+    val compatVideo: StateFlow<Boolean> = _compatVideo.asStateFlow()
+
+    fun setCompatVideo(value: Boolean) {
+        prefs.edit().putBoolean(KEY_COMPAT_VIDEO, value).apply()
+        _compatVideo.value = value
+    }
+
     private val _showPartners = MutableStateFlow(prefs.getBoolean(KEY_SHOW_PARTNERS, true))
 
     /** Include partners' photos in the main timeline. */
@@ -70,6 +83,7 @@ class AppSettings(context: Context) {
         private const val KEY_GRID_COLUMNS = "grid_columns"
         private const val KEY_FULL_QUALITY = "full_quality_photos"
         private const val KEY_SHOW_PARTNERS = "show_partner_photos"
+        private const val KEY_COMPAT_VIDEO = "compat_video"
         private const val KEY_RECENT_SEARCHES = "recent_searches"
     }
 }

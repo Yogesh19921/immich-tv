@@ -123,6 +123,14 @@ class SettingsRowsTest {
         assertEquals("a stored value outside the range is shown clamped", plain(AppSettings.MAX_COLUMNS.toString()), stepper(99).value)
     }
 
+    @Test
+    fun theVideoCompatibilityToggleShowsTheStoredValue() {
+        fun toggle(on: Boolean) = rows(SettingsCategory.PHOTOS, inputs().copy(compatVideo = on)).row<SettingsRow.Toggle>(RowId.COMPAT_VIDEO)
+
+        assertFalse(toggle(false).checked)
+        assertTrue(toggle(true).checked)
+    }
+
     // ---- Slideshow -------------------------------------------------------------------------
 
     @Test

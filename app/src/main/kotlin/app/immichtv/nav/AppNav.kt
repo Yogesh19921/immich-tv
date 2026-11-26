@@ -453,7 +453,7 @@ fun MainNav(container: AppContainer, services: SessionServices) {
                     startIndex = route.index,
                     fullQuality = fullQuality,
                     onIndexChanged = { registry.setLastIndex(route.sourceKey, it) },
-                    onPlayVideo = { assetId -> nav.navigate(PlayerRoute(assetId)) },
+                    onPlayVideo = { assetId, vertical -> nav.navigate(PlayerRoute(assetId, vertical)) },
                     onOpenPerson = { nav.navigate(CollectionRoute(Collections.PERSON + it.id, it.name.ifBlank { "?" })) },
                     onOpenAlbum = { nav.navigate(CollectionRoute(Collections.ALBUM + it.id, it.name)) },
                     onClose = { nav.popBackStack() },
@@ -470,9 +470,11 @@ fun MainNav(container: AppContainer, services: SessionServices) {
 
         composable<PlayerRoute> { entry ->
             val route = entry.toRoute<PlayerRoute>()
+            val compatVideo by container.settings.compatVideo.collectAsStateWithLifecycle()
             PlayerScreen(
                 sources = listOf(services.media.videoPlayback(route.assetId), services.media.hlsPlaylist(route.assetId)),
                 okHttp = container.okHttp,
+                textureView = route.vertical || compatVideo,
             )
         }
 

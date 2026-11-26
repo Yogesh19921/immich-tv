@@ -27,6 +27,7 @@ data class SettingsInputs(
     val gridColumns: Int = AppSettings.DEFAULT_COLUMNS,
     val fullQuality: Boolean = false,
     val showPartners: Boolean = true,
+    val compatVideo: Boolean = false,
     val slideshow: SlideshowSettings = SlideshowSettings(),
     val screensaver: ScreensaverSettings = ScreensaverSettings(),
     val cache: CacheState = CacheState(),
@@ -93,6 +94,12 @@ internal object SettingsRows {
                 detail = res(R.string.settings_full_quality_detail),
             ),
             Toggle(RowId.SHOW_PARTNERS, res(R.string.settings_show_partners), i.showPartners),
+            Toggle(
+                id = RowId.COMPAT_VIDEO,
+                label = res(R.string.settings_compat_video),
+                checked = i.compatVideo,
+                detail = res(R.string.settings_compat_video_detail),
+            ),
         )
     }
 

@@ -25,13 +25,16 @@ internal fun TimeBucketAssetResponseDto.toAssetItems(): List<AssetItem> = id.ind
 }
 
 internal fun AssetResponseDto.toAssetItem(): AssetItem {
-    val w = width ?: exifInfo?.exifImageWidth
-    val h = height ?: exifInfo?.exifImageHeight
+    // `width` and `height` have the orientation applied (a phone video held upright is taller than wide). The EXIF size
+    // is as stored, so it is turned by the orientation when it is all there is.
+    val ratio = ratioOf(width, height)
+        ?: exifInfo?.let { ratioOf(it.exifImageWidth, it.exifImageHeight, turned = it.orientation in TURNED_ORIENTATIONS) }
+        ?: 1f
     return AssetItem(
         id = id,
         isVideo = type == AssetTypeEnum.VIDEO,
         isFavorite = isFavorite,
-        ratio = if (w != null && h != null && w > 0 && h > 0) (w.toFloat() / h).coerceIn(MIN_RATIO, MAX_RATIO) else 1f,
+        ratio = ratio,
         thumbHash = thumbhash,
         takenAt = ImmichDates.parseLenient(localDateTime),
         durationMs = duration?.toLong(),
@@ -43,6 +46,16 @@ internal fun AssetResponseDto.toAssetItem(): AssetItem {
         country = exifInfo?.country,
     )
 }
+
+/** Width / height (height / width when [turned]), or null when either is missing. */
+private fun ratioOf(width: Int?, height: Int?, turned: Boolean = false): Float? {
+    if (width == null || height == null || width <= 0 || height <= 0) return null
+    val ratio = if (turned) height.toFloat() / width else width.toFloat() / height
+    return ratio.coerceIn(MIN_RATIO, MAX_RATIO)
+}
+
+/** The EXIF orientations, and the rotation angles videos carry in their place, that put the picture on its side. */
+private val TURNED_ORIENTATIONS = setOf("5", "6", "7", "8", "90", "-90")
 
 private const val MIN_RATIO = 0.2f
 private const val MAX_RATIO = 5f

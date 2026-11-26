@@ -52,6 +52,16 @@ class SlideshowItemsTest {
     }
 
     @Test
+    fun verticalVideosAreDrawnInATextureViewAndEverythingElseInASurfaceView() {
+        // The slider picks a TextureView for any orientation but 1. A SurfaceView shows a vertical phone video sideways and
+        // stretched on TV hardware that ignores the rotation flag of its video layer.
+        assertEquals(VERTICAL_VIDEO_ORIENTATION, AssetItem("v", isVideo = true, ratio = 0.5625f).toSliderItem(media).orientation)
+        assertEquals(UPRIGHT_ORIENTATION, AssetItem("v", isVideo = true, ratio = 1.7778f).toSliderItem(media).orientation)
+        assertEquals(UPRIGHT_ORIENTATION, AssetItem("v", isVideo = true).toSliderItem(media).orientation)
+        assertEquals("photos have no video surface", UPRIGHT_ORIENTATION, photo(ratio = 0.75f).toSliderItem(media).orientation)
+    }
+
+    @Test
     fun overlayShowsTheLocalizedDateAndCityWithCountry() = runBlocking {
         val item = photo().toSliderItem(media)
 

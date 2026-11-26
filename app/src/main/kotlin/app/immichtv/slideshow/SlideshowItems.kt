@@ -19,17 +19,16 @@ private const val PANORAMA_RATIO = 2f
  *
  * Photos use the server's 1440 px preview both as the image and as the "thumbnail" (the slider is configured to
  * load only thumbnails), so a slide never downloads or decodes more than that. Videos stream the playback rendition
- * and show the small thumbnail as the poster until the first frame.
+ * and show the small thumbnail as the poster until the first frame. With [textureForVideos] every video is drawn in a
+ * TextureView, otherwise only the vertical ones are (see [VERTICAL_VIDEO_ORIENTATION]).
  */
-fun AssetItem.toSliderItem(media: MediaUrls): SliderItem {
+fun AssetItem.toSliderItem(media: MediaUrls, textureForVideos: Boolean = false): SliderItem {
     val preview = media.thumbnail(id, ImageSize.PREVIEW)
     return SliderItem(
         id = id,
         url = if (isVideo) media.videoPlayback(id) else preview,
         type = if (isVideo) SliderItemType.VIDEO else SliderItemType.IMAGE,
-        // EXIF orientation 1: the slider uses a SurfaceView for videos (hardware overlay) and falls back to a
-        // TextureView by itself if the decoder fails.
-        orientation = 1,
+        orientation = if (isVideo && (isVertical || textureForVideos)) VERTICAL_VIDEO_ORIENTATION else UPRIGHT_ORIENTATION,
         metaData = overlayMetaData(),
         thumbnailUrl = if (isVideo) media.thumbnail(id, ImageSize.THUMBNAIL) else preview,
         isPanorama = isImage && ratio >= PANORAMA_RATIO,
@@ -37,7 +36,18 @@ fun AssetItem.toSliderItem(media: MediaUrls): SliderItem {
     )
 }
 
-fun AssetItem.toSliderItemViewHolder(media: MediaUrls): SliderItemViewHolder = SliderItemViewHolder(toSliderItem(media))
+/**
+ * What the slider reads as the EXIF orientation of a slide. It only uses it to pick how a video is drawn: orientation 1
+ * gets a SurfaceView (a hardware video layer, the cheapest), anything else a TextureView (drawn into the app's own
+ * window). Vertical phone videos must not use a SurfaceView: on TV hardware (Sony Android 9, Fire TV) the layer comes out
+ * stretched and turned on its side while the canvas stays vertical, because their video path ignores the rotation flag.
+ * A TextureView does not go through that path. (6 = "rotated 90 degrees"; the slider does not look at the value.)
+ */
+internal const val VERTICAL_VIDEO_ORIENTATION = 6
+internal const val UPRIGHT_ORIENTATION = 1
+
+fun AssetItem.toSliderItemViewHolder(media: MediaUrls, textureForVideos: Boolean = false): SliderItemViewHolder =
+    SliderItemViewHolder(toSliderItem(media, textureForVideos))
 
 /** The date the photo was taken, e.g. `Apr 30, 2025` (localized), or null when unknown. */
 fun AssetItem.overlayDate(): String? = Formatters.date(takenAt)

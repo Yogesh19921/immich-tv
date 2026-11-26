@@ -58,7 +58,11 @@ data class FolderRoute(val path: String)
 data class ViewerRoute(val sourceKey: String, val index: Int)
 
 @Serializable
-data class PlayerRoute(val assetId: String)
+data class PlayerRoute(
+    val assetId: String,
+    /** The video is vertical (a phone held upright): the player then draws it in a TextureView, see `PlayerScreen`. */
+    val vertical: Boolean = false,
+)
 
 /** A slideshow over a list the app already shows, identified by its registry key; starts at [startIndex]. */
 @Serializable

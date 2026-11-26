@@ -95,9 +95,17 @@ The Fire TV Stick 4K is reachable over ADB (`FIRETV`, default `10.10.0.99:5555`,
   macOS firewall) serves a small fake library on port 2283; sign in with server `<mac-ip>:2283`, any email/password.
   State is in memory (`POST /__reset`), `GET /__log` lists every request, `POST /__fail?prefix=/api/albums&status=500`
   injects failures. Add endpoints in `tools/mock-immich/routes_<feature>.py` (see `load_plugins()` in `server.py`).
-  Videos: run `tools/mock-immich/make_test_video.sh` once; the video route then serves a different 6 s clip per video
-  (`#n` on the thumbnail gets clip `n % 5`: landscape, upright portrait, phone-style portrait with a rotate-90 and a
-  rotate-270 flag, non-square pixels), so one grid exercises every orientation case of the player and the slideshow.
+  Videos: run `SILENT=1 tools/mock-immich/make_test_video.sh` once; the video route then serves a different short clip per
+  video (`#n` on the thumbnail gets clip `n % 10`: landscape, upright portrait, phone-style portrait with a rotate-90 and
+  a rotate-270 flag, non-square pixels, HEVC, HEVC Main 10 HLG, 4K; see `routes_video.py`), so one grid exercises every
+  orientation case of the player and the slideshow, and the grid's `ratio` matches the clip. `python3
+  tools/mock-immich/fetch_demo_clips.py` adds real (silent) iPhone / Pixel samples cut from the demo server, and
+  `POST /__clip?name=<file>` makes the mock play one clip for every video.
+  `scripts/video-matrix.sh clip.mp4 ...` plays clips on the Fire TV and saves a screenshot, the player's report
+  (`adb logcat -s PlayerInfo`) and the geometry SurfaceFlinger gives the video layer (`TILE=1` opens the second video,
+  `MODE=slideshow` plays it in the slideshow). In the test (`perf`/`debug`) builds the player shows an info overlay
+  by default; in the release build the **Menu** key toggles it (stream size, rotation flag, decoder, what it draws
+  into, dropped frames).
   The decoder's view of a video is in the device log: `adb logcat | grep updateFormatChanged` prints its width x height.
   The public demo server (`demo.immich.app`) is a shared sandbox: **read-only use only**.
 
@@ -119,6 +127,16 @@ The Fire TV Stick 4K is reachable over ADB (`FIRETV`, default `10.10.0.99:5555`,
   keep rule (`app/proguard-rules.pro`, `core/consumer-rules.pro`). Always run a perf/release build before calling a
   screen done.
 - A `SurfaceView` (the map) ignores its parent's alpha, so give such destinations no enter/exit transition.
+- **Vertical videos must not use a `SurfaceView` on TV hardware.** Phones store a vertical video as landscape pixels plus
+  a "rotate 90" flag. On some TVs (the Fire TV Stick 4K, some Sony Android 9 sets; see androidx/media#1065 and
+  giejay/Immich-Android-TV#7) the hardware video layer ignores that flag: the canvas is correctly vertical but the
+  picture is sideways and stretched ("playing in a portrait space but horizontally"). A `TextureView` is drawn by the
+  app's own window and is right. So `PlayerScreen(textureView = ...)` and the slideshow (`orientation != 1` in
+  `SlideshowItems.kt`) use one for `AssetItem.isVertical` videos (the timeline `ratio` is already corrected for
+  rotation) and for everything when Settings > Photos & videos > *Video compatibility mode* is on. Landscape videos
+  keep the cheaper `SurfaceView`. Screenshots (`screencap`, `screenrecord`) compose through GL and look right even when the
+  HDMI plane is wrong, so a screenshot cannot prove a `SurfaceView` video is fine; check what the TV shows, or use a
+  `TextureView`, which draws into the window and so shows in screenshots as well.
 - Glide (inside the slideshow library) must be initialised on the main thread (`SlideshowNetworking.install`).
 - A 401 alone does not end the session: Immich also answers 401 to a valid session (the locked folder's timeline before
   its PIN was entered), so `AuthInterceptor` asks `POST auth/validateToken` first and only signs out when that is refused

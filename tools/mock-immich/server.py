@@ -84,6 +84,10 @@ class Data:
         for i in range(180):
             taken = base - dt.timedelta(days=i * 3 + rnd.randint(0, 2), hours=rnd.randint(0, 9))
             w, h = rnd.choice([(4032, 3024), (3024, 4032), (1920, 1080), (3000, 2000)])
+            if i % 13 == 5:
+                # Videos are vertical or landscape like the test clip of the same number (see routes_video.py), so the
+                # ratio the timeline reports matches what plays.
+                w, h = (1080, 1920) if i % 10 in (1, 2, 3, 6, 7, 8, 9) else (1920, 1080)
             city = CITIES[i % len(CITIES)]
             aid = str(uuid.UUID(int=0xA5E700000000000000000000 + i))
             self.assets[aid] = {

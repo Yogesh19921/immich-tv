@@ -109,6 +109,20 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun theVideoCompatibilityModeIsOffUntilSwitchedOnAndFollowsTheSetting() {
+        val vm = viewModel()
+        vm.open(SettingsCategory.PHOTOS)
+        assertFalse(vm.row<SettingsRow.Toggle>(RowId.COMPAT_VIDEO).checked)
+
+        vm.activate(RowId.COMPAT_VIDEO)
+        assertTrue(fixture.appSettings.compatVideo.value)
+        assertTrue(vm.row<SettingsRow.Toggle>(RowId.COMPAT_VIDEO).checked)
+
+        fixture.appSettings.setCompatVideo(false)
+        assertFalse(vm.row<SettingsRow.Toggle>(RowId.COMPAT_VIDEO).checked)
+    }
+
+    @Test
     fun theColumnCountStepsWithinItsLimits() {
         val vm = viewModel()
         vm.open(SettingsCategory.PHOTOS)

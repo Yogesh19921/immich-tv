@@ -66,6 +66,8 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.compose.ContentFrame
+import androidx.media3.ui.compose.SURFACE_TYPE_SURFACE_VIEW
+import androidx.media3.ui.compose.SURFACE_TYPE_TEXTURE_VIEW
 import androidx.tv.material3.Text
 import app.immichtv.BuildConfig
 import app.immichtv.R
@@ -94,6 +96,14 @@ fun PlayerScreen(
     okHttp: OkHttpClient,
     modifier: Modifier = Modifier,
     title: String? = null,
+    /**
+     * Draw the video into a TextureView instead of a SurfaceView. Needed for vertical phone videos: they carry a
+     * "rotate 90" flag, and on TV hardware such as the Fire TV Stick 4K and some Sony sets the hardware video layer of a
+     * SurfaceView ignores it, so the picture shows sideways and stretched inside a correctly shaped vertical canvas.
+     * A TextureView is drawn by the app's own window and rotates properly. Everything else keeps the cheaper SurfaceView,
+     * unless the "video compatibility mode" setting asks for a TextureView everywhere.
+     */
+    textureView: Boolean = false,
 ) {
     val context = LocalContext.current
     val view = LocalView.current
@@ -111,7 +121,9 @@ fun PlayerScreen(
     var interaction by remember { mutableIntStateOf(0) }
     var seekTarget by remember { mutableStateOf<Long?>(null) }
     var seekJob by remember { mutableStateOf<Job?>(null) }
-    var diagnostics by remember { mutableStateOf(VideoDiagnostics.EMPTY) }
+    var diagnostics by remember {
+        mutableStateOf(VideoDiagnostics(surface = if (textureView) "TextureView" else "SurfaceView"))
+    }
     // Test builds show what the player decodes right away; in the release build the Menu key toggles it.
     var showInfo by remember { mutableStateOf(BuildConfig.DEBUG_SCREENS) }
 
@@ -162,6 +174,10 @@ fun PlayerScreen(
                 initializationDurationMs: Long,
             ) {
                 diagnostics = diagnostics.copy(decoder = decoderName)
+            }
+
+            override fun onDroppedVideoFrames(eventTime: AnalyticsListener.EventTime, droppedFrames: Int, elapsedMs: Long) {
+                diagnostics = diagnostics.copy(droppedFrames = diagnostics.droppedFrames + droppedFrames)
             }
         }
         player.addListener(listener)
@@ -281,7 +297,12 @@ fun PlayerScreen(
                 }
             },
     ) {
-        ContentFrame(player = player, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+        ContentFrame(
+            player = player,
+            modifier = Modifier.fillMaxSize(),
+            surfaceType = if (textureView) SURFACE_TYPE_TEXTURE_VIEW else SURFACE_TYPE_SURFACE_VIEW,
+            contentScale = ContentScale.Fit,
+        )
 
         if (showInfo) {
             VideoInfoOverlay(

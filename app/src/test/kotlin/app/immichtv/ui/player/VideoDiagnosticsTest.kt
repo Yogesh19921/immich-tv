@@ -57,6 +57,17 @@ class VideoDiagnosticsTest {
     }
 
     @Test
+    fun theSurfaceAndDroppedFramesAreReported() {
+        val video = VideoDiagnostics(
+            streamWidth = 1280, streamHeight = 720, shownWidth = 720, shownHeight = 1280, rotationDegrees = 90,
+            surface = "TextureView", droppedFrames = 3,
+        )
+
+        assertTrue(video.lines(null, 1920, 1080).contains("draws into a TextureView  (dropped 3 frames)"))
+        assertTrue(video.copy(droppedFrames = 0).lines(null, 1920, 1080).contains("draws into a TextureView"))
+    }
+
+    @Test
     fun withoutAVideoTheOverlaySaysSo() {
         assertEquals(listOf("No video yet", "display 1920x1080"), VideoDiagnostics.EMPTY.lines("1920x1080", 1920, 1080))
     }

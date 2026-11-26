@@ -26,6 +26,12 @@ data class AssetItem(
 ) {
     val isImage: Boolean get() = !isVideo
     val isLivePhoto: Boolean get() = livePhotoVideoId != null
+
+    /**
+     * Taller than wide as the viewer sees it, i.e. a phone held upright. The server reports [ratio] with the file's
+     * rotation applied, so a portrait phone video is vertical here even when its pixels are stored sideways.
+     */
+    val isVertical: Boolean get() = ratio > 0f && ratio < 1f
 }
 
 internal object ImmichDates {

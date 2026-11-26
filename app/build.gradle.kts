@@ -40,8 +40,8 @@ android {
         applicationId = "app.immichtv"
         minSdk = 25
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.1.1"
         buildConfigField("boolean", "MAP_ENABLED", mapEnabled.toString())
         buildConfigField("boolean", "MANAGE_ENABLED", manageEnabled.toString())
         ndk {

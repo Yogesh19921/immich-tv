@@ -148,10 +148,11 @@ private fun SlideshowPlayer(
     val holder = remember { SliderHolder() }
     val focusRequester = remember { FocusRequester() }
     val config = remember(ready) {
+        val textureForVideos = container.settings.compatVideo.value
         SlideshowConfig.create(
             settings = settings,
-            items = ready.first.items.map { it.toSliderItemViewHolder(client.media) },
-            loadMore = if (ready.first.hasMore) ready.loader.asLoadMore(client.media) else null,
+            items = ready.first.items.map { it.toSliderItemViewHolder(client.media, textureForVideos) },
+            loadMore = if (ready.first.hasMore) ready.loader.asLoadMore(client.media, textureForVideos) else null,
             selectTogglesPlayback = true,
         )
     }

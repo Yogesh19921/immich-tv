@@ -65,7 +65,13 @@ class SettingsViewModel(
         val signingOut: Boolean = false,
     )
 
-    private data class PhotoValues(val columns: Int, val fullQuality: Boolean, val partners: Boolean, val recentSearches: Int)
+    private data class PhotoValues(
+        val columns: Int,
+        val fullQuality: Boolean,
+        val partners: Boolean,
+        val compatVideo: Boolean,
+        val recentSearches: Int,
+    )
 
     private data class PlaybackValues(
         val slideshow: SlideshowSettings,
@@ -83,6 +89,7 @@ class SettingsViewModel(
             gridColumns = photos.columns,
             fullQuality = photos.fullQuality,
             showPartners = photos.partners,
+            compatVideo = photos.compatVideo,
             slideshow = playback.slideshow,
             screensaver = playback.screensaver,
             cache = local.cache,
@@ -95,6 +102,7 @@ class SettingsViewModel(
         appSettings.gridColumns.value,
         appSettings.fullQualityPhotos.value,
         appSettings.showPartnerPhotos.value,
+        appSettings.compatVideo.value,
         appSettings.recentSearches.value.size,
     )
 
@@ -102,8 +110,14 @@ class SettingsViewModel(
 
     val state: StateFlow<SettingsUiState> = combine(
         local,
-        combine(appSettings.gridColumns, appSettings.fullQualityPhotos, appSettings.showPartnerPhotos, appSettings.recentSearches) { columns, quality, partners, searches ->
-            PhotoValues(columns, quality, partners, searches.size)
+        combine(
+            appSettings.gridColumns,
+            appSettings.fullQualityPhotos,
+            appSettings.showPartnerPhotos,
+            appSettings.compatVideo,
+            appSettings.recentSearches,
+        ) { columns, quality, partners, compat, searches ->
+            PhotoValues(columns, quality, partners, compat, searches.size)
         },
         combine(slideshow.slideshow, slideshow.screensaver, capabilities) { app, saver, server -> PlaybackValues(app, saver, server) },
     ) { l, photos, playback -> uiState(l, photos, playback) }
@@ -220,6 +234,7 @@ class SettingsViewModel(
         when (id) {
             RowId.FULL_QUALITY -> appSettings.setFullQualityPhotos(!appSettings.fullQualityPhotos.value)
             RowId.SHOW_PARTNERS -> appSettings.setShowPartnerPhotos(!appSettings.showPartnerPhotos.value)
+            RowId.COMPAT_VIDEO -> appSettings.setCompatVideo(!appSettings.compatVideo.value)
             else -> id.field?.let { field -> updatePlayback(id) { it.toggled(field) } }
         }
     }
