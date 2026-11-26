@@ -2,8 +2,14 @@ package app.immichtv.nav
 
 import app.immichtv.core.data.AssetItem
 import app.immichtv.core.data.StaticAssetSource
+import app.immichtv.core.data.TimelineBackend
+import app.immichtv.core.data.TimelineBucket
+import app.immichtv.core.data.TimelineFilter
+import app.immichtv.core.data.TimelineSource
 import app.immichtv.di.SessionServices
 import app.immichtv.slideshow.SlideshowSource
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -30,6 +36,20 @@ class SlideshowRoutingTest {
         assertEquals(
             SlideshowTarget(SlideshowSource.Person("p9", ""), 5),
             slideshowTargetFor("collection:person:p9", null, 5),
+        )
+    }
+
+    @Test
+    fun anAlbumSetUpOldestFirstIsPlayedInThatOrder() {
+        val backend = object : TimelineBackend {
+            override suspend fun buckets(filter: TimelineFilter) = emptyList<TimelineBucket>()
+            override suspend fun bucket(filter: TimelineFilter, bucketKey: String) = emptyList<AssetItem>()
+        }
+        val source = TimelineSource("collection:album:a1", backend, TimelineFilter.album("a1", newestFirst = false), CoroutineScope(Job()))
+
+        assertEquals(
+            SlideshowTarget(SlideshowSource.Album("a1", "", newestFirst = false), 2),
+            slideshowTargetFor("collection:album:a1", source, 2),
         )
     }
 

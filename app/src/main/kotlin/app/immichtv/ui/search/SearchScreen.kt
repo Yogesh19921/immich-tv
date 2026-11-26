@@ -131,6 +131,7 @@ fun SearchScreen(
                         onOpenViewer = onOpenViewer,
                         onRetry = viewModel::retry,
                         emptyText = stringResource(R.string.immich_search_no_result),
+                        services = services,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }

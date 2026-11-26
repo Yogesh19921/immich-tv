@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -23,6 +24,8 @@ import app.immichtv.core.data.ImmichRepository
 import app.immichtv.core.data.PagedAssetSource
 import app.immichtv.core.data.TagItem
 import app.immichtv.core.data.TimelineFilter
+import app.immichtv.core.data.TimelineSource
+import app.immichtv.core.data.actions.AlbumAssetOrder
 import app.immichtv.di.AssetSourceRegistry
 import app.immichtv.di.SessionServices
 import app.immichtv.ui.common.DetailScaffold
@@ -94,6 +97,11 @@ fun CollectionScreen(
     val snapshot by source.snapshot.collectAsStateWithLifecycle()
     val album = albumId?.let { rememberAlbumDetailHost(it, services) }
     val loadedAlbum = album?.album?.collectAsStateWithLifecycle()?.value
+    // The grid lists the photos the way the album is set up (and follows a change made in its Options).
+    val albumOrder = loadedAlbum?.order
+    LaunchedEffect(source, albumOrder) {
+        if (albumOrder != null) (source as? TimelineSource)?.setNewestFirst(albumOrder == AlbumAssetOrder.NEWEST_FIRST)
+    }
     val showSlideshow = onSlideshow != null && snapshot.total > 0
     Box(Modifier.fillMaxSize()) {
         DetailScaffold(

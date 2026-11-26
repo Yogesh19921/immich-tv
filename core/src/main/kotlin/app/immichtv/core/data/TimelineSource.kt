@@ -191,13 +191,26 @@ class TimelineState(
 class TimelineSource(
     override val key: String,
     private val backend: TimelineBackend,
-    private val filter: TimelineFilter,
+    initialFilter: TimelineFilter,
     private val scope: CoroutineScope,
     private val maxLoadedBuckets: Int = 80,
     concurrency: Int = 3,
     private val retryDelayMs: Long = 3_000,
     private val clock: () -> Long = System::currentTimeMillis,
 ) : AssetSource {
+
+    @Volatile
+    private var filter: TimelineFilter = initialFilter
+
+    /** False when the photos are listed oldest first (an album's own order). */
+    val newestFirst: Boolean get() = filter.newestFirst
+
+    /** Lists the photos oldest first instead of newest first (an album's own order) and reloads if that changes anything. */
+    suspend fun setNewestFirst(newestFirst: Boolean) {
+        if (filter.newestFirst == newestFirst) return
+        filter = filter.copy(newestFirst = newestFirst)
+        refresh()
+    }
 
     private val state = MutableStateFlow(TimelineState.EMPTY)
     override val snapshot: StateFlow<AssetListSnapshot> get() = stateFlow

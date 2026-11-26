@@ -99,7 +99,7 @@ class SlideshowLoader(
     private fun createFeed(start: Int): Feed {
         val shuffle = if (options.shuffle) random else null
         return when (source) {
-            is SlideshowSource.Album -> TimelineFeed(backend, TimelineFilter.album(source.id), start, shuffle, options.maxItems)
+            is SlideshowSource.Album -> TimelineFeed(backend, TimelineFilter.album(source.id, source.newestFirst), start, shuffle, options.maxItems)
             is SlideshowSource.Person -> TimelineFeed(backend, TimelineFilter.person(source.id), start, shuffle, options.maxItems)
             SlideshowSource.Favorites -> TimelineFeed(backend, TimelineFilter.favorites(), start, shuffle, options.maxItems)
             is SlideshowSource.MainTimeline -> TimelineFeed(backend, MAIN_TIMELINE_FILTER, start, shuffle, options.maxItems)

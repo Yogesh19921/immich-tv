@@ -10,7 +10,7 @@ sealed interface SlideshowSource {
     /** Stable identifier for logs and for telling two slideshows apart. */
     val key: String
 
-    data class Album(val id: String, val name: String) : SlideshowSource {
+    data class Album(val id: String, val name: String, val newestFirst: Boolean = true) : SlideshowSource {
         override val key: String get() = "album:$id"
     }
 

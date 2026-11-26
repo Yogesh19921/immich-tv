@@ -1,6 +1,7 @@
 package app.immichtv.nav
 
 import app.immichtv.core.data.AssetSource
+import app.immichtv.core.data.TimelineSource
 import app.immichtv.di.SessionServices
 import app.immichtv.slideshow.SlideshowSource
 import app.immichtv.ui.library.Collections
@@ -17,8 +18,15 @@ internal data class SlideshowTarget(val source: SlideshowSource, val startIndex:
 internal fun slideshowTargetFor(sourceKey: String, source: AssetSource?, startIndex: Int): SlideshowTarget? = when {
     sourceKey == SessionServices.MAIN_TIMELINE_KEY -> SlideshowTarget(SlideshowSource.MainTimeline(), startIndex)
     sourceKey == "collection:${Collections.FAVORITES}" -> SlideshowTarget(SlideshowSource.Favorites, startIndex)
-    sourceKey.startsWith("collection:${Collections.ALBUM}") ->
-        SlideshowTarget(SlideshowSource.Album(sourceKey.removePrefix("collection:${Collections.ALBUM}"), name = ""), startIndex)
+    sourceKey.startsWith("collection:${Collections.ALBUM}") -> SlideshowTarget(
+        SlideshowSource.Album(
+            sourceKey.removePrefix("collection:${Collections.ALBUM}"),
+            name = "",
+            // The grid lists the album in its own order; the slideshow must, or the start index points elsewhere.
+            newestFirst = (source as? TimelineSource)?.newestFirst ?: true,
+        ),
+        startIndex,
+    )
     sourceKey.startsWith("collection:${Collections.PERSON}") ->
         SlideshowTarget(SlideshowSource.Person(sourceKey.removePrefix("collection:${Collections.PERSON}"), name = ""), startIndex)
     source != null -> {

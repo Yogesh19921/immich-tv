@@ -17,8 +17,12 @@ class TimelineSourceTest {
         val requested = mutableListOf<String>()
         val failing = mutableSetOf<String>()
         val actualCounts = mutableMapOf<Int, Int>()
+        val bucketFilters = mutableListOf<TimelineFilter>()
 
-        override suspend fun buckets(filter: TimelineFilter) = counts.mapIndexed { i, c -> TimelineBucket("b$i", c) }
+        override suspend fun buckets(filter: TimelineFilter): List<TimelineBucket> {
+            bucketFilters += filter
+            return counts.mapIndexed { i, c -> TimelineBucket("b$i", c) }
+        }
 
         override suspend fun bucket(filter: TimelineFilter, bucketKey: String): List<AssetItem> {
             requested += bucketKey
@@ -30,6 +34,20 @@ class TimelineSourceTest {
 
     private fun TimelineSource.state() = timeline.value
 
+    @Test
+    fun setNewestFirstReloadsOnlyWhenTheOrderChanges() = runTest {
+        val backend = FakeBackend(listOf(2, 2))
+        val source = TimelineSource("t", backend, TimelineFilter(albumId = "a"), this)
+        source.refresh()
+
+        source.setNewestFirst(true)
+        assertEquals("already newest first: no reload", 1, backend.bucketFilters.size)
+
+        source.setNewestFirst(false)
+        assertEquals(2, backend.bucketFilters.size)
+        assertEquals(false, backend.bucketFilters.last().newestFirst)
+        assertEquals("a", backend.bucketFilters.last().albumId)
+    }
     @Test
     fun refreshLaysOutBucketsBackToBack() = runTest {
         val source = TimelineSource("t", FakeBackend(listOf(3, 5, 2)), TimelineFilter(), this)
