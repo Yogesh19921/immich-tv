@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -43,7 +44,7 @@ data class LoginUiState(
     val email: String = "",
     val password: String = "",
     val busy: Boolean = false,
-    val error: String? = null,
+    @StringRes val errorRes: Int? = null,
 )
 
 @Composable
@@ -136,9 +137,9 @@ fun LoginScreen(
                 )
 
                 Box(modifier = Modifier.fillMaxWidth().height(32.dp), contentAlignment = Alignment.CenterStart) {
-                    if (state.error != null) {
+                    if (state.errorRes != null) {
                         Text(
-                            text = state.error,
+                            text = stringResource(state.errorRes),
                             style = MaterialTheme.typography.bodyMedium,
                             color = ImmichColors.Error,
                         )

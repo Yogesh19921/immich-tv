@@ -18,8 +18,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 /**
  * The TV focus treatment used across the app (modelled on Amazon Photos): the focused item grows a
  * little, gets a crisp white outline and is drawn above its neighbours. No shadows or blur, which are
- * expensive on the Fire TV Stick's GPU. The scale animates inside the graphics layer so that it does
- * not trigger recomposition.
+ * expensive on the Fire TV Stick's GPU. Idle items carry no graphics layer at all: the layer, clip
+ * and z-order are only added while an item is focused or still animating back to rest.
  */
 @Composable
 fun Modifier.focusFrame(
@@ -29,10 +29,14 @@ fun Modifier.focusFrame(
 ): Modifier {
     val scale = remember { Animatable(1f) }
     LaunchedEffect(focused) {
-        scale.animateTo(if (focused) focusedScale else 1f, tween(durationMillis = 110))
+        if (focused || scale.value != 1f) {
+            scale.animateTo(if (focused) focusedScale else 1f, tween(durationMillis = 110))
+        }
     }
+    val active = focused || scale.value != 1f
+    if (!active) return this
     return this
-        .zIndex(if (focused) 1f else 0f)
+        .zIndex(1f)
         .graphicsLayer {
             val s = scale.value
             scaleX = s

@@ -1,0 +1,123 @@
+package app.immichtv.di
+
+import android.app.Application
+import android.os.Build
+import app.immichtv.BuildConfig
+import app.immichtv.core.data.AssetSource
+import app.immichtv.core.data.AuthRepository
+import app.immichtv.core.data.ImmichClient
+import app.immichtv.core.net.AuthInterceptor
+import app.immichtv.core.net.HttpClientFactory
+import app.immichtv.core.net.ServerDiscovery
+import app.immichtv.core.session.SessionStore
+import coil3.ImageLoader
+import coil3.disk.DiskCache
+import coil3.memory.MemoryCache
+import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import okhttp3.OkHttpClient
+import okio.Path.Companion.toOkioPath
+
+/**
+ * Hand-rolled service locator (no DI framework: fewer classes to load and no annotation processing).
+ * One instance lives in the [Application]; [client] is rebuilt whenever the user signs in or out.
+ */
+class AppContainer(private val app: Application) {
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    val userAgent: String =
+        "ImmichTV/${BuildConfig.VERSION_NAME} (Android ${Build.VERSION.RELEASE}; ${Build.MANUFACTURER} ${Build.MODEL})"
+
+    val sessionStore = SessionStore(app)
+
+    /** Shared by the API, the image loader and the video player. */
+    val okHttp: OkHttpClient = HttpClientFactory.create(
+        AuthInterceptor(
+            currentSession = { sessionStore.currentSession },
+            userAgent = userAgent,
+            onSessionExpired = { sessionStore.clear() },
+        ),
+    )
+    private val anonymousClient: OkHttpClient = HttpClientFactory.createAnonymous(userAgent)
+
+    val auth = AuthRepository(sessionStore, ServerDiscovery(anonymousClient), anonymousClient, okHttp)
+
+    private val _client = MutableStateFlow(sessionStore.currentSession?.let { ImmichClient(it, okHttp) })
+
+    /** The client for the signed-in server, or null when signed out. */
+    val client: StateFlow<ImmichClient?> = _client.asStateFlow()
+
+    /** Hands the same loaded list from a grid to the full-screen viewer. */
+    val sources = AssetSourceRegistry()
+
+    val imageLoader: ImageLoader by lazy {
+        ImageLoader.Builder(app)
+            .components { add(OkHttpNetworkFetcherFactory(callFactory = { okHttp })) }
+            // The Fire TV Stick 4K (1st gen) has a 192 MB Java heap; keep decoded bitmaps well below that.
+            .memoryCache { MemoryCache.Builder().maxSizeBytes(MEMORY_CACHE_BYTES).build() }
+            .diskCache {
+                DiskCache.Builder()
+                    .directory(app.cacheDir.resolve("images").toOkioPath())
+                    .maxSizeBytes(DISK_CACHE_BYTES)
+                    .build()
+            }
+            .build()
+    }
+
+    init {
+        appScope.launch {
+            sessionStore.session.collect { session ->
+                val current = _client.value
+                if (session == null) {
+                    _client.value = null
+                    sources.clear()
+                } else if (current?.session != session) {
+                    _client.value = ImmichClient(session, okHttp)
+                    sources.clear()
+                }
+            }
+        }
+    }
+
+    private companion object {
+        const val MEMORY_CACHE_BYTES = 40L * 1024 * 1024
+        const val DISK_CACHE_BYTES = 256L * 1024 * 1024
+    }
+}
+
+/** A small LRU of live [AssetSource]s keyed by [AssetSource.key], plus the last grid/viewer position per source. */
+class AssetSourceRegistry(private val capacity: Int = 12) {
+    private val map = object : LinkedHashMap<String, AssetSource>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, AssetSource>?): Boolean = size > capacity
+    }
+    private val lastIndex = HashMap<String, Int>()
+
+    @Synchronized
+    fun put(source: AssetSource) {
+        map[source.key] = source
+    }
+
+    @Synchronized
+    fun get(key: String): AssetSource? = map[key]
+
+    /** The index last focused in the grid or shown in the viewer, so the grid can restore focus on return. */
+    @Synchronized
+    fun lastIndex(key: String): Int = lastIndex[key] ?: 0
+
+    @Synchronized
+    fun setLastIndex(key: String, index: Int) {
+        lastIndex[key] = index
+    }
+
+    @Synchronized
+    fun clear() {
+        map.clear()
+        lastIndex.clear()
+    }
+}

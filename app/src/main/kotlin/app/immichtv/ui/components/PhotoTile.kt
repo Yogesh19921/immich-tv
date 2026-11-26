@@ -55,6 +55,8 @@ fun PhotoTile(
     onClick: () -> Unit = {},
 ) {
     var focused by remember { mutableStateOf(false) }
+    // Once the real thumbnail is on screen the ThumbHash underneath is dead weight (overdraw).
+    var imageLoaded by remember(tile?.imageUrl) { mutableStateOf(false) }
     Box(
         modifier = modifier
             .aspectRatio(Dimens.PhotoTileAspect)
@@ -66,16 +68,17 @@ fun PhotoTile(
                     if (focused) onFocused()
                 }
             }
-            .clickable(onClick = onClick),
+            .clickable(interactionSource = null, indication = null, onClick = onClick),
     ) {
         if (tile != null) {
-            ThumbHashBackground(tile.thumbHash, Modifier.fillMaxSize())
+            if (!imageLoaded) ThumbHashBackground(tile.thumbHash, Modifier.fillMaxSize())
             if (tile.imageUrl != null) {
                 AsyncImage(
                     model = tile.imageUrl,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
+                    onSuccess = { imageLoaded = true },
                 )
             }
             if (tile.isVideo) VideoBadge(tile.durationText, Modifier.align(Alignment.BottomEnd).padding(4.dp))

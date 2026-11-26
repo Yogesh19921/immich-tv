@@ -8,6 +8,9 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -16,8 +19,11 @@ import app.immichtv.ui.theme.Dimens
 
 /**
  * A dense, caption-less photo grid. [count] is the total number of items (known up front for the
- * timeline); [tileAt] returns null for items that are not loaded yet. [firstItemFocus], when given,
- * is attached to the first tile so a screen can claim initial focus.
+ * timeline); [tileAt] returns null for items that are not loaded yet.
+ *
+ * To move focus programmatically (jump to a month, restore the position after the viewer closes)
+ * set [focusIndex]: the grid scrolls there, focuses the tile and calls [onFocusIndexConsumed].
+ * [firstItemFocus], when given, is attached to the first tile so a screen can claim initial focus.
  */
 @Composable
 fun PhotoGrid(
@@ -28,9 +34,28 @@ fun PhotoGrid(
     columns: Int = Dimens.PhotoGridColumns,
     contentPadding: PaddingValues = PaddingValues(horizontal = Dimens.ScreenPaddingHorizontal, vertical = 8.dp),
     firstItemFocus: FocusRequester? = null,
+    focusIndex: Int? = null,
+    onFocusIndexConsumed: () -> Unit = {},
     onTileFocused: (Int) -> Unit = {},
     onTileClick: (Int) -> Unit = {},
 ) {
+    val targetFocus = remember { FocusRequester() }
+    val target = focusIndex?.takeIf { count > 0 }?.coerceIn(0, count - 1)
+    LaunchedEffect(target) {
+        if (target != null) {
+            state.scrollToItem(target)
+            // The tile is composed on the next frame(s); retry a few times before giving up.
+            repeat(4) {
+                withFrameNanos { }
+                if (runCatching { targetFocus.requestFocus() }.getOrDefault(false)) {
+                    onFocusIndexConsumed()
+                    return@LaunchedEffect
+                }
+            }
+            onFocusIndexConsumed()
+        }
+    }
+
     LazyVerticalGrid(
         columns = GridCells.Fixed(columns),
         state = state,
@@ -40,9 +65,14 @@ fun PhotoGrid(
         verticalArrangement = Arrangement.spacedBy(Dimens.GridSpacing),
     ) {
         items(count = count, key = { it }, contentType = { 0 }) { index ->
+            val focusModifier = when {
+                index == target -> Modifier.focusRequester(targetFocus)
+                index == 0 && firstItemFocus != null -> Modifier.focusRequester(firstItemFocus)
+                else -> Modifier
+            }
             PhotoTile(
                 tile = tileAt(index),
-                modifier = if (index == 0 && firstItemFocus != null) Modifier.focusRequester(firstItemFocus) else Modifier,
+                modifier = focusModifier,
                 onFocused = { onTileFocused(index) },
                 onClick = { onTileClick(index) },
             )

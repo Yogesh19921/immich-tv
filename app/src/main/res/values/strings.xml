@@ -2,6 +2,14 @@
 <resources>
     <string name="app_name">Immich TV</string>
 
+    <!-- Common -->
+    <string name="retry">Try again</string>
+    <string name="error_loading">Could not load this. Check your connection.</string>
+    <string name="items_count">| %1$s items</string>
+    <string name="photos_title">Photos</string>
+    <string name="photos_empty">No photos yet.</string>
+
+
     <!-- Login -->
     <string name="login_tagline">Your photos and videos, on the big screen.</string>
     <string name="login_unofficial">Unofficial client for Immich</string>

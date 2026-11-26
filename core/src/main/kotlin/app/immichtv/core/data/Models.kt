@@ -1,0 +1,86 @@
+package app.immichtv.core.data
+
+import java.time.LocalDate
+import java.time.LocalDateTime
+
+data class AlbumItem(
+    val id: String,
+    val name: String,
+    val description: String,
+    val assetCount: Int,
+    val coverAssetId: String?,
+    val shared: Boolean,
+    val startDate: LocalDate?,
+    val endDate: LocalDate?,
+    val isActivityEnabled: Boolean = false,
+)
+
+data class PersonItem(
+    val id: String,
+    val name: String,
+    val isFavorite: Boolean = false,
+    val isHidden: Boolean = false,
+)
+
+data class PeoplePage(val people: List<PersonItem>, val hasNext: Boolean)
+
+/** A "N years ago" story: [year] is the year the photos were taken. */
+data class MemoryItem(
+    val id: String,
+    val year: Int,
+    val memoryAt: LocalDate?,
+    val assets: List<AssetItem>,
+    val seen: Boolean,
+)
+
+/** One city of the Places screen with a representative photo. */
+data class PlaceItem(val city: String, val country: String?, val cover: AssetItem)
+
+data class ExploreData(val places: List<PlaceItem>, val recentlyAdded: List<AssetItem>)
+
+data class MapMarker(val assetId: String, val latitude: Double, val longitude: Double, val city: String?, val country: String?)
+
+data class TagItem(val id: String, val name: String, val value: String)
+
+data class PartnerItem(val id: String, val name: String, val email: String, val inTimeline: Boolean)
+
+/** Everything the viewer's info panel shows about one asset. */
+data class AssetDetails(
+    val id: String,
+    val fileName: String,
+    val mimeType: String?,
+    val takenAt: LocalDateTime?,
+    val description: String?,
+    val width: Int?,
+    val height: Int?,
+    val fileSizeBytes: Long?,
+    val make: String?,
+    val model: String?,
+    val lens: String?,
+    val fNumber: Double?,
+    val exposureTime: String?,
+    val iso: Int?,
+    val focalLength: Double?,
+    val city: String?,
+    val state: String?,
+    val country: String?,
+    val latitude: Double?,
+    val longitude: Double?,
+    val people: List<PersonItem>,
+    val tags: List<String>,
+    val isFavorite: Boolean,
+    val isArchived: Boolean,
+    val isEdited: Boolean,
+    val rating: Int?,
+)
+
+/** Which server features are switched on (drives which screens/filters the UI offers). */
+data class ServerCapabilities(
+    val smartSearch: Boolean = false,
+    val ocr: Boolean = false,
+    val map: Boolean = false,
+    val trash: Boolean = true,
+    val facialRecognition: Boolean = false,
+    val realtimeTranscoding: Boolean = false,
+    val version: String = "",
+)
