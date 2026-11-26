@@ -70,6 +70,9 @@ nextlib-media3ext = { module = "io.github.anilbeesetti:nextlib-media3ext", versi
 timber = { module = "com.jakewharton.timber:timber", version.ref = "timber" }
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 
+# Slideshow / screensaver (:app): lets Glide (used by :mediaslider) load images through the shared OkHttpClient
+glide-okhttp3-integration = { module = "com.github.bumptech.glide:okhttp3-integration", version.ref = "glide" }
+
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
