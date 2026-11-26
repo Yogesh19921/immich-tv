@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -248,8 +249,8 @@ private fun IdleContent(
         if (recents.isNotEmpty()) {
             item(key = "recents") {
                 ContentRow(title = stringResource(R.string.immich_recent_searches)) {
-                    items(recents, key = { it }) { text -> Pill(text = text, onClick = { onRecent(text) }) }
-                    item(key = "clear-recents") { Pill(text = stringResource(R.string.immich_clear_all_recent_searches), onClick = onClearRecents) }
+                    items(recents, key = { "recent:$it" }) { text -> Pill(text = text, onClick = { onRecent(text) }) }
+                    item(key = "clear") { Pill(text = stringResource(R.string.immich_clear_all_recent_searches), onClick = onClearRecents) }
                 }
             }
         }
@@ -270,7 +271,7 @@ private fun IdleContent(
         if (explore.places.isNotEmpty()) {
             item(key = "places") {
                 ContentRow(title = stringResource(R.string.immich_places)) {
-                    items(explore.places, key = { "${it.city}|${it.country}" }) { place ->
+                    itemsIndexed(explore.places, key = { index, place -> "$index|${place.city}|${place.country}" }) { _, place ->
                         ImageCard(
                             imageUrl = media.thumbnail(place.cover.id, ImageSize.THUMBNAIL),
                             thumbHash = place.cover.thumbHash,
