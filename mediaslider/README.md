@@ -544,6 +544,9 @@ Media3 stores its media buffer as 64 KiB `byte[]` in the **Java heap**, one `Def
 
 ## Gotchas
 
+* The library does reflection that R8 breaks, so `consumer-rules.pro` keeps `ViewPager.mScroller` (page transition speed)
+  and `MetaDataItem` + subclasses (Gson JSON field names). They reach the host app automatically; if you copy the module
+  elsewhere, copy the rules too.
 * Toasts raised by the library ("Cannot play video: ...", "No items received ...", "Volume changed detected ...") are
   hard-coded English.
 * `VOLUME_CHANGED_ACTION` is registered while the view is attached; a muted playing video is unmuted when the user

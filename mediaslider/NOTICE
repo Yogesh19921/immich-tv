@@ -77,6 +77,11 @@ Build
   - Gradle property immichtv.mediaslider.ffmpeg (default true): false turns nextlib-media3ext into a compileOnly
     dependency, sets BuildConfig.FFMPEG_DECODERS = false and makes the default renderers factory the MediaCodec only
     AmlogicSafeMediaCodecRenderersFactory. consumer-rules.pro adds -dontwarn for NextLib's classes.
+  - consumer-rules.pro ships the R8 rules the library needs and that the Immich-Android-TV app kept in its own
+    proguard-rules.pro: keep `ViewPager.mScroller` (the page transition speed is set by reflection; R8 otherwise renames
+    the field and the setting is silently ignored) and keep `MetaDataItem` with its subclasses (Gson writes them under
+    their property names; R8 otherwise renames `align`, `fontSize`, ... and `MetaDataSerializer` fails to read them back).
+    Both were confirmed in the R8 mapping of a release build.
   - Lint: MissingTranslation is disabled (upstream's zh-rCN strings lack "time" and "current_date").
 
 Sources
