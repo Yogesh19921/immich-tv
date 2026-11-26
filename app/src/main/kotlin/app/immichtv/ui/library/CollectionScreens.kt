@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -87,6 +88,8 @@ fun CollectionScreen(
     albumId: String? = null,
     /** The album was deleted (or left): leave the screen. */
     onAlbumGone: () -> Unit = {},
+    /** Extra actions at the start of the header row (a person's face and Options, ...). */
+    headerActions: (@Composable () -> Unit)? = null,
 ) {
     val snapshot by source.snapshot.collectAsStateWithLifecycle()
     val album = albumId?.let { rememberAlbumDetailHost(it, services) }
@@ -96,9 +99,10 @@ fun CollectionScreen(
         DetailScaffold(
             title = loadedAlbum?.name ?: title,
             subtitle = if (snapshot.total > 0) countLabel(R.plurals.immich_items_count, snapshot.total, snapshot.hasMore) else subtitleFallback,
-            actions = if (showSlideshow || album != null) {
+            actions = if (showSlideshow || album != null || headerActions != null) {
                 {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        headerActions?.invoke()
                         if (showSlideshow) HeaderAction(AppIcons.Slideshow, stringResource(R.string.immich_slideshow), onSlideshow!!)
                         if (album != null) AlbumHeaderActions(album)
                     }

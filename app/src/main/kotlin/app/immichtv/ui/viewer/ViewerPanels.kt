@@ -58,6 +58,7 @@ import app.immichtv.ui.components.LoadingState
 import app.immichtv.ui.components.MessageState
 import app.immichtv.ui.components.PanelRow
 import app.immichtv.ui.components.PersonCard
+import app.immichtv.ui.people.PeopleIcons
 import app.immichtv.ui.components.SidePanel
 import app.immichtv.ui.components.TvTextField
 import app.immichtv.ui.components.rememberInitialFocus
@@ -241,6 +242,7 @@ fun InfoPanel(
     onOpenPerson: (PersonItem) -> Unit,
     onOpenAlbum: (AlbumItem) -> Unit,
     onShowOnMap: ((latitude: Double, longitude: Double) -> Unit)? = null,
+    onEditFaces: (() -> Unit)? = null,
 ) {
     SidePanel(stringResource(R.string.immich_info)) {
         when (state) {
@@ -257,7 +259,7 @@ fun InfoPanel(
                     onAction = onRetry,
                 )
             }
-            is Load.Loaded -> InfoContent(state.value, media, onOpenPerson, onOpenAlbum, onShowOnMap)
+            is Load.Loaded -> InfoContent(state.value, media, onOpenPerson, onOpenAlbum, onShowOnMap, onEditFaces)
         }
     }
 }
@@ -269,6 +271,7 @@ private fun InfoContent(
     onOpenPerson: (PersonItem) -> Unit,
     onOpenAlbum: (AlbumItem) -> Unit,
     onShowOnMap: ((latitude: Double, longitude: Double) -> Unit)?,
+    onEditFaces: (() -> Unit)?,
 ) {
     val d = info.details
     val firstFocus = rememberInitialFocus()
@@ -315,6 +318,9 @@ private fun InfoContent(
                     }
                 }
             }
+        }
+        if (onEditFaces != null) {
+            PanelRow(label = stringResource(R.string.people_edit_faces), icon = PeopleIcons.Face, onClick = onEditFaces)
         }
 
         if (info.albums.isNotEmpty()) {

@@ -47,7 +47,9 @@ import app.immichtv.ui.library.TagsScreen
 import app.immichtv.ui.login.LoginScreen
 import app.immichtv.ui.login.LoginViewModel
 import app.immichtv.ui.map.MapScreenHost
-import app.immichtv.ui.people.PeopleScreen
+import app.immichtv.ui.people.NamePeopleHost
+import app.immichtv.ui.people.PeopleScreenHost
+import app.immichtv.ui.people.PersonDetailHost
 import app.immichtv.ui.photos.TopSourceScreen
 import app.immichtv.ui.places.PlacesScreen
 import app.immichtv.ui.player.PlayerScreen
@@ -202,19 +204,18 @@ fun MainNav(container: AppContainer, services: SessionServices) {
         }
 
         composable<PeopleRoute> {
-            val viewModel: LoaderViewModel<List<app.immichtv.core.data.PersonItem>> = viewModel(
-                factory = viewModelFactory { initializer { LoaderViewModel { repo.people(size = 500).people } } },
-            )
-            val state by viewModel.state.collectAsStateWithLifecycle()
-            PeopleScreen(
-                state = state,
-                media = services.media,
-                onRetry = viewModel::reload,
+            PeopleScreenHost(
+                services = services,
                 onTab = onTab,
                 onSearch = onSearch,
                 onSettings = onSettings,
                 onOpenPerson = { nav.navigate(CollectionRoute(Collections.PERSON + it.id, it.name.ifBlank { "?" })) },
+                onNamePeople = { nav.navigate(NamePeopleRoute) },
             )
+        }
+
+        composable<NamePeopleRoute> {
+            NamePeopleHost(services = services, onClose = { nav.popBackStack() })
         }
 
         composable<PlacesRoute> {
@@ -279,26 +280,47 @@ fun MainNav(container: AppContainer, services: SessionServices) {
                 factory = viewModelFactory { initializer { SourceViewModel(registry) { scope -> Collections.source(route.kind, repo, scope) } } },
             )
             val title = LibraryEntry.fromId(route.title)?.let { stringResource(it.label) } ?: route.title
-            CollectionScreen(
-                title = title,
-                emptyText = when (route.kind) {
-                    Collections.FAVORITES -> stringResource(R.string.immich_no_favorites_message)
-                    Collections.ARCHIVE -> stringResource(R.string.immich_no_archived_assets_message)
-                    Collections.TRASH -> stringResource(R.string.immich_trash_no_results_message)
-                    else -> stringResource(R.string.immich_nothing_here_yet)
-                },
-                source = viewModel.source,
-                onRetry = viewModel::refresh,
-                services = services,
-                registry = registry,
-                columns = columns,
-                onOpenViewer = openViewer,
-                onSlideshow = if (route.kind == Collections.TRASH) null else {
-                    { nav.navigate(SlideshowListRoute(viewModel.source.key, 0)) }
-                },
-                albumId = route.kind.takeIf { it.startsWith(Collections.ALBUM) }?.removePrefix(Collections.ALBUM),
-                onAlbumGone = { nav.popBackStack() },
-            )
+            val personId = route.kind.takeIf { it.startsWith(Collections.PERSON) }?.removePrefix(Collections.PERSON)
+            val emptyText = when (route.kind) {
+                Collections.FAVORITES -> stringResource(R.string.immich_no_favorites_message)
+                Collections.ARCHIVE -> stringResource(R.string.immich_no_archived_assets_message)
+                Collections.TRASH -> stringResource(R.string.immich_trash_no_results_message)
+                else -> stringResource(R.string.immich_nothing_here_yet)
+            }
+            val screen: @Composable (String, String?, (@Composable () -> Unit)?) -> Unit = { screenTitle, subtitle, actions ->
+                CollectionScreen(
+                    title = screenTitle,
+                    emptyText = emptyText,
+                    source = viewModel.source,
+                    onRetry = viewModel::refresh,
+                    services = services,
+                    registry = registry,
+                    columns = columns,
+                    onOpenViewer = openViewer,
+                    subtitleFallback = subtitle,
+                    onSlideshow = if (route.kind == Collections.TRASH) null else {
+                        { nav.navigate(SlideshowListRoute(viewModel.source.key, 0)) }
+                    },
+                    albumId = route.kind.takeIf { it.startsWith(Collections.ALBUM) }?.removePrefix(Collections.ALBUM),
+                    onAlbumGone = { nav.popBackStack() },
+                    headerActions = actions,
+                )
+            }
+            if (personId != null) {
+                PersonDetailHost(
+                    personId = personId,
+                    fallbackTitle = title,
+                    services = services,
+                    // A merged person no longer exists: continue with the person they were merged into.
+                    onMerged = { target ->
+                        nav.navigate(CollectionRoute(Collections.PERSON + target.id, target.name.ifBlank { "?" })) {
+                            popUpTo<CollectionRoute> { inclusive = true }
+                        }
+                    },
+                ) { personTitle, subtitle, actions -> screen(personTitle, subtitle, actions) }
+            } else {
+                screen(title, null, null)
+            }
         }
 
         composable<TagsRoute> {
