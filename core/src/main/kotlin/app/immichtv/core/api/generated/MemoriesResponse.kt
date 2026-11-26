@@ -12,6 +12,10 @@ data class MemoriesResponse(
     val duration: Int,
     /** Whether memories are enabled */
     val enabled: Boolean,
-    /** Whether memories appear in web sidebar */
-    val sidebarWeb: Boolean,
+    /**
+     * Whether memories appear in web sidebar
+     *
+     * Optional although the spec requires it: added in v3.2.0; older servers do not send it.
+     */
+    val sidebarWeb: Boolean? = null,
 )

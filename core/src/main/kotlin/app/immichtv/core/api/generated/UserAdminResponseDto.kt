@@ -8,8 +8,6 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class UserAdminResponseDto(
-    /** Cluster group the user is a member of */
-    val clusterGroupId: String,
     /** Creation date */
     val createdAt: String,
     /** User email */
@@ -32,6 +30,12 @@ data class UserAdminResponseDto(
     val updatedAt: String,
     /** User avatar color */
     val avatarColor: UserAvatarColor = UserAvatarColor.UNKNOWN,
+    /**
+     * Cluster group the user is a member of
+     *
+     * Optional although the spec requires it: added in v3.2.0; older servers do not send it.
+     */
+    val clusterGroupId: String? = null,
     /** Deletion date */
     val deletedAt: String? = null,
     val license: UserLicense? = null,

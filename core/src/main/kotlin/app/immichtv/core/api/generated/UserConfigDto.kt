@@ -13,12 +13,18 @@ data class UserConfigDto(
     val image: UserConfigImageDto,
     val machineLearning: UserConfigMachineLearningDto,
     val map: UserConfigMapDto,
-    val notifications: UserConfigNotificationsDto,
     val oauth: UserConfigOAuthDto,
-    val passkey: UserConfigPasskeyDto,
     val passwordLogin: UserConfigPasswordLoginDto,
     val reverseGeocoding: UserConfigReverseGeocodingDto,
     val server: UserConfigServerDto,
     val trash: UserConfigTrashDto,
     val user: UserConfigUserDto,
+    /**
+     * Optional although the spec requires it: added in v3.4.0; older servers do not send it.
+     */
+    val notifications: UserConfigNotificationsDto? = null,
+    /**
+     * Optional although the spec requires it: added in v3.4.0; older servers do not send it.
+     */
+    val passkey: UserConfigPasskeyDto? = null,
 )

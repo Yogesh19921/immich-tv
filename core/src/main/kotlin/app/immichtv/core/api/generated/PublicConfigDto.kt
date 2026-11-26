@@ -9,10 +9,19 @@ import kotlinx.serialization.Serializable
 /** Configuration properties that are visible to everyone */
 @Serializable
 data class PublicConfigDto(
-    val ffmpeg: PublicConfigFFmpegDto,
-    val map: PublicConfigMapDto,
     val oauth: PublicConfigOAuthDto,
-    val passkey: PublicConfigPasskeyDto,
     val passwordLogin: PublicConfigPasswordLoginDto,
     val server: PublicConfigServerDto,
+    /**
+     * Optional although the spec requires it: added in v3.4.0; older servers do not send it.
+     */
+    val ffmpeg: PublicConfigFFmpegDto? = null,
+    /**
+     * Optional although the spec requires it: added in v3.4.0; older servers do not send it.
+     */
+    val map: PublicConfigMapDto? = null,
+    /**
+     * Optional although the spec requires it: added in v3.4.0; older servers do not send it.
+     */
+    val passkey: PublicConfigPasskeyDto? = null,
 )

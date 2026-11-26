@@ -14,6 +14,10 @@ data class PeopleResponse(
     val sidebarWeb: Boolean,
     /** People face threshold */
     val minimumFaces: Int? = null,
-    /** Which person records to update when editing a person */
-    val updateStrategy: PersonUpdateStrategy = PersonUpdateStrategy.UNKNOWN,
+    /**
+     * Which person records to update when editing a person
+     *
+     * Optional although the spec requires it: added in v3.3.0; older servers do not send it.
+     */
+    val updateStrategy: PersonUpdateStrategy? = null,
 )

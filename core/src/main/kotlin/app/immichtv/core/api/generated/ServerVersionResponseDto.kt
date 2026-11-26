@@ -8,17 +8,19 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class ServerVersionResponseDto(
-    /**
-     * Highest feature level supported by the server, which increments independently of the release
-     * version
-     */
-    val featureLevel: Int,
     /** Major version number */
     val major: Int,
     /** Minor version number */
     val minor: Int,
     /** Patch version number */
     val patch: Int,
+    /**
+     * Highest feature level supported by the server, which increments independently of the release
+     * version
+     *
+     * Optional although the spec requires it: added in v3.4.0; older servers do not send it.
+     */
+    val featureLevel: Int? = null,
     /** Pre-release version number */
     val prerelease: Int? = null,
 )

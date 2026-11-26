@@ -86,6 +86,12 @@ def to_lower_camel(value: str) -> str:
     return "_" + name if name[0].isdigit() else name
 
 
+def parse_version(text: str):
+    """'v3.2.0' / '3.2' / 'v3' -> (3, 2, 0); None when there is no number in it."""
+    numbers = [int(x) for x in re.findall(r"\d+", text)]
+    return tuple((numbers + [0, 0, 0])[:3]) if numbers else None
+
+
 def kstr(s: str) -> str:
     """Kotlin string literal."""
     out = []
@@ -224,6 +230,13 @@ class Operation:
     def label(self) -> str:
         return "%s %s" % (self.method.upper(), self.path)
 
+    def added_version(self):
+        """Version tuple from the first `Added` entry of x-immich-history, e.g. 'v3.2.0' -> (3, 2, 0)."""
+        for entry in self.raw.get("x-immich-history", []):
+            if entry.get("state") == "Added":
+                return parse_version(entry.get("version", ""))
+        return None
+
     def replacement_id(self):
         for entry in self.raw.get("x-immich-history", []):
             if entry.get("state") == "Deprecated" and entry.get("replacementId"):
@@ -255,6 +268,7 @@ class Generator:
         self.api_name = config.get("apiInterface", "ImmichApi")
         self.api_version = spec.get("info", {}).get("version", "?")
         self.annotate_deprecated = bool(config.get("annotateDeprecated", False))
+        self.min_server_version = parse_version(config.get("minServerVersion", ""))
         self.long_patterns = list(config.get("int64Properties", []))
         self.long_pattern_hits = {p: 0 for p in self.long_patterns}
         self.prop_overrides = dict(config.get("propertyOverrides", {}))
@@ -263,6 +277,7 @@ class Generator:
         self.lenient_enums = set()
         self.wide_int_props = set()
         self.long_props = set()
+        self.generated_props = set()
         self.warnings = []
         self.ops_by_id = {}
         self.header = "\n".join([
@@ -609,11 +624,13 @@ class Generator:
         required = set(schema.get("required", []))
         used, members = set(), []
         for pname, pschema in schema.get("properties", {}).items():
+            self.generated_props.add("%s.%s" % (name, pname))
             override = self.prop_override(name, pname)
             kt = self.map_type(pschema, name + upper_first(to_lower_camel(pname)), fctx, "%s.%s" % (name, pname))
             if override.get("nullable"):
                 kt = kt.with_nullable(True)
             is_required = override.get("required", pname in required)
+            relaxed = pname in required and not is_required  # made optional by config
             ident, serial = self.property_ident(pname, used)
             if is_required and not kt.nullable:
                 # Required enum: UNKNOWN keeps `coerceInputValues` from failing on new server values.
@@ -623,7 +640,12 @@ class Generator:
                 default, type_text = "null", kt.text + "?"
             doc = pschema.get("description") or self.ref_description(pschema)
             deprecated = bool(pschema.get("deprecated"))
-            text = render_kdoc("    ", [doc, "Deprecated in the Immich API." if deprecated else None])
+            reason = override.get("reason")
+            text = render_kdoc("    ", [
+                doc,
+                "Deprecated in the Immich API." if deprecated else None,
+                "Optional although the spec requires it%s." % (": " + reason if reason else "") if relaxed else None,
+            ])
             if deprecated and self.annotate_deprecated:
                 text += '    @Deprecated("Deprecated in the Immich API.")\n'
             if serial:
@@ -790,6 +812,9 @@ class Generator:
         if op.state and op.state not in ("Stable", "Deprecated"):
             facts.append("state: %s" % op.state)
         blocks.append("; ".join(facts) + ".")
+        added = op.added_version()
+        if self.min_server_version and added and added > self.min_server_version:
+            blocks.append("Added in v%s; older servers answer 404." % ".".join(str(x) for x in added))
         if op.deprecated:
             replacement = op.replacement_id()
             blocks.append("Deprecated in the Immich API%s but still served by v%s." % (
@@ -823,7 +848,8 @@ class Generator:
 
     def check_config_references(self):
         """Warns about config entries that no longer match anything in the spec (stale after a spec bump)."""
-        all_props = ["%s.%s" % (n, p) for n, s in self.schemas.items() for p in s.get("properties", {})]
+        all_props = {"%s.%s" % (n, p) for n, s in self.schemas.items() for p in s.get("properties", {})}
+        all_props |= self.generated_props  # includes properties of generated inline classes
         for pattern in sorted(self.long_pattern_hits):
             if not any(fnmatch.fnmatchcase(p, pattern) for p in all_props):
                 self.warnings.append("int64Properties pattern %r matches no property in the spec" % pattern)
@@ -916,7 +942,7 @@ def write_outputs(out_dir: Path, rendered: dict, check: bool):
     return written, unchanged, removed, foreign
 
 
-def print_report(gen: Generator, skipped: list, result, rel_out: str, verbose: bool):
+def print_report(gen: Generator, skipped: list, result, rel_out: str, verbose: bool, check: bool = False):
     written, unchanged, removed, foreign = result
     st = gen.stats
     print("Immich API generator")
@@ -955,7 +981,10 @@ def print_report(gen: Generator, skipped: list, result, rel_out: str, verbose: b
         if verbose:
             for prop in st["wide_int_props"]:
                 print("    " + prop)
-    print("Files: %d written, %d unchanged, %d removed" % (len(written), len(unchanged), len(removed)))
+    if check:
+        print("Files: %d out of date, %d up to date, %d stale" % (len(written), len(unchanged), len(removed)))
+    else:
+        print("Files: %d written, %d unchanged, %d removed" % (len(written), len(unchanged), len(removed)))
     for name in foreign:
         print("  note: %s is not generated and has no GENERATED header; left alone" % name)
     for warning in gen.warnings:
@@ -1000,7 +1029,7 @@ def main(argv=None) -> int:
         rel_out = out_dir.relative_to(ROOT).as_posix()
     except ValueError:
         rel_out = str(out_dir)
-    print_report(gen, skipped, result, rel_out, args.verbose)
+    print_report(gen, skipped, result, rel_out, args.verbose, args.check)
     if args.check and (result[0] or result[2]):
         print("\nerror: generated files are out of date (%d would change, %d would be removed); "
               "run python3 tools/api-gen/generate.py" % (len(result[0]), len(result[2])), file=sys.stderr)

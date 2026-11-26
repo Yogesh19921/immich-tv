@@ -12,6 +12,8 @@ import app.immichtv.core.api.generated.MemoryResponseDto
 import app.immichtv.core.api.generated.MemoryType
 import app.immichtv.core.api.generated.PartnerResponseDto
 import app.immichtv.core.api.generated.PeopleResponseDto
+import app.immichtv.core.api.generated.PeopleUserResponseDto
+import app.immichtv.core.api.generated.PersonOtherResponseDto
 import app.immichtv.core.api.generated.PersonResponseDto
 import app.immichtv.core.api.generated.PersonUpdateStrategy
 import app.immichtv.core.api.generated.PublicConfigDto
@@ -32,6 +34,10 @@ import app.immichtv.core.api.generated.UserConfigDto
 import app.immichtv.core.api.generated.UserPreferencesResponseDto
 import app.immichtv.core.api.generated.UserStatus
 import app.immichtv.core.api.generated.VideoCodec
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -97,13 +103,14 @@ class GoldenFixturesTest {
     @Test
     fun publicConfig() {
         val config = Fixtures.decode<PublicConfigDto>("public-config")
-        assertTrue(config.map.enabled)
-        assertEquals("https://tiles.immich.cloud/v1/style/light.json", config.map.lightStyle)
-        assertEquals("https://tiles.immich.cloud/v1/style/dark.json", config.map.darkStyle)
+        val map = config.map!!
+        assertTrue(map.enabled)
+        assertEquals("https://tiles.immich.cloud/v1/style/light.json", map.lightStyle)
+        assertEquals("https://tiles.immich.cloud/v1/style/dark.json", map.darkStyle)
         assertTrue(config.passwordLogin.enabled)
         assertFalse(config.oauth.enabled)
-        assertFalse(config.passkey.enabled)
-        assertFalse(config.ffmpeg.realtime.enabled)
+        assertFalse(config.passkey!!.enabled)
+        assertFalse(config.ffmpeg!!.realtime.enabled)
         assertTrue(config.server.loginPageMessage.contains("demo instance"))
     }
 
@@ -124,6 +131,7 @@ class GoldenFixturesTest {
     fun myUserHasLongQuotaUsage() {
         val user = Fixtures.decode<UserAdminResponseDto>("user-me")
         assertEquals(demoUserId, user.id)
+        assertEquals("e99f9955-bd51-491b-b15c-27d574301354", user.clusterGroupId)
         assertEquals("demo@immich.app", user.email)
         assertEquals("Jane Doe", user.name)
         assertEquals(UserAvatarColor.YELLOW, user.avatarColor)
@@ -345,8 +353,8 @@ class GoldenFixturesTest {
         assertFalse(first.isHidden)
         assertEquals(false, first.isFavorite)
         assertTrue(first.thumbnailPath.endsWith("a109aeb4-8dc0-4366-9276-a5c5a9303560.jpeg"))
-        assertTrue(first.otherPeople.isEmpty())
-        assertTrue(first.sharedBy.isEmpty())
+        assertEquals(emptyList<PersonOtherResponseDto>(), first.otherPeople)
+        assertEquals(emptyList<PeopleUserResponseDto>(), first.sharedBy)
     }
 
     @Test
@@ -482,5 +490,41 @@ class GoldenFixturesTest {
         assertEquals(5, paths.size)
         assertTrue(paths.all { it.startsWith("/data/upload/$demoUserId/") })
         assertEquals("/data/upload/$demoUserId/00/00", paths.first())
+    }
+
+    // ---- servers older than the pinned spec (v3.0 - v3.3) ----------------------------------------------
+
+    private inline fun <reified T> decodeWithout(fixture: String, vararg keys: String): T {
+        val json = Json.parseToJsonElement(Fixtures.text(fixture)).jsonObject
+        return ImmichJson.decodeFromJsonElement(JsonObject(json.filterKeys { it !in keys }))
+    }
+
+    @Test
+    fun versionWithoutFeatureLevelDecodes() {
+        val version = decodeWithout<ServerVersionResponseDto>("server-version", "featureLevel")
+        assertNull(version.featureLevel)
+        assertEquals(3, version.major)
+    }
+
+    @Test
+    fun userWithoutClusterGroupDecodes() {
+        val user = decodeWithout<UserAdminResponseDto>("user-me", "clusterGroupId")
+        assertNull(user.clusterGroupId)
+        assertEquals("demo@immich.app", user.email)
+    }
+
+    @Test
+    fun personWithoutSharingFieldsDecodes() {
+        val person = decodeWithout<PersonResponseDto>("person", "otherPeople", "sharedBy", "sharedWith")
+        assertNull(person.sharedBy)
+        assertEquals("The 11x Developer", person.name)
+    }
+
+    @Test
+    fun publicConfigWithoutNewerSectionsDecodes() {
+        val config = decodeWithout<PublicConfigDto>("public-config", "ffmpeg", "map", "passkey")
+        assertNull(config.map)
+        assertNull(config.ffmpeg)
+        assertTrue(config.passwordLogin.enabled)
     }
 }

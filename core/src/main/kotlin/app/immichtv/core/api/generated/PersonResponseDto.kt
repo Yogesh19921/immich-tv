@@ -14,11 +14,6 @@ data class PersonResponseDto(
     val isHidden: Boolean,
     /** Person name */
     val name: String,
-    val otherPeople: List<PersonOtherResponseDto>,
-    /** Users that gave the current user access to this person */
-    val sharedBy: List<PeopleUserResponseDto>,
-    /** Users the current user gave access to this person */
-    val sharedWith: List<PeopleUserResponseDto>,
     /** Thumbnail path */
     val thumbnailPath: String,
     /** Person date of birth */
@@ -27,6 +22,22 @@ data class PersonResponseDto(
     val color: String? = null,
     /** Is favorite */
     val isFavorite: Boolean? = null,
+    /**
+     * Optional although the spec requires it: added in v3.3.0; older servers do not send it.
+     */
+    val otherPeople: List<PersonOtherResponseDto>? = null,
+    /**
+     * Users that gave the current user access to this person
+     *
+     * Optional although the spec requires it: added in v3.3.0; older servers do not send it.
+     */
+    val sharedBy: List<PeopleUserResponseDto>? = null,
+    /**
+     * Users the current user gave access to this person
+     *
+     * Optional although the spec requires it: added in v3.3.0; older servers do not send it.
+     */
+    val sharedWith: List<PeopleUserResponseDto>? = null,
     /** Last update date */
     val updatedAt: String? = null,
 )
