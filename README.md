@@ -1,33 +1,85 @@
 # Immich TV (unofficial) for Fire TV
 
-A native Fire TV / Android TV client for a self-hosted [Immich](https://immich.app) server: browse your
-timeline, albums, people and places, search, play videos, view memories, show a slideshow and use it as the
-screensaver. Everything the mobile app does except upload and backup. Look and feel are modeled on
-Amazon Photos for Fire TV, wearing Immich's colors.
+A native Fire TV / Android TV app for **viewing** a self-hosted [Immich](https://immich.app) library on the big screen.
+It is **view-only**: it browses and plays, and never uploads, edits, deletes, shares or otherwise changes anything on your
+server (the HTTP client even refuses every request that could write). Look and feel are modeled on Amazon Photos for
+Fire TV, wearing Immich's colors.
 
-> Status: work in progress. See `NOTICE.md` for licensing and third-party credits.
+> See `NOTICE.md` for licensing and third-party credits. Not affiliated with the Immich project or Amazon.
+
+## What it does
+
+- **Home**: memories, people, places, albums and favourites rows with a hero backdrop.
+- **Photos** (the whole timeline, year and month chips, a date label that follows focus) and **Videos**.
+- **Albums** (yours and shared ones; filter and sort), **People**, **Places**.
+- **Library**: favourites, recently added, archive, folders, tags, the PIN-protected locked folder, map, slideshow.
+- **Search**: smart (CLIP) search, file name, description and text-in-photo search, with filters for people, place,
+  camera, date, media type, tags, star rating and display options.
+- **Viewer**: full-screen photos with zoom and pan, motion photos, stacks, an info panel (details, camera, place, people,
+  albums, tags) and video playback with transport controls and seeking.
+- **Interactive map** of geotagged photos (clusters, pan and zoom, open the photos of an area).
+- **Slideshow** (random, timeline, album, person, memories) and a Fire TV **screensaver** (a DreamService).
+- **Settings**: grid size, image quality, partner photos, slideshow and screensaver options, cache, licenses.
+
+Not included on purpose: upload and backup, and everything that changes the library (favouriting, archiving, deleting,
+album, people, tag and sharing management, multi-select). That code exists in the repository but is switched off; see
+"Build" below.
 
 ## Requirements
 
 - A Fire TV running **Fire OS** (Android based): Fire TV Stick 4K / 4K Max / 4K Plus, Fire TV Cube, Fire TV Omni /
-  4-Series TVs, or any Android TV. Newer sticks that run **Vega OS** cannot run Android apps.
-- Immich server **v3.x**.
-- Developer tooling: JDK 17, Android SDK (platform 37.1, build-tools 36+).
+  4-Series TVs, or any Android TV. Newer sticks that run **Vega OS** cannot run Android apps. Tested on a Fire TV Stick 4K
+  (1st gen, Fire OS 6 / Android 7.1), the slowest supported device.
+- Immich server **v3.x** (developed against v3.4.2), reachable from the TV (LAN address or HTTPS). Sign in with email and
+  password.
+- To build: JDK 17, Android SDK (platform 37.1, build-tools 36+).
 
-## Build and install
+## Install on the Fire TV (sideload)
+
+1. On the Fire TV: *Settings > My Fire TV > Developer options*: turn on **ADB debugging**. Note the IP address
+   (*My Fire TV > About > Network*).
+2. On your computer:
 
 ```bash
-scripts/deploy.sh            # debug build -> install -> launch on the Fire TV
-scripts/deploy.sh release    # R8-minified build
+adb connect <fire-tv-ip>:5555
+adb install -r dist/immich-tv-0.1.0.apk
+adb shell cmd package compile -m speed -f app.immichtv    # do this after every install
+```
+
+The last command matters on Fire OS 6 (Android 7.1): apps installed over adb are only interpreted until it is run, which
+makes scrolling janky. The app then shows up in the *Your Apps & Channels* row.
+
+3. Open **Immich TV**, enter the server address (`192.168.1.10:2283` or `photos.example.com`), email and password.
+   Select a text field to open the on-screen keyboard.
+
+**Screensaver:** *Settings > Screensaver* in the app shows the one-time steps for your TV (a Fire OS limitation: it takes
+an `adb` command or the system screensaver settings).
+
+## Remote control
+
+D-pad moves focus, **Select** opens. In the viewer: Left/Right page, Select zooms a photo or plays a video, **Up** (or
+Menu) opens Options (slideshow, info), **Down** opens Info, Back closes the panel and then the viewer. Play/Pause, rewind
+and fast-forward work in the video player.
+
+## Build
+
+```bash
+scripts/package.sh                       # R8-minified release APK -> dist/immich-tv-<version>.apk (+ checksum)
+scripts/deploy.sh                        # debug build -> install -> AOT compile -> launch on the Fire TV
+scripts/deploy.sh perf                   # R8 build with the debug key, the closest to what ships
 FIRETV=192.168.1.50:5555 scripts/deploy.sh   # another device
 ```
 
-`scripts/env.sh` pins JDK 17 and locates the Android SDK. Enable *Developer options > ADB debugging* on the Fire TV
-and run `adb connect <ip>:5555` once.
+`scripts/env.sh` pins JDK 17 and locates the Android SDK. The release APK is signed with your debug key unless you run
+`scripts/make-release-keystore.sh` first (then every release uses that key; back it up, an app signed with another key
+cannot update an installed one).
 
-The interactive map uses MapLibre Native, whose native libraries add about 18 MiB to the APK (2.4 MiB without them).
-`./gradlew assembleRelease -Pimmichtv.map=false` (or `immichtv.map=false` in `~/.gradle/gradle.properties`) builds
-without it; the map entry then shows a "not included" message.
+Build flags (`-P...` on the Gradle command line or in `~/.gradle/gradle.properties`):
+
+| Flag | Default | Effect |
+|---|---|---|
+| `immichtv.manage` | `false` | `true` builds in the editing and management features (viewer actions, multi-select, album / people / tag / sharing management, bin, partners, locked-folder PIN setup). With `false` the code is stripped by R8 and the HTTP client refuses every write. |
+| `immichtv.map` | `true` | `false` leaves out MapLibre Native, which adds about 18 MiB to the APK (2.4 MiB without it); the map entry then shows a "not included" message. |
 
 ## Project layout
 
