@@ -1,6 +1,7 @@
 package app.immichtv.ui.player
 
-import android.view.KeyEvent
+import android.util.Log
+import android.view.View
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -46,20 +48,26 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.C
 import androidx.media3.common.AudioAttributes
+import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.okhttp.OkHttpDataSource
+import androidx.media3.exoplayer.DecoderReuseEvaluation
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.compose.ContentFrame
 import androidx.tv.material3.Text
+import app.immichtv.BuildConfig
 import app.immichtv.R
 import app.immichtv.ui.common.Formatters
 import app.immichtv.ui.components.AppIcons
@@ -71,6 +79,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
+import java.util.Locale
 
 /**
  * Full-screen video player. [sources] are tried in order: normally the progressive stream, then the
@@ -102,6 +111,9 @@ fun PlayerScreen(
     var interaction by remember { mutableIntStateOf(0) }
     var seekTarget by remember { mutableStateOf<Long?>(null) }
     var seekJob by remember { mutableStateOf<Job?>(null) }
+    var diagnostics by remember { mutableStateOf(VideoDiagnostics.EMPTY) }
+    // Test builds show what the player decodes right away; in the release build the Menu key toggles it.
+    var showInfo by remember { mutableStateOf(BuildConfig.DEBUG_SCREENS) }
 
     val player = remember {
         ExoPlayer.Builder(context)
@@ -129,10 +141,34 @@ fun PlayerScreen(
             override fun onPlayerError(e: PlaybackException) {
                 if (sourceIndex < sources.lastIndex) sourceIndex += 1 else error = e.errorCodeName
             }
+
+            override fun onVideoSizeChanged(videoSize: VideoSize) {
+                diagnostics = diagnostics.withShown(videoSize)
+            }
+        }
+        val analytics = object : AnalyticsListener {
+            override fun onVideoInputFormatChanged(
+                eventTime: AnalyticsListener.EventTime,
+                format: Format,
+                decoderReuseEvaluation: DecoderReuseEvaluation?,
+            ) {
+                diagnostics = diagnostics.withFormat(format)
+            }
+
+            override fun onVideoDecoderInitialized(
+                eventTime: AnalyticsListener.EventTime,
+                decoderName: String,
+                initializedTimestampMs: Long,
+                initializationDurationMs: Long,
+            ) {
+                diagnostics = diagnostics.copy(decoder = decoderName)
+            }
         }
         player.addListener(listener)
+        player.addAnalyticsListener(analytics)
         onDispose {
             player.removeListener(listener)
+            player.removeAnalyticsListener(analytics)
             player.release()
         }
     }
@@ -151,6 +187,13 @@ fun PlayerScreen(
 
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
+    // Everything the player knows about the picture goes to the log too, for `adb logcat -s PlayerInfo`.
+    LaunchedEffect(diagnostics) {
+        if (diagnostics.hasVideo) {
+            val lines = diagnostics.lines(view.displayDescription(), view.width, view.height)
+            Log.i(INFO_TAG, lines.joinToString(" | "))
+        }
+    }
     // Poll the position only while the controls are on screen.
     LaunchedEffect(controlsVisible) {
         while (controlsVisible) {
@@ -230,11 +273,22 @@ fun PlayerScreen(
                         controlsVisible = true
                         true
                     }
-                    else -> event.nativeKeyEvent.keyCode == KeyEvent.KEYCODE_MENU
+                    Key.Menu -> {
+                        showInfo = !showInfo
+                        true
+                    }
+                    else -> false
                 }
             },
     ) {
         ContentFrame(player = player, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+
+        if (showInfo) {
+            VideoInfoOverlay(
+                lines = diagnostics.lines(view.displayDescription(), view.width, view.height),
+                modifier = Modifier.align(Alignment.TopStart),
+            )
+        }
 
         if (buffering && error == null) {
             Spinner(modifier = Modifier.align(Alignment.Center), size = 56.dp, color = Color.White)
@@ -319,3 +373,47 @@ private fun SeekBar(progress: Float, buffered: Float, modifier: Modifier = Modif
 private const val CONTROLS_TIMEOUT_MS = 4_000L
 private const val SEEK_DEBOUNCE_MS = 350L
 private const val SEEK_STEP_MS = 10_000L
+private const val INFO_TAG = "PlayerInfo"
+
+/** The info overlay (Menu key): what the player decodes and how it lays the picture out, small monospace text top left. */
+@Composable
+private fun VideoInfoOverlay(lines: List<String>, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .padding(horizontal = Dimens.ScreenPaddingHorizontal, vertical = Dimens.ScreenPaddingVertical)
+            .background(Color.Black.copy(alpha = 0.75f), RoundedCornerShape(8.dp))
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+    ) {
+        lines.forEach { Text(it, fontSize = 13.sp, color = Color.White, fontFamily = FontFamily.Monospace) }
+    }
+}
+
+/** `3840x2160 @ 60 Hz`: the mode of the screen this view is on, or null when it cannot be told. */
+private fun View.displayDescription(): String? = display?.mode?.let {
+    "${it.physicalWidth}x${it.physicalHeight} @ ${"%.0f".format(Locale.US, it.refreshRate)} Hz"
+}
+
+/** What the player lays out: the size (after rotation and pixel ratio) it reports. */
+private fun VideoDiagnostics.withShown(size: VideoSize): VideoDiagnostics = copy(
+    shownWidth = size.width,
+    shownHeight = size.height,
+    shownPixelRatio = size.pixelWidthHeightRatio,
+)
+
+/** What the file says about the video: codec, size, rotation flag, frame rate, colours. */
+@OptIn(UnstableApi::class)
+private fun VideoDiagnostics.withFormat(format: Format): VideoDiagnostics = copy(
+    mimeType = format.sampleMimeType,
+    codecs = format.codecs,
+    streamWidth = format.width.coerceAtLeast(0),
+    streamHeight = format.height.coerceAtLeast(0),
+    rotationDegrees = format.rotationDegrees,
+    pixelRatio = format.pixelWidthHeightRatio,
+    frameRate = format.frameRate.coerceAtLeast(0f),
+    bitrate = (format.bitrate.takeIf { it > 0 } ?: format.averageBitrate).coerceAtLeast(0),
+    dynamicRange = when (format.colorInfo?.colorTransfer) {
+        C.COLOR_TRANSFER_HLG -> "HLG"
+        C.COLOR_TRANSFER_ST2084 -> "HDR10 (PQ)"
+        else -> null
+    },
+)

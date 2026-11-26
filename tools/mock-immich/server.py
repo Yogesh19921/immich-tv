@@ -15,6 +15,8 @@ Test hooks (not part of Immich):
     POST /__expire          make the current token invalid (every API call answers 401)
     POST /__fail?prefix=/api/albums&status=500&count=2   fail the next N matching requests
     POST /__delay?ms=800    add latency to every API response
+    POST /__clip?name=hevc-rot90.mp4   play this test clip (a file in testdata/) for every video, until /__reset;
+                                       without a name: back to one clip per video (see routes_video.py)
 """
 import argparse
 import colorsys
@@ -465,6 +467,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/__delay":
             DATA.delay_ms = int(query.get("ms", 0))
             return self._send(200, {"ok": True})
+        if path == "/__clip":
+            DATA.video_clip = query.get("name") or None
+            return self._send(200, {"ok": True, "clip": DATA.video_clip})
         return self._send(404, {"message": "unknown hook"})
 
     def do_GET(self):
