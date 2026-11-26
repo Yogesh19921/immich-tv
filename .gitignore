@@ -15,6 +15,7 @@ keystore.properties
 # Python tooling
 .venv-tools/
 __pycache__/
+tools/i18n-convert/.cache/
 
 # macOS
 .DS_Store
