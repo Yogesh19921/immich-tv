@@ -15,6 +15,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -57,13 +59,14 @@ fun LoadingState(modifier: Modifier = Modifier) {
     Box(modifier = modifier, contentAlignment = Alignment.Center) { Spinner() }
 }
 
-/** Centered message with an optional action button (retry). */
+/** Centered message with an optional action button (retry); [actionFocus] lets the screen focus that button. */
 @Composable
 fun MessageState(
     message: String,
     modifier: Modifier = Modifier,
     actionLabel: String? = null,
     onAction: () -> Unit = {},
+    actionFocus: FocusRequester? = null,
 ) {
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -71,6 +74,7 @@ fun MessageState(
             if (actionLabel != null) {
                 Button(
                     onClick = onAction,
+                    modifier = if (actionFocus != null) Modifier.focusRequester(actionFocus) else Modifier,
                     colors = ButtonDefaults.colors(
                         containerColor = ImmichColors.SurfaceVariant,
                         contentColor = ImmichColors.TextPrimary,
