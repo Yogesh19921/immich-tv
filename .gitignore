@@ -11,6 +11,8 @@ captures/
 *.keystore
 *.jks
 keystore.properties
+# Release artifacts (scripts/package.sh)
+dist/
 
 # Python tooling
 .venv-tools/
