@@ -15,6 +15,8 @@ It incorporates, or is derived from, the following works:
 | Immich (server, web, mobile) | https://github.com/immich-app/immich | AGPL-3.0 | Translations (`i18n/*.json`) are converted into Android string resources (see "Immich translations" below); brand colors and the API definition (OpenAPI spec) are reused. No application code is copied. |
 | AndroidX / Jetpack Compose / Media3 | https://developer.android.com | Apache-2.0 | Libraries. |
 | Coil, OkHttp, Retrofit, kotlinx.serialization, kotlinx.coroutines | various | Apache-2.0 | Libraries. |
+| MapLibre Native for Android (`org.maplibre.gl:android-sdk-opengl`, with its GeoJSON and Turf modules under Apache-2.0 and its gestures module under BSD-2-Clause) | https://github.com/maplibre/maplibre-native | BSD-2-Clause | Library behind the map screen. Left out of the build with `-Pimmichtv.map=false`. |
+| Map data and base map style | https://www.openstreetmap.org/copyright, served by Immich's tile server (or the one the Immich server is configured with) | ODbL (data) | Downloaded at runtime, not shipped; the map screen shows the "© OpenStreetMap" credit. |
 | ThumbHash (algorithm) | https://github.com/evanw/thumbhash | MIT / public domain | Re-implemented in Kotlin. |
 
 Files derived from the GPL-3.0 and Apache-2.0 works above carry a header naming the original project.

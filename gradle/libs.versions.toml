@@ -24,6 +24,10 @@ glide = "5.0.10"
 nextlibMedia3ext = "1.11.1-0.19.0"
 timber = "5.0.1"
 gson = "2.15.0"
+# :app interactive map (MapLibre Native, OpenGL ES build). 13.8.0: minSdk 23, armeabi-v7a + arm64-v8a + x86/x86_64,
+# no Vulkan requirement. The plain android-sdk artifact is the Vulkan build (manifest requires
+# android.hardware.vulkan.version), which the Fire TV Stick may lack.
+maplibre = "13.8.0"
 
 [libraries]
 androidx-compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
@@ -69,6 +73,9 @@ glide = { module = "com.github.bumptech.glide:glide", version.ref = "glide" }
 nextlib-media3ext = { module = "io.github.anilbeesetti:nextlib-media3ext", version.ref = "nextlibMedia3ext" }
 timber = { module = "com.jakewharton.timber:timber", version.ref = "timber" }
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
+
+# :app map
+maplibre-android = { module = "org.maplibre.gl:android-sdk-opengl", version.ref = "maplibre" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

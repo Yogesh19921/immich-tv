@@ -14,6 +14,14 @@ val keystoreProps = Properties().apply {
     if (file.exists()) file.inputStream().use { load(it) }
 }
 
+// The interactive map (MapLibre Native, the OpenGL build) is by far the biggest dependency of the app: its native
+// library is 7.7 MiB (armeabi-v7a) and 10.6 MiB (arm64-v8a), stored uncompressed in the APK (minSdk 25 loads it from the
+// APK without extracting it), so the release APK grows from 2.4 to 21.0 MiB. Default true. -Pimmichtv.map=false (or
+// gradle.properties) turns it off: BuildConfig.MAP_ENABLED becomes false, MapLibre is only compiled against
+// (compileOnly, not packaged) and the map code is unreachable, so R8 drops it. Guard every entry point with
+// BuildConfig.MAP_ENABLED.
+val mapEnabled = providers.gradleProperty("immichtv.map").map { it.toBoolean() }.getOrElse(true)
+
 android {
     namespace = "app.immichtv"
     // Compose 1.13 requires API 37.1 or later.
@@ -27,6 +35,12 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
+        buildConfigField("boolean", "MAP_ENABLED", mapEnabled.toString())
+        ndk {
+            // The only targets that matter: 32-bit Fire OS (Fire TV Stick 4K) and 64-bit Android TV.
+            // Applies to every native library packaged into the app, not just MapLibre.
+            abiFilters += listOf("armeabi-v7a", "arm64-v8a")
+        }
     }
 
     signingConfigs {
@@ -115,6 +129,14 @@ dependencies {
     implementation(libs.androidx.media3.ui.compose)
     implementation(libs.androidx.compose.ui.tooling.preview)
     debugImplementation(libs.androidx.compose.ui.tooling)
+
+    // Same pattern as :mediaslider's FFmpeg decoders: compileOnly keeps the AAR (and its native libraries) out of
+    // the APK while the map sources still compile.
+    if (mapEnabled) {
+        implementation(libs.maplibre.android)
+    } else {
+        compileOnly(libs.maplibre.android)
+    }
 
     testImplementation(libs.junit)
 }

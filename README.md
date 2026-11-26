@@ -25,6 +25,10 @@ FIRETV=192.168.1.50:5555 scripts/deploy.sh   # another device
 `scripts/env.sh` pins JDK 17 and locates the Android SDK. Enable *Developer options > ADB debugging* on the Fire TV
 and run `adb connect <ip>:5555` once.
 
+The interactive map uses MapLibre Native, whose native libraries add about 18 MiB to the APK (2.4 MiB without them).
+`./gradlew assembleRelease -Pimmichtv.map=false` (or `immichtv.map=false` in `~/.gradle/gradle.properties`) builds
+without it; the map entry then shows a "not included" message.
+
 ## Project layout
 
 | Path | Purpose |
