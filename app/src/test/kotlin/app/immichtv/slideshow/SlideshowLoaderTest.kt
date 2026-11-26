@@ -256,6 +256,47 @@ class SlideshowLoaderTest {
     }
 
     @Test
+    fun aShuffledTimelineThatFitsIsReadCompletelyAndShuffled() = runTest {
+        val backend = FakeBackend(List(3) { bucket("m$it", 10) })
+        val loader = SlideshowLoader(SlideshowSource.Album("x", "X"), backend, SlideshowLoader.Options(shuffle = true), startIndex = 12, random = Random(11))
+
+        val all = loader.drain()
+
+        val natural = (0 until 3).flatMap { m -> (0 until 10).map { "m$m-$it" } }
+        assertEquals(natural.toSet(), all.toSet())
+        assertEquals(30, all.size)
+        assertNotEquals(natural, all)
+        assertEquals(setOf("b0", "b1", "b2"), backend.bucketRequests.toSet())
+    }
+
+    @Test
+    fun aShuffledTimelineBeyondTheCapIsSampledAcrossTheLibrary() = runTest {
+        val backend = FakeBackend(List(20) { bucket("m$it", 40) })
+        val options = SlideshowLoader.Options(shuffle = true, maxItems = 100)
+        val loader = SlideshowLoader(SlideshowSource.MainTimeline(), backend, options, random = Random(3))
+
+        val batch = loader.next(48)
+
+        assertEquals(48, batch.ids().toSet().size)
+        assertTrue("not just the first bucket", batch.ids().map { it.substringBefore('-') }.toSet().size >= 2)
+        assertTrue("the library is not read completely: ${backend.bucketRequests.size} buckets", backend.bucketRequests.size < 20)
+        val rest = loader.next(200)
+        assertEquals("the cap still applies", 52, rest.items.size)
+        assertFalse(rest.hasMore)
+    }
+
+    @Test
+    fun samplingEndsWhenNothingCanBeShown() = runTest {
+        val backend = FakeBackend(List(10) { bucket("m$it", 50) { true } })
+        val options = SlideshowLoader.Options(shuffle = true, maxItems = 100, includeVideos = false)
+
+        val batch = SlideshowLoader(SlideshowSource.Favorites, backend, options, random = Random(5)).next(10)
+
+        assertTrue(batch.items.isEmpty())
+        assertFalse(batch.hasMore)
+    }
+
+    @Test
     fun anEmptyServerYieldsAnEmptyEndedBatch() = runTest {
         val random = SlideshowLoader(SlideshowSource.Random, FakeBackend(), SlideshowLoader.Options(emptyRoundDelaysMs = listOf(0))).next()
         val album = SlideshowLoader(SlideshowSource.Album("x", "X"), FakeBackend()).next()

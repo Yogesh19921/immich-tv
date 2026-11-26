@@ -6,9 +6,14 @@ import app.immichtv.core.data.ImmichTimelineBackend
 import app.immichtv.core.data.TimelineBackend
 import app.immichtv.core.data.TimelineBucket
 import app.immichtv.core.data.TimelineFilter
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import kotlin.random.Random
 
 /** The server calls a slideshow needs. Small on purpose so that tests can fake them. */
@@ -28,13 +33,16 @@ class ImmichSlideshowBackend(private val client: ImmichClient) :
  *
  * - [next] is a plain suspend function: cancelling the caller cancels the network calls, and a failed or
  *   cancelled call leaves the loader intact so the same call can simply be repeated.
- * - Ordered sources are read bucket by bucket (one month at a time) from the start index, wrapping around to the
- *   beginning, and every asset is delivered at most once. [Options.shuffle] shuffles windows of [Options.maxItems].
+ * - Ordered sources are read one timeline bucket (month) at a time from the start index, wrapping around to the
+ *   beginning, so one pass plays every asset once. With [Options.shuffle] a source that fits into
+ *   [Options.maxItems] is read completely and shuffled; a bigger one is sampled: short runs of neighbouring assets
+ *   from random places, so that the whole library is represented and not only its newest part.
  * - [SlideshowSource.Random] asks the server for random assets again and again, de-duplicating them; when the
  *   server keeps returning only assets that were already delivered (a small library) the source counts as exhausted.
- * - Memory is bounded: the loader never delivers more than [Options.maxItems] assets (after that [Batch.hasMore] is
- *   false and the slider simply loops over what it has), and apart from the ids of the delivered assets it keeps
- *   nothing that was already handed out: one timeline bucket, or one random batch, plus the shuffle window.
+ * - Memory is bounded: at most [Options.maxItems] assets are ever delivered (after that [Batch.hasMore] is false and
+ *   the slider simply loops over what it has). Apart from the ids of the delivered assets the loader keeps nothing
+ *   that was already handed out: one bucket (or one random batch), plus a fully shuffled source of at most
+ *   [Options.maxItems] assets.
  */
 class SlideshowLoader(
     private val source: SlideshowSource,
@@ -81,28 +89,30 @@ class SlideshowLoader(
         Batch(out, hasMore = delivered < options.maxItems && !(feedDone && buffer.isEmpty()))
     }
 
+    // A shuffled slideshow has no start position: every asset is equally likely to come first.
     private fun resolveStart(startIndex: Int): Int {
         if (options.shuffle) return 0
         val own = (source as? SlideshowSource.MainTimeline)?.startIndex ?: 0
         return (if (startIndex > 0) startIndex else own).coerceAtLeast(0)
     }
 
-    private fun createFeed(start: Int): Feed = when (source) {
-        is SlideshowSource.Album -> TimelineFeed(backend, TimelineFilter(albumId = source.id), start)
-        is SlideshowSource.Person -> TimelineFeed(backend, TimelineFilter(personId = source.id), start)
-        SlideshowSource.Favorites -> TimelineFeed(backend, TimelineFilter(isFavorite = true), start)
-        is SlideshowSource.MainTimeline -> TimelineFeed(backend, MAIN_TIMELINE_FILTER, start)
-        SlideshowSource.Random -> RandomFeed(backend, RANDOM_FETCH_SIZE)
-        is SlideshowSource.Memory -> ListFeed(source.items, start)
-        is SlideshowSource.Items -> ListFeed(source.items, start)
+    private fun createFeed(start: Int): Feed {
+        val shuffle = if (options.shuffle) random else null
+        return when (source) {
+            is SlideshowSource.Album -> TimelineFeed(backend, TimelineFilter(albumId = source.id), start, shuffle, options.maxItems)
+            is SlideshowSource.Person -> TimelineFeed(backend, TimelineFilter(personId = source.id), start, shuffle, options.maxItems)
+            SlideshowSource.Favorites -> TimelineFeed(backend, TimelineFilter(isFavorite = true), start, shuffle, options.maxItems)
+            is SlideshowSource.MainTimeline -> TimelineFeed(backend, MAIN_TIMELINE_FILTER, start, shuffle, options.maxItems)
+            SlideshowSource.Random -> RandomFeed(backend, RANDOM_FETCH_SIZE)
+            is SlideshowSource.Memory -> ListFeed(source.items, start, shuffle)
+            is SlideshowSource.Items -> ListFeed(source.items, start, shuffle)
+        }
     }
 
-    /** Pulls from the feed until [buffer] holds a full shuffle window (or one asset); false when nothing is left. */
+    /** Pulls from the feed until [buffer] holds something to deliver; false when the feed is exhausted. */
     private suspend fun refill(): Boolean {
         if (feedDone) return false
-        val shuffleWindow = options.shuffle && !feed.endless
-        val wanted = if (shuffleWindow) options.maxItems else 1
-        while (buffer.size < wanted) {
+        while (buffer.isEmpty()) {
             val raw = feed.pull()
             if (raw == null) {
                 feedDone = true
@@ -117,11 +127,6 @@ class SlideshowLoader(
                 break
             }
         }
-        if (shuffleWindow && buffer.size > 1) {
-            val shuffled = buffer.toMutableList().apply { shuffle(random) }
-            buffer.clear()
-            buffer.addAll(shuffled)
-        }
         return buffer.isNotEmpty()
     }
 
@@ -134,7 +139,7 @@ class SlideshowLoader(
         return true
     }
 
-    /** A source of raw assets in source order, before filtering. */
+    /** A source of raw assets in the order they should play, before filtering. */
     private interface Feed {
         /** True when the feed never ends by itself; it is abandoned after repeated rounds without new assets. */
         val endless: Boolean
@@ -143,9 +148,13 @@ class SlideshowLoader(
         suspend fun pull(): List<AssetItem>?
     }
 
-    private class ListFeed(items: List<AssetItem>, start: Int) : Feed {
+    private class ListFeed(items: List<AssetItem>, start: Int, shuffle: Random?) : Feed {
         override val endless = false
-        private var pending: List<AssetItem>? = if (start in 1 until items.size) items.drop(start) + items.take(start) else items
+        private var pending: List<AssetItem>? = when {
+            shuffle != null -> items.shuffled(shuffle)
+            start in 1 until items.size -> items.drop(start) + items.take(start)
+            else -> items
+        }
 
         override suspend fun pull(): List<AssetItem>? = pending.also { pending = null }
     }
@@ -156,29 +165,81 @@ class SlideshowLoader(
         override suspend fun pull(): List<AssetItem> = backend.randomAssets(size)
     }
 
-    /**
-     * One timeline bucket per [pull], starting with the bucket that holds [start] (without the assets before it),
-     * then the following buckets, then the buckets before it, and finally the assets that precede [start].
-     */
+    /** A timeline read as [Mode.IN_ORDER] (random == null), or shuffled: [Mode.ALL_SHUFFLED] if it fits, else [Mode.SAMPLED]. */
     private class TimelineFeed(
         private val backend: TimelineBackend,
         private val filter: TimelineFilter,
         private val start: Int,
+        private val random: Random?,
+        private val maxItems: Int,
     ) : Feed {
         override val endless = false
 
+        private enum class Mode { IN_ORDER, ALL_SHUFFLED, SAMPLED }
+
+        private var mode: Mode? = null
         private var buckets: List<TimelineBucket> = emptyList()
-        private var order: List<Int>? = null
+        private var total = 0
+
+        // IN_ORDER: the start bucket (without the assets before the start index), the buckets after it, the buckets
+        // before it, and finally the assets of the start bucket that precede the start index.
+        private var order: List<Int> = emptyList()
         private var cursor = 0
-
-        /** Assets of the start bucket that precede the start index; they are played last. */
-        private var head: List<AssetItem>? = null
         private var skip = 0
+        private var head: List<AssetItem>? = null
 
-        override suspend fun pull(): List<AssetItem>? {
-            val plan = order ?: open().also { order = it }
-            if (cursor < plan.size) {
-                val items = backend.bucket(filter, buckets[plan[cursor]].key)
+        private var allLoaded = false
+
+        // SAMPLED
+        private var firstIndexOfBucket = IntArray(0)
+        private var samples = 0
+        private var cachedKey: String? = null
+        private var cachedItems: List<AssetItem> = emptyList()
+
+        override suspend fun pull(): List<AssetItem>? = when (mode ?: open()) {
+            Mode.IN_ORDER -> pullInOrder()
+            Mode.ALL_SHUFFLED -> pullAllShuffled()
+            Mode.SAMPLED -> pullSample()
+        }
+
+        private suspend fun open(): Mode {
+            val loaded = backend.buckets(filter)
+            buckets = loaded
+            total = loaded.sumOf { it.count }
+            val chosen = when {
+                random == null -> Mode.IN_ORDER
+                total <= maxItems -> Mode.ALL_SHUFFLED
+                else -> Mode.SAMPLED
+            }
+            when (chosen) {
+                Mode.IN_ORDER -> planOrder()
+                Mode.SAMPLED -> firstIndexOfBucket = IntArray(loaded.size).also { starts ->
+                    var running = 0
+                    loaded.forEachIndexed { i, bucket ->
+                        starts[i] = running
+                        running += bucket.count
+                    }
+                }
+                Mode.ALL_SHUFFLED -> Unit
+            }
+            mode = chosen
+            return chosen
+        }
+
+        private fun planOrder() {
+            var remaining = if (start in 0 until total) start else 0
+            var first = 0
+            while (first < buckets.size && remaining >= buckets[first].count) {
+                remaining -= buckets[first].count
+                first++
+            }
+            skip = if (first < buckets.size) remaining else 0
+            order = (first until buckets.size) + (0 until first)
+        }
+
+        private suspend fun pullInOrder(): List<AssetItem>? {
+            if (cursor < order.size) {
+                val items = backend.bucket(filter, buckets[order[cursor]].key)
                 val isStartBucket = cursor == 0
                 cursor++
                 if (isStartBucket && skip > 0) {
@@ -190,16 +251,51 @@ class SlideshowLoader(
             return head.also { head = null }
         }
 
-        private suspend fun open(): List<Int> {
-            buckets = backend.buckets(filter)
-            var remaining = if (start in 0 until buckets.sumOf { it.count }) start else 0
-            var first = 0
-            while (first < buckets.size && remaining >= buckets[first].count) {
-                remaining -= buckets[first].count
-                first++
+        private suspend fun pullAllShuffled(): List<AssetItem>? {
+            if (allLoaded) return null
+            val everything = coroutineScope {
+                val gate = Semaphore(PARALLEL_BUCKETS)
+                buckets.map { bucket -> async { gate.withPermit { backend.bucket(filter, bucket.key) } } }.awaitAll().flatten()
             }
-            skip = if (first < buckets.size) remaining else 0
-            return (first until buckets.size) + (0 until first)
+            allLoaded = true
+            return everything.shuffled(checkNotNull(random))
+        }
+
+        private suspend fun pullSample(): List<AssetItem>? {
+            if (samples++ >= maxOf(MIN_SAMPLES, 4 * maxItems / SAMPLE_RUN)) return null
+            val rnd = checkNotNull(random)
+            val index = rnd.nextInt(total)
+            val bucketIndex = bucketIndexOf(index)
+            val items = bucketItems(bucketIndex)
+            if (items.isEmpty()) return emptyList()
+            val from = (index - firstIndexOfBucket[bucketIndex]).coerceIn(0, maxOf(items.size - SAMPLE_RUN, 0))
+            return items.subList(from, minOf(items.size, from + SAMPLE_RUN)).shuffled(rnd)
+        }
+
+        private suspend fun bucketItems(bucketIndex: Int): List<AssetItem> {
+            val key = buckets[bucketIndex].key
+            if (key == cachedKey) return cachedItems
+            val items = backend.bucket(filter, key)
+            cachedKey = key
+            cachedItems = items
+            return items
+        }
+
+        // The last bucket that starts at or before [index]: empty buckets share their start with the next one.
+        private fun bucketIndexOf(index: Int): Int {
+            var lo = 0
+            var hi = firstIndexOfBucket.lastIndex
+            while (lo < hi) {
+                val mid = (lo + hi + 1) ushr 1
+                if (firstIndexOfBucket[mid] <= index) lo = mid else hi = mid - 1
+            }
+            return lo
+        }
+
+        private companion object {
+            const val PARALLEL_BUCKETS = 3
+            const val SAMPLE_RUN = 16
+            const val MIN_SAMPLES = 32
         }
     }
 
