@@ -26,6 +26,8 @@ data class TimelineFilter(
     val withPartners: Boolean? = null,
     val withStacked: Boolean? = null,
     val newestFirst: Boolean = true,
+    /** Only assets taken inside this area: `west,south,east,north` in WGS84 degrees (see `GeoBounds.toBboxParam`). */
+    val bbox: String? = null,
 ) {
     enum class Visibility { TIMELINE, ARCHIVE, HIDDEN, LOCKED }
 }
