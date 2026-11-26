@@ -94,6 +94,7 @@ fun CollectionScreen(
             onOpenViewer = onOpenViewer,
             onRetry = onRetry,
             emptyText = emptyText,
+            services = services,
         )
     }
 }
