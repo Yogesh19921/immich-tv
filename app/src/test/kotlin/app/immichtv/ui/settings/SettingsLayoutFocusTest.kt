@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import app.immichtv.R
+import app.immichtv.di.AppSettings
 import app.immichtv.slideshow.ScreensaverSourceType
 import app.immichtv.slideshow.TransitionSpeed
 import app.immichtv.ui.theme.ImmichTvTheme
@@ -199,6 +200,26 @@ class SettingsLayoutFocusTest {
         press(Key.DirectionLeft)
         rule.onNodeWithText(string(R.string.settings_category_photos)).assertIsFocused()
         assertFalse(vm.paneHadFocus)
+    }
+
+    @Test
+    fun holdingLeftRunsDownTheStepperButDoesNotLeaveThePane() {
+        val vm = setUp()
+        openCategory(1)
+        press(Key.DirectionRight)
+        assertFocusOn(string(R.string.settings_grid_columns))
+
+        // The test clock repeats a held key like the remote does: the first event is fresh, the rest are repeats.
+        rule.onRoot().performKeyInput {
+            keyDown(Key.DirectionLeft)
+            advanceEventTime(3_000)
+            keyUp(Key.DirectionLeft)
+        }
+        rule.waitForIdle()
+
+        assertEquals(AppSettings.MIN_COLUMNS, fixture.appSettings.gridColumns.value)
+        assertFocusOn(string(R.string.settings_grid_columns))
+        assertTrue(vm.paneHadFocus)
     }
 
     @Test
