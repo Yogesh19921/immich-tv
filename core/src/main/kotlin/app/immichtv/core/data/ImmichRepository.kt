@@ -150,6 +150,12 @@ class ImmichRepository(private val api: ImmichApi) {
 
     suspend fun details(id: String): AssetDetails = apiCall { api.getAssetInfo(id) }.toDetails()
 
+    /** The photos of a stack, primary photo first. */
+    suspend fun stackAssets(stackId: String): List<AssetItem> {
+        val stack = apiCall { api.getStack(stackId) }
+        return stack.assets.map { it.toAssetItem() }.sortedByDescending { it.id == stack.primaryAssetId }
+    }
+
     private fun PersonResponseDto.toPersonItem() = PersonItem(
         id = id,
         name = name,
@@ -181,7 +187,7 @@ class ImmichRepository(private val api: ImmichApi) {
             latitude = exif?.latitude,
             longitude = exif?.longitude,
             people = people.orEmpty().map { it.toPersonItem() },
-            tags = tags.orEmpty().map { it.value },
+            tags = tags.orEmpty().map { TagItem(it.id, it.name, it.value) },
             isFavorite = isFavorite,
             isArchived = isArchived,
             isEdited = isEdited,

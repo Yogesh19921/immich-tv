@@ -16,6 +16,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
 import app.immichtv.ui.theme.Dimens
+import app.immichtv.ui.selection.SelectionState
 
 /**
  * A dense, caption-less photo grid. [count] is the total number of items (known up front for the
@@ -38,6 +39,9 @@ fun PhotoGrid(
     onFocusIndexConsumed: () -> Unit = {},
     onTileFocused: (Int) -> Unit = {},
     onTileClick: (Int) -> Unit = {},
+    /** When set, tiles show a check circle in selection mode and holding OK calls this. */
+    selection: SelectionState? = null,
+    onTileLongPress: ((Int) -> Unit)? = null,
 ) {
     val targetFocus = remember { FocusRequester() }
     val target = focusIndex?.takeIf { count > 0 }?.coerceIn(0, count - 1)
@@ -70,10 +74,13 @@ fun PhotoGrid(
                 index == 0 && firstItemFocus != null -> Modifier.focusRequester(firstItemFocus)
                 else -> Modifier
             }
+            val tile = tileAt(index)
             PhotoTile(
-                tile = tileAt(index),
+                tile = tile,
                 modifier = focusModifier,
+                selected = if (selection != null && selection.active && tile != null) selection.isSelected(tile.id) else null,
                 onFocused = { onTileFocused(index) },
+                onLongPress = onTileLongPress?.let { handler -> { handler(index) } },
                 onClick = { onTileClick(index) },
             )
         }

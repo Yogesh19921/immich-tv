@@ -47,6 +47,7 @@ import app.immichtv.R
 import app.immichtv.core.data.AlbumItem
 import app.immichtv.core.data.AssetDetails
 import app.immichtv.core.data.PersonItem
+import app.immichtv.core.data.TagItem
 import app.immichtv.core.media.ImageSize
 import app.immichtv.core.media.MediaUrls
 import app.immichtv.ui.common.Formatters
@@ -149,6 +150,86 @@ fun NewAlbumPanel(onCreate: (String) -> Unit, onCancel: () -> Unit) {
     }
 }
 
+// ---- Tags and description --------------------------------------------------------------------
+
+/** Every tag with a check mark on the ones the photo has; Select toggles, the first row adds a new tag. */
+@Composable
+fun TagsPanel(
+    allTags: Load<List<TagItem>>,
+    photoTags: List<TagItem>,
+    onToggle: (TagItem, tagged: Boolean) -> Unit,
+    onNewTag: () -> Unit,
+    onRetry: () -> Unit,
+) {
+    val firstFocus = rememberInitialFocus()
+    SidePanel(stringResource(R.string.immich_tags)) {
+        PanelRow(
+            label = stringResource(R.string.viewer_new_tag),
+            icon = AppIcons.Add,
+            onClick = onNewTag,
+            modifier = Modifier.focusRequester(firstFocus),
+        )
+        when (allTags) {
+            Load.Loading -> LoadingState(Modifier.fillMaxWidth().padding(top = 24.dp))
+            Load.Failed -> MessageState(
+                stringResource(R.string.error_loading),
+                Modifier.fillMaxWidth().padding(top = 16.dp),
+                actionLabel = stringResource(R.string.retry),
+                onAction = onRetry,
+            )
+            is Load.Loaded -> LazyColumn(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.fillMaxSize()) {
+                items(allTags.value, key = { it.id }) { tag ->
+                    val tagged = photoTags.any { it.id == tag.id }
+                    PanelRow(
+                        label = tag.value,
+                        icon = if (tagged) AppIcons.Check else AppIcons.Label,
+                        value = if (tagged) stringResource(R.string.settings_on) else null,
+                        onClick = { onToggle(tag, tagged) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Name a new tag for the photo. */
+@Composable
+fun NewTagPanel(onCreate: (String) -> Unit, onCancel: () -> Unit) {
+    var name by remember { mutableStateOf("") }
+    val fieldFocus = rememberInitialFocus()
+    SidePanel(stringResource(R.string.viewer_new_tag)) {
+        TvTextField(
+            label = stringResource(R.string.immich_name),
+            value = name,
+            onValueChange = { name = it },
+            imeAction = ImeAction.Done,
+            onImeAction = { if (name.isNotBlank()) onCreate(name) },
+            modifier = Modifier.padding(horizontal = 6.dp).focusRequester(fieldFocus),
+        )
+        PanelRow(stringResource(R.string.immich_done), icon = AppIcons.Check, onClick = { if (name.isNotBlank()) onCreate(name) })
+        PanelRow(stringResource(R.string.immich_cancel), icon = AppIcons.Close, onClick = onCancel)
+    }
+}
+
+/** Edit the photo's description; an empty text clears it. */
+@Composable
+fun DescriptionPanel(initial: String, onSave: (String) -> Unit, onCancel: () -> Unit) {
+    var text by remember { mutableStateOf(initial) }
+    val fieldFocus = rememberInitialFocus()
+    SidePanel(stringResource(R.string.viewer_edit_description)) {
+        TvTextField(
+            label = stringResource(R.string.immich_description),
+            value = text,
+            onValueChange = { text = it },
+            imeAction = ImeAction.Done,
+            onImeAction = { onSave(text) },
+            modifier = Modifier.padding(horizontal = 6.dp).focusRequester(fieldFocus),
+        )
+        PanelRow(stringResource(R.string.immich_done), icon = AppIcons.Check, onClick = { onSave(text) })
+        PanelRow(stringResource(R.string.immich_cancel), icon = AppIcons.Close, onClick = onCancel)
+    }
+}
+
 // ---- Info ------------------------------------------------------------------------------------
 
 /** Everything known about the current photo; each block is focusable so the D-pad scrolls through them. */
@@ -159,6 +240,7 @@ fun InfoPanel(
     onRetry: () -> Unit,
     onOpenPerson: (PersonItem) -> Unit,
     onOpenAlbum: (AlbumItem) -> Unit,
+    onShowOnMap: ((latitude: Double, longitude: Double) -> Unit)? = null,
 ) {
     SidePanel(stringResource(R.string.immich_info)) {
         when (state) {
@@ -175,7 +257,7 @@ fun InfoPanel(
                     onAction = onRetry,
                 )
             }
-            is Load.Loaded -> InfoContent(state.value, media, onOpenPerson, onOpenAlbum)
+            is Load.Loaded -> InfoContent(state.value, media, onOpenPerson, onOpenAlbum, onShowOnMap)
         }
     }
 }
@@ -186,6 +268,7 @@ private fun InfoContent(
     media: MediaUrls,
     onOpenPerson: (PersonItem) -> Unit,
     onOpenAlbum: (AlbumItem) -> Unit,
+    onShowOnMap: ((latitude: Double, longitude: Double) -> Unit)?,
 ) {
     val d = info.details
     val firstFocus = rememberInitialFocus()
@@ -203,8 +286,15 @@ private fun InfoContent(
             )
         }
 
+        val latitude = d.latitude
+        val longitude = d.longitude
         locationLines(d).takeIf { it.isNotEmpty() }?.let { lines ->
-            InfoBlock(title = stringResource(R.string.immich_location)) { lines.forEach { InfoLine(it) } }
+            val openMap = if (onShowOnMap != null && latitude != null && longitude != null) {
+                { onShowOnMap(latitude, longitude) }
+            } else {
+                null
+            }
+            InfoBlock(title = stringResource(R.string.immich_location), onClick = openMap) { lines.forEach { InfoLine(it) } }
         }
 
         cameraLines(d).takeIf { it.isNotEmpty() }?.let { lines ->
@@ -240,7 +330,7 @@ private fun InfoContent(
         }
 
         if (d.tags.isNotEmpty()) {
-            InfoBlock(title = stringResource(R.string.immich_tags)) { InfoLine(d.tags.joinToString("  ·  ")) }
+            InfoBlock(title = stringResource(R.string.immich_tags)) { InfoLine(d.tags.joinToString("  ·  ") { it.value }) }
         }
     }
 }
@@ -256,7 +346,12 @@ private fun InfoLine(text: String, dim: Boolean = false) {
 }
 
 @Composable
-private fun InfoBlock(modifier: Modifier = Modifier, title: String? = null, content: @Composable ColumnScope.() -> Unit) {
+private fun InfoBlock(
+    modifier: Modifier = Modifier,
+    title: String? = null,
+    onClick: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(8.dp)
     Column(
@@ -265,7 +360,7 @@ private fun InfoBlock(modifier: Modifier = Modifier, title: String? = null, cont
             .background(if (focused) Color.White.copy(alpha = 0.10f) else Color.Transparent, shape)
             .then(if (focused) Modifier.border(2.dp, ImmichColors.FocusOutline.copy(alpha = 0.85f), shape) else Modifier)
             .onFocusChanged { focused = it.hasFocus }
-            .focusable()
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier.focusable())
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {

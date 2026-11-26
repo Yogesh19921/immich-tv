@@ -94,6 +94,7 @@ fun CollectionScreen(
             onOpenViewer = onOpenViewer,
             onRetry = onRetry,
             emptyText = emptyText,
+            services = services,
         )
     }
 }
@@ -160,10 +161,15 @@ fun FoldersScreen(
 
 /** Pure helper turning Immich's flat list of folder paths into one tree level at a time. */
 object FolderTree {
-    /** Names of the direct sub-folders of [parent] ("" = root), sorted case-insensitively. */
+    /**
+     * Names of the direct sub-folders of [parent] ("" = root), sorted case-insensitively. Folders that differ only
+     * by case are different folders on the server, so both are listed (the case-sensitive order breaks the tie).
+     */
     fun children(allPaths: List<String>, parent: String): List<String> {
         val parentSegments = parent.split('/').filter { it.isNotEmpty() }
-        val result = java.util.TreeSet<String>(String.CASE_INSENSITIVE_ORDER)
+        val result = java.util.TreeSet<String>(
+            Comparator { a, b -> String.CASE_INSENSITIVE_ORDER.compare(a, b).takeIf { it != 0 } ?: a.compareTo(b) },
+        )
         for (p in allPaths) {
             val segments = p.split('/').filter { it.isNotEmpty() }
             if (segments.size <= parentSegments.size) continue

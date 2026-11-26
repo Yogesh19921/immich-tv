@@ -31,10 +31,13 @@ import app.immichtv.ui.components.AlbumCard
 import app.immichtv.ui.components.ContentRow
 import app.immichtv.ui.components.HeroBackdrop
 import app.immichtv.ui.components.ImageCard
+import app.immichtv.ui.components.LoadingState
+import app.immichtv.ui.components.MessageState
 import app.immichtv.ui.components.PersonCard
 import app.immichtv.ui.components.TopLevelScaffold
 import app.immichtv.ui.components.TopTab
 import app.immichtv.ui.components.ViewAllCard
+import app.immichtv.ui.components.requestFocusWhenReady
 import kotlinx.coroutines.delay
 
 private const val PHOTO_W = 150
@@ -54,6 +57,7 @@ fun HomeScreen(
     onSearch: () -> Unit,
     onSettings: () -> Unit,
     onOpenViewer: (sourceKey: String, index: Int) -> Unit,
+    onPlayMemory: (sourceKey: String) -> Unit,
     onOpenAlbum: (AlbumItem) -> Unit,
     onOpenPerson: (PersonItem) -> Unit,
     onOpenPlace: (PlaceItem) -> Unit,
@@ -79,11 +83,18 @@ fun HomeScreen(
     // Focus: restore the previously focused card, else start on the first row.
     val restoreFocus = remember { FocusRequester() }
     val firstFocus = remember { FocusRequester() }
+    val retryFocus = remember { FocusRequester() }
     val hasMemories = ui.memories.isNotEmpty()
+    // Nothing to show at all: the server is unreachable, still loading, or the library is empty.
+    val nothingToShow = !hasMemories && timeline.total == 0 && ui.albums.isEmpty() && ui.people.isEmpty() &&
+        ui.places.isEmpty() && ui.favorites.isEmpty()
     LaunchedEffect(Unit) {
         delay(450)
         val target = if (memory.rowId != null) restoreFocus else firstFocus
         runCatching { target.requestFocus() }
+    }
+    LaunchedEffect(nothingToShow, timeline.error) {
+        if (nothingToShow && timeline.error != null) retryFocus.requestFocusWhenReady()
     }
 
     fun focusModifier(rowId: String, key: String, isFirstRow: Boolean, isFirstItem: Boolean): Modifier = when {
@@ -106,6 +117,23 @@ fun HomeScreen(
         onSlideshow = onSlideshow,
         background = { HeroBackdrop(heroUrl) },
     ) {
+        if (nothingToShow) {
+            when {
+                timeline.error != null -> MessageState(
+                    message = stringResource(R.string.error_loading),
+                    modifier = Modifier.fillMaxSize(),
+                    actionLabel = stringResource(R.string.retry),
+                    onAction = {
+                        services.refreshTimeline()
+                        viewModel.load()
+                    },
+                    actionFocus = retryFocus,
+                )
+                timeline.loading -> LoadingState(Modifier.fillMaxSize())
+                else -> MessageState(stringResource(R.string.photos_empty), Modifier.fillMaxSize())
+            }
+            return@TopLevelScaffold
+        }
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(top = 8.dp, bottom = 28.dp),
@@ -126,7 +154,7 @@ fun HomeScreen(
                                 captionSize = 26,
                                 modifier = focusModifier("memories", memoryItem.id, isFirstRow = true, isFirstItem = memoryItem.id == ui.memories.first().id),
                                 onFocus = { noteFocus("memories", memoryItem.id, url) },
-                                onClick = { openMemory(memoryItem, registry, onOpenViewer) },
+                                onClick = { playMemory(memoryItem, viewModel, registry, onPlayMemory) },
                             )
                         }
                     }
@@ -259,8 +287,15 @@ fun HomeScreen(
 
 private const val FAVORITES_KEY = "home:favorites"
 
-private fun openMemory(memory: MemoryItem, registry: AssetSourceRegistry, onOpenViewer: (String, Int) -> Unit) {
+/** Plays a memory as an auto-advancing story (the slideshow over the memory's photos) and marks it as seen. */
+private fun playMemory(
+    memory: MemoryItem,
+    viewModel: HomeViewModel,
+    registry: AssetSourceRegistry,
+    onPlayMemory: (sourceKey: String) -> Unit,
+) {
     val key = "memory:${memory.id}"
     registry.put(StaticAssetSource(key, memory.assets))
-    onOpenViewer(key, 0)
+    viewModel.markMemorySeen(memory.id)
+    onPlayMemory(key)
 }

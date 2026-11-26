@@ -13,6 +13,21 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 object Formatters {
+    // DateTimeFormatter.ofLocalizedDate is expensive (resource bundle lookups) and the grid formats a date on every
+    // D-pad press, so formatters are kept per locale.
+    private class LocalizedFormatters(val locale: Locale) {
+        val date: DateTimeFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
+        val dateTime: DateTimeFormatter = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(locale)
+    }
+
+    @Volatile
+    private var cached: LocalizedFormatters? = null
+
+    private fun formatters(): LocalizedFormatters {
+        val locale = Locale.getDefault()
+        return cached?.takeIf { it.locale == locale } ?: LocalizedFormatters(locale).also { cached = it }
+    }
+
     /** `0:13`, `4:05` or `1:02:03`. */
     fun duration(ms: Long?): String? {
         if (ms == null || ms <= 0) return null
@@ -23,13 +38,11 @@ object Formatters {
         return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%d:%02d".format(m, s)
     }
 
-    fun date(date: LocalDate?): String? =
-        date?.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.getDefault()))
+    fun date(date: LocalDate?): String? = date?.format(formatters().date)
 
     fun date(dateTime: LocalDateTime?): String? = date(dateTime?.toLocalDate())
 
-    fun dateTime(dateTime: LocalDateTime?): String? =
-        dateTime?.format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(Locale.getDefault()))
+    fun dateTime(dateTime: LocalDateTime?): String? = dateTime?.format(formatters().dateTime)
 
     fun monthShort(month: Int): String =
         Month.of(month).getDisplayName(TextStyle.SHORT, Locale.getDefault()).uppercase(Locale.getDefault())

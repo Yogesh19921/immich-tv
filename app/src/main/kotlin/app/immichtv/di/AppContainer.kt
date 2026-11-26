@@ -64,7 +64,7 @@ class AppContainer(private val app: Application) {
 
     val settings = AppSettings(app)
 
-    val imageLoader: ImageLoader by lazy {
+    private val imageLoaderLazy = lazy {
         ImageLoader.Builder(app)
             .components { add(OkHttpNetworkFetcherFactory(callFactory = { okHttp })) }
             // The Fire TV Stick 4K (1st gen) has a 192 MB Java heap; keep decoded bitmaps well below that.
@@ -77,6 +77,8 @@ class AppContainer(private val app: Application) {
             }
             .build()
     }
+
+    val imageLoader: ImageLoader by imageLoaderLazy
 
     init {
         // Created synchronously so the first frame already knows whether to show the login screen.
@@ -105,6 +107,11 @@ class AppContainer(private val app: Application) {
         _services.value = null
         _client.value = null
         sources.clear()
+        // The next person to sign in must not see this library's thumbnails.
+        if (imageLoaderLazy.isInitialized()) {
+            imageLoader.memoryCache?.clear()
+            appScope.launch(Dispatchers.IO) { imageLoader.diskCache?.clear() }
+        }
     }
 
     private companion object {

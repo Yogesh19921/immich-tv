@@ -60,6 +60,11 @@ class HomeViewModel(private val services: SessionServices) : ViewModel() {
         loadFavorites()
     }
 
+    /** Records that a memory was played so it is not offered as new again; failures are not worth telling the user about. */
+    fun markMemorySeen(id: String) {
+        viewModelScope.launch { runCatching { services.actions.markMemorySeen(id) } }
+    }
+
     private fun loadMemories() {
         viewModelScope.launch {
             runCatching { services.repository.memories() }.onSuccess { list -> _state.update { it.copy(memories = list) } }

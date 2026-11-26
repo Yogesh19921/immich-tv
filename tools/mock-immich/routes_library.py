@@ -23,7 +23,7 @@ It refines the built-in mock (plugin API: see load_plugins() in server.py) with:
 * Trash: GET /api/server/config answers trashDays from IMMICH_MOCK_TRASH_DAYS (default 30). Restore all, restore some
   and empty are the built-in routes.
 
-Everything is kept on server.DATA.library, which POST /__reset clears.
+Everything is kept on server.DATA.library, seeded through server.RESET_HOOKS at startup and after every POST /__reset.
 """
 import base64
 import datetime as dt
@@ -58,25 +58,17 @@ def install(server):
         return (dt.datetime.utcnow() + offset).strftime("%Y-%m-%dT%H:%M:%S.000Z")
 
     def state():
-        """The plugin's state, attached to server.DATA (so /__reset clears it) and created on first use."""
-        data = server.DATA
-        st = getattr(data, "library", None)
-        if st is None:
-            st = types.SimpleNamespace(pin=DEFAULT_PIN, elevated_until=0.0, shared_by_me={server.PARTNER_ID: {"inTimeline": False}})
-            data.library = st
-            data.pin_set = True
-            seed(data)
-        return st
+        """The plugin's state: server.DATA.library, seeded at startup and after every /__reset."""
+        return server.DATA.library
 
     def seed(data):
-        sam = data.partners.setdefault(SAM_ID, {"inTimeline": False})
-        sam.setdefault("inTimeline", False)
+        data.library = types.SimpleNamespace(pin=DEFAULT_PIN, elevated_until=0.0, shared_by_me={server.PARTNER_ID: {"inTimeline": False}})
+        data.pin_set = True
+        data.partners.setdefault(SAM_ID, {"inTimeline": False})
         for index in PARTNER_ASSET_INDEXES:
             aid = str(uuid.UUID(int=0xA5E700000000000000000000 + index))
             if aid in data.assets:
                 data.assets[aid]["owner"] = server.PARTNER_ID
-        if data.shared_links:
-            return
         albums = {a["name"]: a for a in data.albums.values()}
         assets = [a["id"] for a in sorted(data.assets.values(), key=lambda a: a["index"]) if a["visibility"] == "timeline" and not a["trashed"]]
         for link in (
@@ -87,6 +79,8 @@ def install(server):
                       allow_download=False, created=dt.timedelta(days=-30)),
         ):
             data.shared_links[link["id"]] = link
+
+    server.RESET_HOOKS.append(seed)
 
     def make_link(kind, album_id=None, asset_ids=(), expires=None, created=dt.timedelta(), slug=None, password=None,
                   allow_download=True, allow_upload=False, show_metadata=True, description=None):
@@ -230,7 +224,6 @@ def install(server):
     # ---- Shared links ----------------------------------------------------------------------------
 
     def links():
-        state()
         return server.DATA.shared_links
 
     @server.route("GET", r"/api/shared-links")
@@ -308,7 +301,6 @@ def install(server):
 
     @server.route("PUT", rf"/api/partners/({UUID})")
     def _partner_update(h, m, q, b):
-        state()
         partner = server.DATA.partners.get(m.group(1))
         if partner is None:
             return error(404, "Partner not found")
@@ -332,7 +324,6 @@ def install(server):
         owner = asset.get("owner")
         if owner is None or owner == server.ME_ID:
             return True
-        state()
         return q.get("withPartners") == "true" and server.DATA.partners.get(owner, {}).get("inTimeline", False)
 
     server.visible = visible

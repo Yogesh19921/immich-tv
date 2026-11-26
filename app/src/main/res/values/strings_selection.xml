@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings of the multi-select mode that Immich's own translations do not have. Labels Immich has
+     (immich_selected_count, immich_select_all, immich_deselect_all, immich_stack, immich_archive, ...) come from
+     the generated immich_strings.xml. -->
+<resources>
+    <string name="selection_hint">Menu: actions  ·  OK: pick  ·  Back: cancel</string>
+    <string name="selection_tagged">Tagged “%1$s”</string>
+    <string name="selection_stacked">Photos stacked</string>
+    <string name="selection_stack_needs_two">Pick at least two of your own photos to stack them</string>
+    <string name="selection_not_yours">These photos belong to someone else, so they cannot be changed</string>
+    <string name="selection_skipped_partners">Skipped %1$d photos that belong to someone else</string>
+    <string name="selection_confirm_trash">Move the picked photos to the trash?</string>
+    <string name="selection_confirm_delete_permanent">Delete the picked photos permanently? This cannot be undone.</string>
+    <string name="selection_actions_title">Picked photos</string>
+</resources>

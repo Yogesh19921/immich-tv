@@ -69,7 +69,7 @@ fun LockedFolderHost(
     // The folder closes when the activity stops (screensaver, Home), also while the viewer is on top of this screen.
     val activity = LocalContext.current.findComponentActivity()
     LaunchedEffect(viewModel, activity) { activity?.let { viewModel.lockWhenStopped(it.lifecycle) } }
-    LockedFolderScreen(viewModel, services.media, registry, columns, onOpenViewer, onSlideshow)
+    LockedFolderScreen(viewModel, services.media, registry, columns, onOpenViewer, onSlideshow, services)
 }
 
 private fun Context.findComponentActivity(): ComponentActivity? {
@@ -90,6 +90,7 @@ fun LockedFolderScreen(
     columns: Int,
     onOpenViewer: (sourceKey: String, index: Int) -> Unit,
     onSlideshow: ((String) -> Unit)? = null,
+    services: SessionServices? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     // The server's session window may have run out while the viewer or another app was in front.
@@ -101,6 +102,7 @@ fun LockedFolderScreen(
             media = media,
             registry = registry,
             columns = columns,
+            services = services,
             onOpenViewer = onOpenViewer,
             onSlideshow = onSlideshow,
             onRetry = viewModel::retry,
@@ -123,6 +125,7 @@ private fun OpenFolder(
     media: MediaUrls,
     registry: AssetSourceRegistry,
     columns: Int,
+    services: SessionServices?,
     onOpenViewer: (sourceKey: String, index: Int) -> Unit,
     onSlideshow: ((String) -> Unit)?,
     onRetry: () -> Unit,
@@ -149,6 +152,7 @@ private fun OpenFolder(
             onOpenViewer = onOpenViewer,
             onRetry = onRetry,
             emptyText = stringResource(R.string.immich_no_locked_photos_message),
+            services = services,
         )
     }
 }

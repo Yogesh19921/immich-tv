@@ -8,6 +8,9 @@ import app.immichtv.core.data.AlbumItem
 import app.immichtv.core.data.AssetDetails
 import app.immichtv.core.data.AssetItem
 import app.immichtv.core.data.AssetSource
+import app.immichtv.core.data.StaticAssetSource
+import app.immichtv.core.data.TagItem
+import app.immichtv.di.AssetSourceRegistry
 import app.immichtv.di.SessionServices
 import app.immichtv.di.SessionServices.DataKind
 import app.immichtv.ui.common.Load
@@ -33,6 +36,7 @@ class ViewerViewModel(
     sourceKey: String,
     val source: AssetSource,
     private val services: SessionServices,
+    private val registry: AssetSourceRegistry,
 ) : ViewModel() {
 
     val context: ViewerContext = ViewerContext.fromSourceKey(sourceKey)
@@ -212,6 +216,104 @@ class ViewerViewModel(
 
     private fun say(text: UiText) {
         _messages.tryEmit(text)
+    }
+
+    // ---- Tags ------------------------------------------------------------------------------
+
+    private val _tags = MutableStateFlow<Load<List<TagItem>>>(Load.Loading)
+
+    /** Every tag of the library, for the tag picker. */
+    val tags: StateFlow<Load<List<TagItem>>> = _tags.asStateFlow()
+
+    fun loadTags() {
+        _tags.value = Load.Loading
+        viewModelScope.launch {
+            _tags.value = try {
+                Load.Loaded(services.repository.tags().sortedBy { it.value.lowercase() })
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Loading tags failed", e)
+                Load.Failed
+            }
+        }
+    }
+
+    /** Adds the tag to the photo, or removes it when [tagged] says it is on it already. */
+    fun toggleTag(item: AssetItem, tag: TagItem, tagged: Boolean) {
+        perform(error = UiText(R.string.action_failed)) {
+            if (tagged) actions.untagAssets(tag.id, listOf(item.id)) else actions.tagAssets(tag.id, listOf(item.id))
+            loadInfo(item.id)
+        }
+    }
+
+    /** Creates a tag called [name] and puts it on the photo. */
+    fun addNewTag(item: AssetItem, name: String) {
+        val clean = name.trim()
+        if (clean.isEmpty()) return
+        showPanel(ViewerPanel.Tags)
+        perform(error = UiText(R.string.action_failed)) {
+            val tag = actions.createTag(clean)
+            actions.tagAssets(tag.id, listOf(item.id))
+            loadTags()
+            loadInfo(item.id)
+        }
+    }
+
+    // ---- Description, locked folder, stacks -------------------------------------------------
+
+    fun saveDescription(item: AssetItem, text: String) {
+        closePanel()
+        perform(error = UiText(R.string.action_failed)) {
+            actions.setDescription(item.id, text.trim())
+            say(UiText(R.string.viewer_description_saved))
+            loadInfo(item.id)
+        }
+    }
+
+    /** Moves the photo into the locked folder (it leaves the library's lists and every album). */
+    fun moveToLockedFolder(item: AssetItem) {
+        closePanel()
+        perform(error = UiText(R.string.action_failed)) {
+            actions.setLockedFolder(listOf(item.id), true)
+            say(UiText(R.string.viewer_moved_to_locked))
+            services.removeAssets(setOf(item.id))
+            services.notifyChanged(DataKind.FAVORITES)
+            services.notifyChanged(DataKind.ALBUMS)
+        }
+    }
+
+    /** Takes the photo out of the locked folder; the server needs the folder to be unlocked for this. */
+    fun removeFromLockedFolder(item: AssetItem) {
+        closePanel()
+        perform(error = UiText(R.string.action_failed)) {
+            actions.setLockedFolder(listOf(item.id), false)
+            say(UiText(R.string.viewer_removed_from_locked))
+            source.remove(setOf(item.id))
+            services.refreshTimeline()
+        }
+    }
+
+    /** Loads the photos of the stack [item] belongs to and hands over the key of a list that shows them. */
+    fun viewStack(item: AssetItem, onReady: (sourceKey: String) -> Unit) {
+        val stackId = item.stackId ?: return
+        closePanel()
+        perform(error = UiText(R.string.action_failed)) {
+            val assets = services.repository.stackAssets(stackId)
+            val key = "stack:$stackId"
+            registry.put(StaticAssetSource(key, assets))
+            onReady(key)
+        }
+    }
+
+    fun unstack(item: AssetItem) {
+        val stackId = item.stackId ?: return
+        closePanel()
+        perform(error = UiText(R.string.action_failed)) {
+            actions.unstack(stackId)
+            say(UiText(R.string.viewer_unstacked))
+            services.refreshTimeline()
+        }
     }
 
     private fun perform(error: UiText, rollback: () -> Unit = {}, block: suspend () -> Unit) {

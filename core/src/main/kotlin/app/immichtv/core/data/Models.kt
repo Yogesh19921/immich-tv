@@ -78,7 +78,7 @@ data class AssetDetails(
     val latitude: Double?,
     val longitude: Double?,
     val people: List<PersonItem>,
-    val tags: List<String>,
+    val tags: List<TagItem>,
     val isFavorite: Boolean,
     val isArchived: Boolean,
     val isEdited: Boolean,

@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -39,15 +40,18 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -56,6 +60,7 @@ import app.immichtv.R
 import app.immichtv.core.data.AlbumItem
 import app.immichtv.core.data.AssetItem
 import app.immichtv.core.data.PersonItem
+import app.immichtv.core.data.TagItem
 import app.immichtv.core.media.ImageSize
 import app.immichtv.core.media.MediaUrls
 import app.immichtv.ui.common.Formatters
@@ -78,8 +83,9 @@ private const val TOAST_MS = 2_600L
 
 /**
  * Full-screen viewer (Amazon Photos style): a pure black letterbox that pages through the assets of
- * the view model's source. Left/Right pages, Select plays a video or shows/hides the date overlay,
- * Up (or Menu) opens the Options panel, Down opens the Info panel, Back closes a panel and then the viewer.
+ * the view model's source. Left/Right pages, Select plays a video or zooms a photo (2x, 3x, back to fit; the
+ * arrows then pan), Up (or Menu) opens the Options panel, Down opens the Info panel, Back resets the zoom, closes
+ * a panel and then the viewer.
  */
 @Composable
 fun ViewerScreen(
@@ -93,12 +99,15 @@ fun ViewerScreen(
     onOpenAlbum: (AlbumItem) -> Unit,
     onClose: () -> Unit,
     onStartSlideshow: ((index: Int) -> Unit)? = null,
+    onOpenSource: (sourceKey: String, index: Int) -> Unit = { _, _ -> },
+    onShowOnMap: ((latitude: Double, longitude: Double) -> Unit)? = null,
 ) {
     val source = viewModel.source
     val snapshot by source.snapshot.collectAsStateWithLifecycle()
     val panel by viewModel.panel.collectAsStateWithLifecycle()
     val info by viewModel.info.collectAsStateWithLifecycle()
     val albums by viewModel.albums.collectAsStateWithLifecycle()
+    val tags by viewModel.tags.collectAsStateWithLifecycle()
     val pagerState = rememberPagerState(initialPage = startIndex.coerceIn(0, (snapshot.total - 1).coerceAtLeast(0))) { snapshot.total }
     val rootFocus = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
@@ -110,12 +119,22 @@ fun ViewerScreen(
     var shownPanel by remember { mutableStateOf<ViewerPanel>(ViewerPanel.None) }
     if (panel != ViewerPanel.None) shownPanel = panel
 
+    var viewport by remember { mutableStateOf(IntSize.Zero) }
+    var zoom by remember { mutableFloatStateOf(1f) }
+    var pan by remember { mutableStateOf(0f to 0f) }
+    val zoomed = zoom > 1f
+
     val current = snapshot.itemAt(pagerState.currentPage)
 
     LaunchedEffect(pagerState, source) {
         snapshotFlow { pagerState.currentPage }.collect { page ->
             source.ensure(page - 4, page + 4)
             onIndexChanged(page)
+            // A new photo starts fitted, and its date and place show for a moment.
+            zoom = 1f
+            pan = 0f to 0f
+            chromeVisible = true
+            chromeTick++
         }
     }
     LaunchedEffect(snapshot.total, snapshot.loading) {
@@ -138,8 +157,16 @@ fun ViewerScreen(
         }
     }
 
-    BackHandler(enabled = panel != ViewerPanel.None) {
-        if (panel == ViewerPanel.NewAlbum) viewModel.showPanel(ViewerPanel.AlbumPicker) else viewModel.closePanel()
+    BackHandler(enabled = panel != ViewerPanel.None || zoomed) {
+        when {
+            panel == ViewerPanel.NewAlbum -> viewModel.showPanel(ViewerPanel.AlbumPicker)
+            panel == ViewerPanel.NewTag -> viewModel.showPanel(ViewerPanel.Tags)
+            panel != ViewerPanel.None -> viewModel.closePanel()
+            else -> {
+                zoom = 1f
+                pan = 0f to 0f
+            }
+        }
     }
 
     fun openInfo(item: AssetItem) {
@@ -147,15 +174,47 @@ fun ViewerScreen(
         viewModel.showPanel(ViewerPanel.Info)
     }
 
+    fun zoomStep(item: AssetItem) {
+        val next = ZoomMath.nextLevel(zoom)
+        zoom = next
+        val limit = ZoomMath.maxOffset(viewport.width.toFloat(), viewport.height.toFloat(), item.ratio, next)
+        pan = ZoomMath.pan(pan, 0f, 0f, limit)
+        if (next > 1f && zoom == next && !zoomed) {
+            toast = UiText(R.string.viewer_zoom_hint)
+            scope.launch {
+                delay(TOAST_MS)
+                toast = null
+            }
+        }
+    }
+
+    fun panBy(item: AssetItem, dx: Float, dy: Float) {
+        val limit = ZoomMath.maxOffset(viewport.width.toFloat(), viewport.height.toFloat(), item.ratio, zoom)
+        pan = ZoomMath.pan(pan, dx, dy, limit)
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black)
+            .onSizeChanged { viewport = it }
             .focusRequester(rootFocus)
             .focusable()
             .onPreviewKeyEvent { event ->
                 if (panel != ViewerPanel.None || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 val page = pagerState.currentPage
+                if (zoomed && current != null) {
+                    val stepX = ZoomMath.step(viewport.width.toFloat())
+                    val stepY = ZoomMath.step(viewport.height.toFloat())
+                    when (event.key) {
+                        Key.DirectionLeft -> { panBy(current, stepX, 0f); return@onPreviewKeyEvent true }
+                        Key.DirectionRight -> { panBy(current, -stepX, 0f); return@onPreviewKeyEvent true }
+                        Key.DirectionUp -> { panBy(current, 0f, stepY); return@onPreviewKeyEvent true }
+                        Key.DirectionDown -> { panBy(current, 0f, -stepY); return@onPreviewKeyEvent true }
+                        Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> { zoomStep(current); return@onPreviewKeyEvent true }
+                        else -> Unit
+                    }
+                }
                 when (event.key) {
                     Key.DirectionLeft -> {
                         if (page > 0) scope.launch { pagerState.animateScrollToPage(page - 1) }
@@ -174,11 +233,10 @@ fun ViewerScreen(
                         true
                     }
                     Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> {
-                        if (current?.isVideo == true) {
-                            onPlayVideo(current.id)
-                        } else {
-                            chromeVisible = !chromeVisible
-                            chromeTick++
+                        when {
+                            current == null -> Unit
+                            current.isVideo -> onPlayVideo(current.id)
+                            else -> zoomStep(current)
                         }
                         true
                     }
@@ -204,12 +262,19 @@ fun ViewerScreen(
             if (item == null) {
                 LoadingState(Modifier.fillMaxSize())
             } else {
-                AssetPage(item, media, if (fullQuality) ImageSize.FULLSIZE else ImageSize.PREVIEW)
+                val isCurrent = page == pagerState.currentPage
+                AssetPage(
+                    item = item,
+                    media = media,
+                    size = if (fullQuality || (isCurrent && zoomed)) ImageSize.FULLSIZE else ImageSize.PREVIEW,
+                    zoom = if (isCurrent) zoom else 1f,
+                    pan = if (isCurrent) pan else (0f to 0f),
+                )
             }
         }
 
         AnimatedVisibility(
-            visible = chromeVisible && panel == ViewerPanel.None && current != null,
+            visible = chromeVisible && panel == ViewerPanel.None && current != null && !zoomed,
             enter = fadeIn(tween(160)),
             exit = fadeOut(tween(240)),
             modifier = Modifier.align(Alignment.TopStart),
@@ -230,11 +295,14 @@ fun ViewerScreen(
                 media = media,
                 info = info,
                 albums = albums,
+                tags = tags,
                 onOpenInfo = ::openInfo,
                 onPlayVideo = onPlayVideo,
                 onOpenPerson = onOpenPerson,
                 onOpenAlbum = onOpenAlbum,
                 onStartSlideshow = onStartSlideshow?.let { start -> { start(pagerState.currentPage) } },
+                onViewStack = { item -> viewModel.viewStack(item) { key -> onOpenSource(key, 0) } },
+                onShowOnMap = onShowOnMap,
             )
         }
 
@@ -261,18 +329,22 @@ private fun PanelHost(
     media: MediaUrls,
     info: app.immichtv.ui.common.Load<ViewerViewModel.InfoState>,
     albums: app.immichtv.ui.common.Load<List<AlbumItem>>,
+    tags: app.immichtv.ui.common.Load<List<TagItem>>,
     onOpenInfo: (AssetItem) -> Unit,
     onPlayVideo: (String) -> Unit,
     onOpenPerson: (PersonItem) -> Unit,
     onOpenAlbum: (AlbumItem) -> Unit,
     onStartSlideshow: (() -> Unit)?,
+    onViewStack: (AssetItem) -> Unit,
+    onShowOnMap: ((latitude: Double, longitude: Double) -> Unit)?,
 ) {
     if (item == null) return
+    val loadedInfo = (info as? app.immichtv.ui.common.Load.Loaded)?.value
     when (panel) {
         ViewerPanel.None -> Unit
         ViewerPanel.Options -> ActionListPanel(
             title = stringResource(R.string.viewer_options),
-            actions = buildOptions(item, viewModel, onOpenInfo, onPlayVideo, onStartSlideshow),
+            actions = buildOptions(item, viewModel, onOpenInfo, onPlayVideo, onStartSlideshow, onViewStack),
         )
         ViewerPanel.Info -> InfoPanel(
             state = info,
@@ -280,6 +352,7 @@ private fun PanelHost(
             onRetry = { viewModel.loadInfo(item.id) },
             onOpenPerson = onOpenPerson,
             onOpenAlbum = onOpenAlbum,
+            onShowOnMap = onShowOnMap,
         )
         ViewerPanel.AlbumPicker -> {
             LaunchedEffect(Unit) { viewModel.loadAlbums() }
@@ -295,11 +368,33 @@ private fun PanelHost(
             onCreate = { viewModel.addToNewAlbum(item, it) },
             onCancel = { viewModel.showPanel(ViewerPanel.AlbumPicker) },
         )
+        ViewerPanel.Tags -> TagsPanel(
+            allTags = tags,
+            photoTags = loadedInfo?.details?.tags.orEmpty(),
+            onToggle = { tag, tagged -> viewModel.toggleTag(item, tag, tagged) },
+            onNewTag = { viewModel.showPanel(ViewerPanel.NewTag) },
+            onRetry = viewModel::loadTags,
+        )
+        ViewerPanel.NewTag -> NewTagPanel(
+            onCreate = { viewModel.addNewTag(item, it) },
+            onCancel = { viewModel.showPanel(ViewerPanel.Tags) },
+        )
+        ViewerPanel.Description -> {
+            // Re-created when the details arrive so the field starts with the current description.
+            androidx.compose.runtime.key(loadedInfo?.details?.description) {
+                DescriptionPanel(
+                    initial = loadedInfo?.details?.description.orEmpty(),
+                    onSave = { viewModel.saveDescription(item, it) },
+                    onCancel = viewModel::closePanel,
+                )
+            }
+        }
         is ViewerPanel.Confirm -> {
             val (message, label) = when (panel.action) {
                 ConfirmAction.TRASH -> stringResource(if (viewModel.trashEnabled) R.string.viewer_confirm_trash else R.string.viewer_confirm_trash_permanent) to stringResource(R.string.immich_delete)
                 ConfirmAction.DELETE_PERMANENTLY -> stringResource(R.string.viewer_confirm_delete_permanent) to stringResource(R.string.immich_delete_permanently)
                 ConfirmAction.REMOVE_FROM_ALBUM -> stringResource(R.string.viewer_confirm_remove_from_album) to stringResource(R.string.immich_remove_from_album)
+                ConfirmAction.UNSTACK -> stringResource(R.string.viewer_confirm_unstack) to stringResource(R.string.viewer_unstack)
             }
             ConfirmPanel(
                 title = label,
@@ -310,6 +405,7 @@ private fun PanelHost(
                         ConfirmAction.TRASH -> viewModel.trash(item)
                         ConfirmAction.DELETE_PERMANENTLY -> viewModel.deletePermanently(item)
                         ConfirmAction.REMOVE_FROM_ALBUM -> viewModel.removeFromAlbum(item)
+                        ConfirmAction.UNSTACK -> viewModel.unstack(item)
                     }
                 },
                 onCancel = viewModel::closePanel,
@@ -326,6 +422,7 @@ private fun buildOptions(
     onOpenInfo: (AssetItem) -> Unit,
     onPlayVideo: (String) -> Unit,
     onStartSlideshow: (() -> Unit)?,
+    onViewStack: (AssetItem) -> Unit,
 ): List<PanelAction> {
     val context = viewModel.context
     return buildList {
@@ -354,7 +451,9 @@ private fun buildOptions(
                 ) { viewModel.toggleFavorite(item) },
             )
             add(PanelAction(AppIcons.Info, stringResource(R.string.immich_info)) { onOpenInfo(item) })
-            add(PanelAction(AppIcons.PhotoLibrary, stringResource(R.string.immich_add_to_album)) { viewModel.showPanel(ViewerPanel.AlbumPicker) })
+            if (context != ViewerContext.Locked) {
+                add(PanelAction(AppIcons.PhotoLibrary, stringResource(R.string.immich_add_to_album)) { viewModel.showPanel(ViewerPanel.AlbumPicker) })
+            }
             if (context is ViewerContext.Album) {
                 add(
                     PanelAction(AppIcons.Close, stringResource(R.string.immich_remove_from_album)) {
@@ -362,13 +461,35 @@ private fun buildOptions(
                     },
                 )
             }
-            val archived = context == ViewerContext.Archive
             add(
-                PanelAction(
-                    AppIcons.Archive,
-                    stringResource(if (archived) R.string.immich_unarchive else R.string.immich_archive),
-                ) { viewModel.setArchived(item, archived = !archived) },
+                PanelAction(AppIcons.Label, stringResource(R.string.immich_tags)) {
+                    viewModel.loadTags()
+                    viewModel.loadInfo(item.id)
+                    viewModel.showPanel(ViewerPanel.Tags)
+                },
             )
+            add(
+                PanelAction(AppIcons.Edit, stringResource(R.string.viewer_edit_description)) {
+                    viewModel.loadInfo(item.id)
+                    viewModel.showPanel(ViewerPanel.Description)
+                },
+            )
+            if (item.stackId != null && item.stackCount > 1) {
+                add(PanelAction(AppIcons.Layers, stringResource(R.string.viewer_view_stack)) { onViewStack(item) })
+                add(PanelAction(AppIcons.Layers, stringResource(R.string.viewer_unstack)) { viewModel.showPanel(ViewerPanel.Confirm(ConfirmAction.UNSTACK)) })
+            }
+            if (context == ViewerContext.Locked) {
+                add(PanelAction(AppIcons.Lock, stringResource(R.string.immich_remove_from_locked_folder)) { viewModel.removeFromLockedFolder(item) })
+            } else {
+                val archived = context == ViewerContext.Archive
+                add(
+                    PanelAction(
+                        AppIcons.Archive,
+                        stringResource(if (archived) R.string.immich_unarchive else R.string.immich_archive),
+                    ) { viewModel.setArchived(item, archived = !archived) },
+                )
+                add(PanelAction(AppIcons.Lock, stringResource(R.string.immich_move_to_locked_folder)) { viewModel.moveToLockedFolder(item) })
+            }
             add(
                 PanelAction(AppIcons.Delete, stringResource(R.string.immich_delete), destructive = true) {
                     viewModel.showPanel(ViewerPanel.Confirm(ConfirmAction.TRASH))
@@ -438,9 +559,40 @@ private fun Badge(text: String) {
 }
 
 @Composable
-private fun AssetPage(item: AssetItem, media: MediaUrls, size: ImageSize) {
+private fun AssetPage(
+    item: AssetItem,
+    media: MediaUrls,
+    size: ImageSize,
+    zoom: Float = 1f,
+    pan: Pair<Float, Float> = 0f to 0f,
+) {
     val context = LocalContext.current
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    // Zooming scales the already laid-out picture on the GPU; the big rendition is capped so that a zoomed 12 MP
+    // photo cannot eat the 192 MB heap of the Fire TV Stick.
+    val request = remember(item.id, size) {
+        ImageRequest.Builder(context)
+            .data(media.thumbnail(item.id, size))
+            .apply { if (size == ImageSize.FULLSIZE) size(MAX_ZOOMED_PIXELS, MAX_ZOOMED_PIXELS) }
+            .crossfade(200)
+            .build()
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .then(
+                if (zoom == 1f && pan == 0f to 0f) {
+                    Modifier
+                } else {
+                    Modifier.graphicsLayer {
+                        scaleX = zoom
+                        scaleY = zoom
+                        translationX = pan.first
+                        translationY = pan.second
+                    }
+                },
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
         // The grid thumbnail is usually cached, so it appears instantly while the sharper preview loads.
         AsyncImage(
             model = media.thumbnail(item.id, ImageSize.THUMBNAIL),
@@ -449,10 +601,7 @@ private fun AssetPage(item: AssetItem, media: MediaUrls, size: ImageSize) {
             modifier = Modifier.fillMaxSize(),
         )
         AsyncImage(
-            model = ImageRequest.Builder(context)
-                .data(media.thumbnail(item.id, size))
-                .crossfade(200)
-                .build(),
+            model = request,
             contentDescription = null,
             contentScale = ContentScale.Fit,
             modifier = Modifier.fillMaxSize(),
@@ -472,3 +621,5 @@ private fun AssetPage(item: AssetItem, media: MediaUrls, size: ImageSize) {
         }
     }
 }
+
+private const val MAX_ZOOMED_PIXELS = 3000

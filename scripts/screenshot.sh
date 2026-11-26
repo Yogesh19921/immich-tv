@@ -14,8 +14,10 @@ trap 'rm -f "$TMP"' EXIT
 adb connect "$FIRETV" >/dev/null
 
 # Never capture anything but our own app: the Fire OS screensaver shows the owner's personal photos.
+# Our own dream (ImmichDreamService) is fine: it is reported by the dream manager.
 FOCUS="$(adb -s "$FIRETV" shell dumpsys window | grep -m1 mCurrentFocus || true)"
-case "$FOCUS" in
+DREAM="$(adb -s "$FIRETV" shell dumpsys dreams | grep -m1 mCurrentDreamName || true)"
+case "$FOCUS$DREAM" in
   *app.immichtv*) ;;
   *) echo "refusing to capture: foreground window is not Immich TV (${FOCUS:-unknown})" >&2; exit 3 ;;
 esac

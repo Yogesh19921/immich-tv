@@ -97,6 +97,7 @@ fun TrashHost(
                 onOpenViewer = onOpenViewer,
                 onRetry = onRetry,
                 emptyText = stringResource(R.string.immich_trash_no_results_message),
+                services = services,
             )
         }
         TrashActionsPanel(viewModel)
