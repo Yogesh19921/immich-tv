@@ -4,6 +4,12 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import app.immichtv.ui.login.LoginScreen
+import app.immichtv.ui.login.LoginUiState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -29,6 +35,17 @@ class MainActivity : ComponentActivity() {
             ImmichTvTheme {
                 when (debugScreen) {
                     "grid" -> DebugGridScreen()
+                    "login" -> {
+                        var state by remember { mutableStateOf(LoginUiState()) }
+                        LoginScreen(
+                            state = state,
+                            onServerChange = { state = state.copy(server = it) },
+                            onEmailChange = { state = state.copy(email = it) },
+                            onPasswordChange = { state = state.copy(password = it) },
+                            onSignIn = { state = state.copy(error = "Debug: sign-in pressed") },
+                            onTryDemo = { state = state.copy(busy = !state.busy) },
+                        )
+                    }
                     else -> HelloScreen()
                 }
             }
