@@ -11,9 +11,23 @@ The combined work is distributed under the **GNU Affero General Public License v
 |---|---|---|---|
 | Immich Android TV | https://github.com/giejay/Immich-Android-TV | GPL-3.0 | Selected logic is ported (API quirks and models, timeline logic, screensaver) with attribution headers in the affected files. |
 | MediaSliderView | https://github.com/giejay/MediaSliderView | Apache-2.0 | Vendored as the `:mediaslider` module (slideshow and viewer engine). |
-| Immich (server, web, mobile) | https://github.com/immich-app/immich | AGPL-3.0 | Translations (`i18n/*.json`), brand colors and API definition (OpenAPI spec) are reused. No application code is copied. |
+| Immich (server, web, mobile) | https://github.com/immich-app/immich | AGPL-3.0 | Translations (`i18n/*.json`) are converted into Android string resources (see "Immich translations" below); brand colors and the API definition (OpenAPI spec) are reused. No application code is copied. |
 | AndroidX / Jetpack Compose / Media3 | https://developer.android.com | Apache-2.0 | Libraries. |
 | Coil, OkHttp, Retrofit, kotlinx.serialization, kotlinx.coroutines | various | Apache-2.0 | Libraries. |
 | ThumbHash (algorithm) | https://github.com/evanw/thumbhash | MIT / public domain | Re-implemented in Kotlin. |
 
 Files derived from the GPL-3.0 and Apache-2.0 works above carry a header naming the original project.
+
+## Immich translations
+
+`app/src/main/res/values*/immich_strings.xml` are generated from the official Immich translations
+(<https://github.com/immich-app/immich/tree/v3.4.2/i18n>, written and maintained by the Immich contributors and translators),
+which are licensed under the **GNU Affero General Public License v3.0**.
+
+* These files are modified copies of that work: a subset of the keys listed in `tools/i18n-convert/keys.txt` is converted from
+  JSON / ICU MessageFormat to Android XML (placeholders renumbered, plurals mapped, text escaped). The wording is not changed.
+  Messages that cannot be represented on Android are left out.
+* They stay under the AGPL-3.0. Each file carries a "GENERATED" header naming the Immich file, the release it was taken from
+  (currently `v3.4.2`) and the license.
+* The converter (`tools/i18n-convert/convert.py`), the key list and instructions to regenerate or update the files are part of
+  this repository. Do not edit the generated files by hand; change the key list, or fix the translation upstream.
