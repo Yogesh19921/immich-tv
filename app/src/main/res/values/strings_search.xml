@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings of the search screen that Immich's own translations do not have. The labels Immich does have
+     (immich_search_*, immich_people, immich_tags, immich_camera, immich_media_type, immich_only_favorites,
+     immich_include_archived, immich_in_archive, immich_not_in_any_album, immich_recent_searches, ...) are used straight
+     from the generated immich_strings.xml. -->
+<resources>
+    <!-- How the text is matched -->
+    <string name="search_mode_smart">Smart</string>
+    <string name="search_mode_ocr">Text in photo</string>
+    <string name="search_hint_smart">Describe the photo, e.g. beach at sunset</string>
+    <string name="search_hint_file_name">Part of the file name, e.g. IMG_2024</string>
+    <string name="search_hint_description">Words from the photo\'s description</string>
+    <string name="search_hint_ocr">Text that appears in the picture</string>
+
+    <!-- Filters -->
+    <string name="search_display_options">Display options</string>
+    <string name="search_clear_filters">Clear all filters</string>
+</resources>
