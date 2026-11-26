@@ -10,7 +10,7 @@ The combined work is distributed under the **GNU Affero General Public License v
 | Component | Source | License | How it is used |
 |---|---|---|---|
 | Immich Android TV | https://github.com/giejay/Immich-Android-TV | GPL-3.0 | Selected logic is ported (API quirks and models, timeline logic, screensaver) with attribution headers in the affected files. |
-| MediaSliderView | https://github.com/giejay/MediaSliderView | Apache-2.0 | Vendored as the `:mediaslider` module (slideshow and viewer engine). |
+| MediaSliderView | https://github.com/giejay/MediaSliderView | Apache-2.0 (`TouchImageView.kt` inside is MIT) | Vendored as the `:mediaslider` module (slideshow and viewer engine), snapshot of the copy in giejay/Immich-Android-TV. Provenance, the list of changes and the module's runtime dependencies (including NextLib, GPL-3.0) are in `mediaslider/NOTICE`; the vendored files carry no per-file headers. |
 | Immich (server, web, mobile) | https://github.com/immich-app/immich | AGPL-3.0 | Translations (`i18n/*.json`), brand colors and API definition (OpenAPI spec) are reused. No application code is copied. |
 | AndroidX / Jetpack Compose / Media3 | https://developer.android.com | Apache-2.0 | Libraries. |
 | Coil, OkHttp, Retrofit, kotlinx.serialization, kotlinx.coroutines | various | Apache-2.0 | Libraries. |
