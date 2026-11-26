@@ -54,6 +54,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Text
 import app.immichtv.R
@@ -161,6 +163,11 @@ fun ViewerScreen(
             delay(TOAST_MS)
             toast = null
         }
+    }
+
+    // Photos from the locked folder must not stay on screen once the app goes to the background (it locks itself then).
+    if (viewModel.context == ViewerContext.Locked) {
+        LifecycleEventEffect(Lifecycle.Event.ON_STOP) { onClose() }
     }
 
     BackHandler(enabled = panel != ViewerPanel.None || zoomed) {
