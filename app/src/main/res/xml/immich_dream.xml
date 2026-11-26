@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- No settings activity: the screensaver is configured inside the app. -->
+<dream xmlns:android="http://schemas.android.com/apk/res/android" />
