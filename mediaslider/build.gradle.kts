@@ -22,6 +22,11 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    lint {
+        // Upstream's zh-rCN strings lack "time" and "current_date"; they fall back to English.
+        disable += "MissingTranslation"
+    }
+
     testOptions {
         unitTests.isReturnDefaultValues = true
     }
