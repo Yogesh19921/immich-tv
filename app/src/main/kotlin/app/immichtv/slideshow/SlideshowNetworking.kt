@@ -3,6 +3,7 @@ package app.immichtv.slideshow
 import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Build
+import android.os.Looper
 import app.immichtv.BuildConfig
 import com.bumptech.glide.Glide
 import com.bumptech.glide.GlideBuilder
@@ -49,9 +50,13 @@ object SlideshowNetworking {
      * The first call decides the cache sizes and the decode format for the lifetime of the process. In the debug and
      * perf builds it also plants a Timber tree so that the slider's own log lines (failed images, player errors) show up
      * in logcat.
+     *
+     * **Main thread only**: Glide's memory category (set at the end) asserts it, so call this before switching to a
+     * background dispatcher.
      */
     @SuppressLint("VisibleForTests") // Glide.init is the only way to configure Glide without the annotation processor
     fun install(context: Context, okHttp: OkHttpClient, lowMemory: Boolean = false) {
+        check(Looper.myLooper() == Looper.getMainLooper()) { "SlideshowNetworking.install must be called on the main thread" }
         val app = context.applicationContext
         synchronized(lock) {
             if (!installed) {

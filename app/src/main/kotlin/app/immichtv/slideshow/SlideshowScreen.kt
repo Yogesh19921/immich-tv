@@ -80,8 +80,9 @@ private fun SlideshowContent(
     var attempt by remember { mutableIntStateOf(0) }
     val state by produceState<LoadState>(LoadState.Loading, source, startIndex, attempt) {
         value = LoadState.Loading
+        // Glide's setup must run on the main thread, which is where a producer starts; only the network part moves off it.
+        SlideshowNetworking.install(context, container.okHttp, settings.lowMemory)
         value = withContext(Dispatchers.Default) {
-            SlideshowNetworking.install(context, container.okHttp, settings.lowMemory)
             open(source, client, settings, startIndex)
         }
     }
