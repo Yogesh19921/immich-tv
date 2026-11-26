@@ -1,0 +1,32 @@
+# Immich TV (unofficial)
+
+Immich TV is a community project. It is not affiliated with or endorsed by the Immich project or Amazon. "Immich" is a trademark of its owners; "Fire TV" and "Amazon Photos" are trademarks of Amazon.com, Inc. No Amazon fonts, logos or assets are used.
+
+# License
+
+Immich TV is distributed under the GNU Affero General Public License v3.0 (AGPL-3.0). The Immich translations it contains are published under the AGPL-3.0 without an "or later" grant, so no later version of the license is offered. The license text is the LICENSE file of the source code; the notices below are in NOTICE.md.
+
+# Software it is built on
+
+Immich Android TV (GPL-3.0): selected logic is ported from it, namely API quirks and models, the timeline logic and the screensaver.
+
+MediaSliderView (Apache-2.0; its TouchImageView is MIT): the slideshow and viewer engine, included as the mediaslider module.
+
+Immich (AGPL-3.0): the translations of the labels, the brand colors and the API definition. No application code is copied.
+
+# Libraries
+
+AndroidX, Jetpack Compose and Media3: Apache-2.0.
+Coil, OkHttp, Retrofit, kotlinx.serialization, kotlinx.coroutines, Timber and Gson: Apache-2.0.
+Glide: BSD-2-Clause, with parts under Apache-2.0 and MIT.
+MapLibre Native for Android (the map): BSD-2-Clause, with modules under Apache-2.0 and BSD-2-Clause.
+NextLib and FFmpeg (GPL-3.0): only in builds that include the optional FFmpeg video decoders.
+ThumbHash: the algorithm is MIT / public domain; Immich TV has its own implementation in Kotlin.
+
+# Map data
+
+The map shows data from OpenStreetMap contributors (ODbL) on a base map served by Immich's tile server, or by the one your Immich server is set up with. It is downloaded while the map is open and is not part of the app.
+
+# Immich translations
+
+The labels come from the official Immich translations, written and maintained by the Immich contributors and translators and published under the AGPL-3.0. They were converted to Android string resources without changing the wording.
