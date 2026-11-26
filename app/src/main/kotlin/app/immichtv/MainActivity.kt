@@ -17,15 +17,20 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import app.immichtv.debug.DebugGridScreen
 import app.immichtv.ui.theme.ImmichColors
 import app.immichtv.ui.theme.ImmichTvTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val debugScreen = if (BuildConfig.DEBUG_SCREENS) intent.getStringExtra("debug_screen") else null
         setContent {
             ImmichTvTheme {
-                HelloScreen()
+                when (debugScreen) {
+                    "grid" -> DebugGridScreen()
+                    else -> HelloScreen()
+                }
             }
         }
     }

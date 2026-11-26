@@ -15,12 +15,13 @@ class ThumbHashImage(val width: Int, val height: Int, val argb: IntArray)
  * Immich sends a ThumbHash (base64) with every asset so the UI can show a blurred preview instantly.
  */
 object ThumbHash {
+    private const val DEFAULT_SIZE = 32
 
     /** Decodes a base64 string as sent by the Immich API; returns null if it is not a valid hash. */
     @OptIn(ExperimentalEncodingApi::class)
-    fun decodeBase64(base64: String): ThumbHashImage? {
+    fun decodeBase64(base64: String, maxSide: Int = DEFAULT_SIZE): ThumbHashImage? {
         val bytes = runCatching { Base64.decode(base64) }.getOrNull() ?: return null
-        return if (bytes.size >= 5) decode(bytes) else null
+        return if (bytes.size >= 5) decode(bytes, maxSide) else null
     }
 
     @OptIn(ExperimentalEncodingApi::class)
@@ -53,7 +54,8 @@ object ThumbHash {
         return pack(a, r, g, b)
     }
 
-    fun decode(hash: ByteArray): ThumbHashImage {
+    /** Decodes to an image whose longest side is [maxSide] pixels (32 is the reference size). */
+    fun decode(hash: ByteArray, maxSide: Int = DEFAULT_SIZE): ThumbHashImage {
         val header24 = hash.u(0) or (hash.u(1) shl 8) or (hash.u(2) shl 16)
         val header16 = hash.u(3) or (hash.u(4) shl 8)
         val lDc = (header24 and 63) / 63.0
@@ -92,8 +94,9 @@ object ThumbHash {
         val aAc = if (hasAlpha) decodeChannel(5, 5, aScale) else DoubleArray(0)
 
         val ratio = approximateAspectRatio(hash)
-        val w = roundHalfUp(if (ratio > 1) 32.0 else 32.0 * ratio)
-        val h = roundHalfUp(if (ratio > 1) 32.0 / ratio else 32.0)
+        val side = maxSide.toDouble()
+        val w = max(1, roundHalfUp(if (ratio > 1) side else side * ratio))
+        val h = max(1, roundHalfUp(if (ratio > 1) side / ratio else side))
         val argb = IntArray(w * h)
         val fx = DoubleArray(max(lx, if (hasAlpha) 5 else 3))
         val fy = DoubleArray(max(ly, if (hasAlpha) 5 else 3))

@@ -2,6 +2,7 @@
 # Build, install and launch the app on the Fire TV.
 #   scripts/deploy.sh            # debug build
 #   scripts/deploy.sh release    # R8-minified build (signed with the debug key unless keystore.properties exists)
+#   scripts/deploy.sh perf       # release-like build that keeps the debug screens, for profiling
 # Environment: FIRETV=host:port (default 10.10.0.99:5555), NO_LAUNCH=1 to skip launching.
 set -euo pipefail
 
@@ -13,7 +14,8 @@ VARIANT="${1:-debug}"
 case "$VARIANT" in
   debug)   TASK=":app:installDebug";   PKG="app.immichtv.debug" ;;
   release) TASK=":app:installRelease"; PKG="app.immichtv" ;;
-  *) echo "usage: $0 [debug|release]" >&2; exit 2 ;;
+  perf)    TASK=":app:installPerf";    PKG="app.immichtv.perf" ;;
+  *) echo "usage: $0 [debug|release|perf]" >&2; exit 2 ;;
 esac
 
 adb connect "$FIRETV" >/dev/null
