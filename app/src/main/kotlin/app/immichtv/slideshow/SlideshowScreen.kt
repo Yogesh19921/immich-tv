@@ -166,7 +166,8 @@ private fun SlideshowPlayer(
         AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = { ctx ->
-                SlideshowConfig.createSlider(ctx, container.okHttp, config).also {
+                SlideshowConfig.newSlider(ctx, container.okHttp).also {
+                    it.start(config)
                     it.keepScreenOn = true
                     holder.view = it
                 }

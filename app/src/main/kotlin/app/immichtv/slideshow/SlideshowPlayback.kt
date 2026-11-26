@@ -134,19 +134,21 @@ internal object SlideshowConfig {
         MetaDataSliderItem(MetaDataType.CITY, AlignOption.LEFT, OVERLAY_FONT_SP),
     )
 
-    /** A slider that streams videos through the shared client and starts playing when [config] is loaded. */
+    /** A slider that streams its videos through the shared client. Give it a configuration with [SlideshowSliderView.start]. */
     @OptIn(UnstableApi::class)
-    fun createSlider(context: Context, okHttp: OkHttpClient, config: MediaSliderConfiguration): SlideshowSliderView =
-        SlideshowSliderView(context).apply {
-            setDefaultExoFactory(OkHttpDataSource.Factory(okHttp))
-            loadMediaSliderView(config)
-            setSlideshowPlaying(true)
-        }
+    fun newSlider(context: Context, okHttp: OkHttpClient): SlideshowSliderView =
+        SlideshowSliderView(context).apply { setDefaultExoFactory(OkHttpDataSource.Factory(okHttp)) }
 }
 
-/** [MediaSliderView] with the few controls a host needs from outside. Call them only after `loadMediaSliderView`. */
+/** [MediaSliderView] with the few controls a host needs from outside. Call them only after [start]. */
 internal class SlideshowSliderView(context: Context) : MediaSliderView(context) {
     val isSlideshowPlaying: Boolean get() = controller.slideShowPlaying
+
+    /** Shows the first asset and starts advancing; call once. */
+    fun start(config: MediaSliderConfiguration) {
+        loadMediaSliderView(config)
+        setSlideshowPlaying(true)
+    }
 
     /** [toggleSlideshow] only toggles; this sets. */
     fun setSlideshowPlaying(playing: Boolean) {

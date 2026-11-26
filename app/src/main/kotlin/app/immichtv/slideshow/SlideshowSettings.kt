@@ -67,6 +67,14 @@ data class ScreensaverSettings(
     val onlyPhotos: Boolean get() = playback.onlyPhotos
 
     fun withOnlyPhotos(onlyPhotos: Boolean) = copy(playback = playback.copy(includeVideos = !onlyPhotos))
+
+    /** What the dream plays; an album screensaver without a chosen album shows random assets instead of nothing. */
+    fun toSource(): SlideshowSource = when (source) {
+        ScreensaverSourceType.RANDOM -> SlideshowSource.Random
+        ScreensaverSourceType.FAVORITES -> SlideshowSource.Favorites
+        ScreensaverSourceType.ALBUM -> albumId?.let { SlideshowSource.Album(it, albumName.orEmpty()) } ?: SlideshowSource.Random
+        ScreensaverSourceType.ALL_PHOTOS -> SlideshowSource.MainTimeline()
+    }
 }
 
 /**
