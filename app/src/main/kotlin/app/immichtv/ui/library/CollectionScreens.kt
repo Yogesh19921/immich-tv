@@ -1,0 +1,172 @@
+package app.immichtv.ui.library
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.immichtv.R
+import app.immichtv.core.api.generated.AssetVisibility
+import app.immichtv.core.data.AssetPage
+import app.immichtv.core.data.AssetSource
+import app.immichtv.core.data.ImmichRepository
+import app.immichtv.core.data.PagedAssetSource
+import app.immichtv.core.data.TagItem
+import app.immichtv.core.data.TimelineFilter
+import app.immichtv.di.AssetSourceRegistry
+import app.immichtv.di.SessionServices
+import app.immichtv.ui.common.DetailScaffold
+import app.immichtv.ui.common.Load
+import app.immichtv.ui.common.LoadContent
+import app.immichtv.ui.common.countLabel
+import app.immichtv.ui.components.AppIcons
+import app.immichtv.ui.components.FocusGrid
+import app.immichtv.ui.components.MessageState
+import app.immichtv.ui.photos.AssetGridContent
+import kotlinx.coroutines.CoroutineScope
+
+/** Identifies a photo collection: a library entry, a tag, a folder, an album, a person or a place. */
+object Collections {
+    const val FAVORITES = "favorites"
+    const val RECENT = "recent"
+    const val ARCHIVE = "archive"
+    const val TRASH = "trash"
+    const val TAG = "tag:"
+    const val FOLDER = "folder:"
+    const val ALBUM = "album:"
+    const val PERSON = "person:"
+    const val PLACE = "place:"
+
+    /** Builds the [AssetSource] behind [kind] (one of the constants above, with its id appended). */
+    fun source(kind: String, repo: ImmichRepository, scope: CoroutineScope): AssetSource {
+        val key = "collection:$kind"
+        return when {
+            kind == FAVORITES -> repo.timeline(key, TimelineFilter(isFavorite = true, visibility = null, withStacked = true), scope)
+            kind == RECENT -> repo.timeline(key, TimelineFilter(orderByAdded = true, withStacked = true), scope)
+            kind == ARCHIVE -> repo.timeline(key, TimelineFilter(visibility = TimelineFilter.Visibility.ARCHIVE), scope)
+            kind == TRASH -> repo.timeline(key, TimelineFilter(isTrashed = true, visibility = null), scope)
+            kind.startsWith(TAG) -> repo.timeline(key, TimelineFilter(tagId = kind.removePrefix(TAG), visibility = null, withStacked = true), scope)
+            kind.startsWith(ALBUM) -> repo.timeline(key, TimelineFilter(albumId = kind.removePrefix(ALBUM), visibility = null, withStacked = true), scope)
+            kind.startsWith(PERSON) -> repo.timeline(key, TimelineFilter(personId = kind.removePrefix(PERSON), withStacked = true), scope)
+            kind.startsWith(PLACE) -> repo.assetsInCity(key, kind.removePrefix(PLACE), scope)
+            kind.startsWith(FOLDER) -> {
+                val path = kind.removePrefix(FOLDER)
+                PagedAssetSource(key, scope) { AssetPage(repo.assetsInFolder(path), hasNext = false) }
+            }
+            else -> error("Unknown collection $kind")
+        }
+    }
+}
+
+/** A titled photo grid for a [Collections] kind (album, person, place, favorites, ...). */
+@Composable
+fun CollectionScreen(
+    title: String,
+    emptyText: String,
+    source: AssetSource,
+    onRetry: () -> Unit,
+    services: SessionServices,
+    registry: AssetSourceRegistry,
+    columns: Int,
+    onOpenViewer: (sourceKey: String, index: Int) -> Unit,
+    subtitleFallback: String? = null,
+) {
+    val snapshot by source.snapshot.collectAsStateWithLifecycle()
+    DetailScaffold(
+        title = title,
+        subtitle = if (snapshot.total > 0) countLabel(R.plurals.immich_items_count, snapshot.total, snapshot.hasMore) else subtitleFallback,
+    ) {
+        AssetGridContent(
+            source = source,
+            media = services.media,
+            registry = registry,
+            columns = columns,
+            onOpenViewer = onOpenViewer,
+            onRetry = onRetry,
+            emptyText = emptyText,
+        )
+    }
+}
+
+/** The tag list: one tile per tag. */
+@Composable
+fun TagsScreen(state: Load<List<TagItem>>, onRetry: () -> Unit, onOpenTag: (TagItem) -> Unit) {
+    DetailScaffold(title = stringResource(R.string.immich_tags)) {
+        LoadContent(state, onRetry, stringResource(R.string.error_loading), stringResource(R.string.retry)) { tags ->
+            if (tags.isEmpty()) {
+                MessageState(stringResource(R.string.immich_nothing_here_yet), Modifier)
+            } else {
+                FocusGrid(items = tags, keyOf = { it.id }, columns = 4) { tag, focus ->
+                    NavTile(label = tag.value, icon = AppIcons.Label, modifier = focus, onClick = { onOpenTag(tag) })
+                }
+            }
+        }
+    }
+}
+
+private data class FolderEntry(val key: String, val label: String, val isPhotosHere: Boolean)
+
+/**
+ * Folder browser: the library's folder paths form a tree; this shows the sub-folders of [path]
+ * (empty = the root) plus a tile that opens the photos stored directly in [path].
+ */
+@Composable
+fun FoldersScreen(
+    path: String,
+    state: Load<List<String>>,
+    onRetry: () -> Unit,
+    onOpenFolder: (String) -> Unit,
+    onOpenFolderPhotos: (String) -> Unit,
+) {
+    val title = path.trimEnd('/').substringAfterLast('/').ifEmpty { stringResource(R.string.immich_folders) }
+    val photosLabel = stringResource(R.string.immich_photos)
+    DetailScaffold(title = title, subtitle = path.ifEmpty { null }) {
+        LoadContent(state, onRetry, stringResource(R.string.error_loading), stringResource(R.string.retry)) { all ->
+            val entries = remember(all, path, photosLabel) {
+                val folders = FolderTree.children(all, path).map { FolderEntry(it, it, isPhotosHere = false) }
+                if (path.isEmpty()) folders else listOf(FolderEntry("", photosLabel, isPhotosHere = true)) + folders
+            }
+            if (entries.isEmpty()) {
+                MessageState(stringResource(R.string.immich_nothing_here_yet), Modifier)
+            } else {
+                FocusGrid(items = entries, keyOf = { if (it.isPhotosHere) "\u0000photos" else it.key }, columns = 4) { entry, focus ->
+                    NavTile(
+                        label = entry.label,
+                        icon = if (entry.isPhotosHere) AppIcons.Photo else AppIcons.Folder,
+                        modifier = focus,
+                        onClick = {
+                            when {
+                                entry.isPhotosHere -> onOpenFolderPhotos(path)
+                                path.isEmpty() -> onOpenFolder(entry.key)
+                                else -> onOpenFolder("$path/${entry.key}")
+                            }
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Pure helper turning Immich's flat list of folder paths into one tree level at a time. */
+object FolderTree {
+    /** Names of the direct sub-folders of [parent] ("" = root), sorted case-insensitively. */
+    fun children(allPaths: List<String>, parent: String): List<String> {
+        val parentSegments = parent.split('/').filter { it.isNotEmpty() }
+        val result = java.util.TreeSet<String>(String.CASE_INSENSITIVE_ORDER)
+        for (p in allPaths) {
+            val segments = p.split('/').filter { it.isNotEmpty() }
+            if (segments.size <= parentSegments.size) continue
+            var matches = true
+            for (i in parentSegments.indices) {
+                if (segments[i] != parentSegments[i]) {
+                    matches = false
+                    break
+                }
+            }
+            if (matches) result.add(segments[parentSegments.size])
+        }
+        return result.toList()
+    }
+}

@@ -31,6 +31,7 @@ class PagedAssetSource(
         override val error: String?,
     ) : AssetListSnapshot {
         override val total: Int get() = items.size
+        override val hasMore: Boolean get() = hasNext
         override fun itemAt(index: Int): AssetItem? = items.getOrNull(index)
     }
 
@@ -66,6 +67,14 @@ class PagedAssetSource(
         state.update { State(it.items, it.hasNext, loading = true, error = null) }
         val gen = synchronized(lock) { generation }
         loadNext(gen)
+    }
+
+    override fun patch(ids: Set<String>, transform: (AssetItem) -> AssetItem) {
+        state.update { s -> State(s.items.map { if (it.id in ids) transform(it) else it }, s.hasNext, s.loading, s.error) }
+    }
+
+    override fun remove(ids: Set<String>) {
+        state.update { s -> State(s.items.filterNot { it.id in ids }, s.hasNext, s.loading, s.error) }
     }
 
     private suspend fun loadNext(gen: Int) {

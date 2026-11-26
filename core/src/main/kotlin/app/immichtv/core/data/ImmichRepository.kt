@@ -1,6 +1,5 @@
 package app.immichtv.core.data
 
-import app.immichtv.core.api.generated.AlbumResponseDto
 import app.immichtv.core.api.generated.AssetOrder
 import app.immichtv.core.api.generated.AssetResponseDto
 import app.immichtv.core.api.generated.AssetTypeEnum
@@ -10,7 +9,7 @@ import app.immichtv.core.api.generated.MetadataSearchDto
 import app.immichtv.core.api.generated.PartnerDirection
 import app.immichtv.core.api.generated.PersonResponseDto
 import app.immichtv.core.api.generated.SmartSearchDto
-import app.immichtv.core.api.generated.UpdateAssetDto
+import app.immichtv.core.data.actions.toAlbumItem
 import app.immichtv.core.net.apiCall
 import kotlinx.coroutines.CoroutineScope
 import java.time.Instant
@@ -140,26 +139,6 @@ class ImmichRepository(private val api: ImmichApi) {
     // ---- Asset details and edits -----------------------------------------------------------
 
     suspend fun details(id: String): AssetDetails = apiCall { api.getAssetInfo(id) }.toDetails()
-
-    suspend fun setFavorite(id: String, favorite: Boolean) {
-        apiCall { api.updateAsset(id, UpdateAssetDto(isFavorite = favorite)) }
-    }
-
-    suspend fun setArchived(id: String, archived: Boolean) {
-        apiCall { api.updateAsset(id, UpdateAssetDto(visibility = if (archived) AssetVisibility.ARCHIVE else AssetVisibility.TIMELINE)) }
-    }
-
-    private fun AlbumResponseDto.toAlbumItem() = AlbumItem(
-        id = id,
-        name = albumName,
-        description = description,
-        assetCount = assetCount,
-        coverAssetId = albumThumbnailAssetId,
-        shared = shared,
-        startDate = ImmichDates.parseLenient(startDate)?.toLocalDate(),
-        endDate = ImmichDates.parseLenient(endDate)?.toLocalDate(),
-        isActivityEnabled = isActivityEnabled,
-    )
 
     private fun PersonResponseDto.toPersonItem() = PersonItem(
         id = id,

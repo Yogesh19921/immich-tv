@@ -3,12 +3,41 @@
     <string name="app_name" translatable="false">Immich TV</string>
 
     <!-- Common -->
+    <string name="tab_home">Home</string>
     <string name="retry">Try again</string>
     <string name="error_loading">Could not load this. Check your connection.</string>
     <string name="items_count">| %1$s items</string>
     <string name="photos_title">Photos</string>
     <string name="photos_empty">No photos yet.</string>
     <string name="player_error">This video cannot be played on this device.</string>
+    <string name="action_failed">That did not work. Please try again.</string>
+
+    <!-- Viewer -->
+    <string name="viewer_options">Options</string>
+    <string name="viewer_deleted">Deleted</string>
+    <string name="viewer_restored">Restored</string>
+    <string name="viewer_removed_from_album">Removed from album</string>
+    <string name="viewer_new_album">New album…</string>
+    <string name="viewer_zoom">Zoom</string>
+    <string name="viewer_play_video">Play video</string>
+    <string name="viewer_play_motion">Play motion</string>
+    <string name="viewer_view_stack">View stack</string>
+    <string name="viewer_confirm_trash">Move this item to the trash?</string>
+    <string name="viewer_confirm_trash_permanent">This server has no trash, so the item will be deleted permanently.</string>
+    <string name="viewer_confirm_delete_permanent">Delete this item permanently? This cannot be undone.</string>
+    <string name="viewer_confirm_remove_from_album">Remove this item from the album? It stays in your library.</string>
+    <string name="viewer_hint_options">Options</string>
+    <string name="viewer_hint_info">Info</string>
+
+    <!-- Settings -->
+    <string name="settings_signed_in_as">Signed in as</string>
+    <string name="settings_server">Server</string>
+    <string name="settings_grid_columns">Photos per row</string>
+    <string name="settings_full_quality">Full-quality photos</string>
+    <string name="settings_show_partners">Show partners\' photos</string>
+    <string name="settings_about">About</string>
+    <string name="settings_on">On</string>
+    <string name="settings_off">Off</string>
 
 
     <!-- Login -->

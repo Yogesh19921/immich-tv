@@ -15,7 +15,7 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 /**
- * Retrofit interface for the Immich REST API v3.4.2 (170 operations).
+ * Retrofit interface for the Immich REST API v3.4.2 (171 operations).
  *
  * Create it with `ImmichApiFactory.create("<server>/api/", client)`; paths are relative to that
  * base URL. HTTP errors surface as `retrofit2.HttpException`.
@@ -1484,6 +1484,23 @@ interface ImmichApi {
         @Path("id") id: String,
         @Body personDeleteDto: PersonDeleteDto,
     )
+
+    /**
+     * Merge people
+     *
+     * Merge a list of people into the person specified in the path parameter.
+     *
+     * `POST /people/{id}/merge`; requires permission `person.merge`.
+     *
+     * Deprecated in the Immich API (replacement: `mergePeople`) but still served by v3.4.2.
+     *
+     * @param mergePersonDto Request body.
+     */
+    @POST("people/{id}/merge")
+    suspend fun mergePersonLegacy(
+        @Path("id") id: String,
+        @Body mergePersonDto: MergePersonDto,
+    ): List<BulkIdResponseDto>
 
     /**
      * Reassign faces

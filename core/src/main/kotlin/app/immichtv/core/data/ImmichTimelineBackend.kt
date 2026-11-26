@@ -1,6 +1,7 @@
 package app.immichtv.core.data
 
 import app.immichtv.core.api.generated.AssetOrder
+import app.immichtv.core.api.generated.AssetOrderBy
 import app.immichtv.core.api.generated.AssetVisibility
 import app.immichtv.core.api.generated.ImmichApi
 
@@ -14,6 +15,7 @@ class ImmichTimelineBackend(private val api: ImmichApi) : TimelineBackend {
             isFavorite = filter.isFavorite,
             isTrashed = filter.isTrashed,
             order = filter.order(),
+            orderBy = filter.orderBy(),
             personId = filter.personId,
             tagId = filter.tagId,
             userId = filter.userId,
@@ -30,6 +32,7 @@ class ImmichTimelineBackend(private val api: ImmichApi) : TimelineBackend {
             isFavorite = filter.isFavorite,
             isTrashed = filter.isTrashed,
             order = filter.order(),
+            orderBy = filter.orderBy(),
             personId = filter.personId,
             tagId = filter.tagId,
             userId = filter.userId,
@@ -39,6 +42,8 @@ class ImmichTimelineBackend(private val api: ImmichApi) : TimelineBackend {
         ).toAssetItems()
 
     private fun TimelineFilter.order() = if (newestFirst) AssetOrder.DESC else AssetOrder.ASC
+
+    private fun TimelineFilter.orderBy() = if (orderByAdded) AssetOrderBy.CREATED_AT else null
 
     private fun TimelineFilter.Visibility.toDto(): AssetVisibility = when (this) {
         TimelineFilter.Visibility.TIMELINE -> AssetVisibility.TIMELINE

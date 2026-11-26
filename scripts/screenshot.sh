@@ -12,6 +12,14 @@ TMP="$(mktemp -t firetv-shot).png"
 trap 'rm -f "$TMP"' EXIT
 
 adb connect "$FIRETV" >/dev/null
+
+# Never capture anything but our own app: the Fire OS screensaver shows the owner's personal photos.
+FOCUS="$(adb -s "$FIRETV" shell dumpsys window | grep -m1 mCurrentFocus || true)"
+case "$FOCUS" in
+  *app.immichtv*) ;;
+  *) echo "refusing to capture: foreground window is not Immich TV (${FOCUS:-unknown})" >&2; exit 3 ;;
+esac
+
 adb -s "$FIRETV" exec-out screencap -p >"$TMP"
 sips -Z "$WIDTH" -s format jpeg -s formatOptions 60 "$TMP" --out "$OUT" >/dev/null
 echo "$OUT"

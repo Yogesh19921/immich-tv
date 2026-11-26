@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Screensaver (DreamService) -->
+    <string name="screensaver_title">Screensaver</string>
+    <string name="screensaver_set_up">Use Immich TV as screensaver</string>
+    <string name="screensaver_selected">Immich TV is the screensaver</string>
+    <string name="screensaver_not_selected">Immich TV is not the screensaver yet</string>
+    <string name="screensaver_signed_out">Sign in to Immich TV to use it as the screensaver</string>
+
+    <!-- %1$s, %2$s and %3$s are adb commands; do not translate them. -->
+    <string name="screensaver_adb_instructions">Android TV and Fire TV do not let apps pick their own screensaver. To select Immich TV, use a computer with ADB (Android Debug Bridge):\n\n1. On the TV, turn on Developer options (Settings > About, press Select on the build name seven times), then turn on ADB debugging.\n2. On the computer, connect to the TV: adb connect TV_IP_ADDRESS\n3. Fire TV only: turn off the Ambient Experience, then restart the TV:\n%1$s\n4. Select Immich TV as the screensaver:\n%2$s\n\nOptional: allow Immich TV to select itself as the screensaver from its settings:\n%3$s</string>
+</resources>

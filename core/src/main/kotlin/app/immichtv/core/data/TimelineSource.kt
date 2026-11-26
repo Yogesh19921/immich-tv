@@ -26,6 +26,8 @@ data class TimelineFilter(
     val withPartners: Boolean? = null,
     val withStacked: Boolean? = null,
     val newestFirst: Boolean = true,
+    /** Order by upload time ("recently added") instead of capture time. */
+    val orderByAdded: Boolean = false,
     /** Only assets taken inside this area: `west,south,east,north` in WGS84 degrees (see `GeoBounds.toBboxParam`). */
     val bbox: String? = null,
 ) {
@@ -95,6 +97,42 @@ class TimelineState(
     internal fun copyStatus(loading: Boolean = this.loading, error: String? = this.error) =
         TimelineState(buckets, loaded, starts, total, loading, error)
 
+    /** This state with [transform] applied to the loaded assets whose id is in [ids]. */
+    internal fun patched(ids: Set<String>, transform: (AssetItem) -> AssetItem): TimelineState {
+        var changed = false
+        val newLoaded = loaded.map { list ->
+            if (list == null || list.none { it.id in ids }) {
+                list
+            } else {
+                changed = true
+                list.map { if (it.id in ids) transform(it) else it }
+            }
+        }
+        return if (changed) TimelineState(buckets, newLoaded, starts, total, loading, error) else this
+    }
+
+    /** This state without the loaded assets in [ids]; months left empty disappear and offsets are recomputed. */
+    internal fun without(ids: Set<String>): TimelineState {
+        var changed = false
+        val newBuckets = ArrayList<TimelineBucket>(buckets.size)
+        val newLoaded = ArrayList<List<AssetItem>?>(buckets.size)
+        buckets.forEachIndexed { i, bucket ->
+            val list = loaded[i]
+            if (list == null || list.none { it.id in ids }) {
+                newBuckets += bucket
+                newLoaded += list
+                return@forEachIndexed
+            }
+            changed = true
+            val kept = list.filterNot { it.id in ids }
+            if (kept.isNotEmpty()) {
+                newBuckets += bucket.copy(count = kept.size)
+                newLoaded += kept
+            }
+        }
+        return if (changed) create(newBuckets, newLoaded, loading, error) else this
+    }
+
     companion object {
         val EMPTY = TimelineState(emptyList(), emptyList(), IntArray(0), 0, loading = true, error = null)
 
@@ -140,8 +178,10 @@ class TimelineSource(
 
     private val gate = Semaphore(concurrency)
     private val lock = Any()
-    private val inFlight = HashSet<Int>()
-    private val failedAt = HashMap<Int, Long>()
+
+    // Keyed by bucket id rather than position: removing assets can drop empty months and shift positions.
+    private val inFlight = HashSet<String>()
+    private val failedAt = HashMap<String, Long>()
     private var generation = 0
 
     override suspend fun refresh() {
@@ -163,6 +203,14 @@ class TimelineSource(
         }
     }
 
+    override fun patch(ids: Set<String>, transform: (AssetItem) -> AssetItem) {
+        state.update { it.patched(ids, transform) }
+    }
+
+    override fun remove(ids: Set<String>) {
+        state.update { it.without(ids) }
+    }
+
     override fun ensure(from: Int, to: Int) {
         val snap = state.value
         if (snap.total == 0) return
@@ -172,40 +220,43 @@ class TimelineSource(
         // Visible buckets first, then one neighbour on each side.
         val order = (first..last) + listOfNotNull((first - 1).takeIf { it >= 0 }, (last + 1).takeIf { it <= lastIndex })
         val gen: Int
-        val toLoad = ArrayList<Int>()
+        val toLoad = ArrayList<String>()
         synchronized(lock) {
             gen = generation
             val now = clock()
             for (b in order) {
-                if (snap.isLoaded(b) || b in inFlight) continue
-                val failed = failedAt[b]
+                val bucketKey = snap.buckets[b].key
+                if (snap.isLoaded(b) || bucketKey in inFlight) continue
+                val failed = failedAt[bucketKey]
                 if (failed != null && now - failed < retryDelayMs) continue
-                inFlight.add(b)
-                toLoad.add(b)
+                inFlight.add(bucketKey)
+                toLoad.add(bucketKey)
             }
         }
-        toLoad.forEach { b -> scope.launch { load(b, gen) } }
+        toLoad.forEach { bucketKey -> scope.launch { load(bucketKey, gen) } }
         evictFarBuckets(center = (first + last) / 2)
     }
 
-    private suspend fun load(bucketIndex: Int, gen: Int) {
+    private suspend fun load(bucketKey: String, gen: Int) {
         try {
-            val bucket = state.value.buckets.getOrNull(bucketIndex) ?: return
-            val items = gate.withPermit { backend.bucket(filter, bucket.key) }
+            val items = gate.withPermit { backend.bucket(filter, bucketKey) }
             synchronized(lock) {
                 if (gen != generation) return
-                inFlight.remove(bucketIndex)
-                failedAt.remove(bucketIndex)
+                inFlight.remove(bucketKey)
+                failedAt.remove(bucketKey)
             }
-            state.update { s -> if (bucketIndex < s.buckets.size) s.withLoaded(bucketIndex, items) else s }
+            state.update { s ->
+                val index = s.buckets.indexOfFirst { it.key == bucketKey }
+                if (index >= 0) s.withLoaded(index, items) else s
+            }
         } catch (e: kotlinx.coroutines.CancellationException) {
-            synchronized(lock) { inFlight.remove(bucketIndex) }
+            synchronized(lock) { inFlight.remove(bucketKey) }
             throw e
         } catch (e: Exception) {
-            Log.w(TAG, "Loading bucket $bucketIndex failed", e)
+            Log.w(TAG, "Loading bucket $bucketKey failed", e)
             synchronized(lock) {
-                inFlight.remove(bucketIndex)
-                failedAt[bucketIndex] = clock()
+                inFlight.remove(bucketKey)
+                failedAt[bucketKey] = clock()
             }
         }
     }
