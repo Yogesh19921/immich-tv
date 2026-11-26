@@ -1,0 +1,109 @@
+MediaSliderView, vendored as the :mediaslider module of Immich TV
+==================================================================
+
+Origin
+------
+  Library    MediaSliderView, a View based photo / video slideshow and viewer built on Glide and Media3 ExoPlayer.
+  Upstream   https://github.com/giejay/MediaSliderView
+             (a fork of https://github.com/anmelt/MediaSliderView, which forks
+              https://github.com/Zeuskartik/MediaSliderView, the original work by Zeuskartik)
+  Snapshot   The `mediaslider/mediaslider` directory of https://github.com/giejay/Immich-Android-TV at commit
+             c1dc029f34d5d14397939656c6be43ee7264305d (2026-11-20). That in-repo copy is the version the
+             Immich Android TV app ships. It is newer than the master branch of giejay/MediaSliderView, which has no
+             plugin system, no MediaSliderController and no player package.
+  License    Apache License, Version 2.0: see LICENSE.md in this directory. The upstream sources carry no per-file
+             headers and the license appendix of upstream's LICENSE.md is left unfilled.
+
+The initial import commit of this module is a byte for byte copy of that snapshot (sources, resources, manifest,
+LICENSE.md, PLUGIN_SYSTEM.md); unless the history was squashed, `git log -- mediaslider` shows every change since.
+
+
+Third-party code inside the sources
+-----------------------------------
+src/main/kotlin/nl/giejay/mediaslider/view/TouchImageView.kt is a Kotlin port of TouchImageView by Michael Ortiz and
+contributors (https://github.com/MikeOrtiz/TouchImageView), distributed under the MIT License:
+
+    MIT License
+
+    Copyright 2021 The authors
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+    documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+    rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to
+    permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in all copies or substantial portions of
+    the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+    THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+    TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    SOFTWARE.
+
+(The MIT text is the one published in the TouchImageView repository.) The provenance of the bundled bitmaps
+(drawable*/ic_action_*.png, images.png, video.png, slideshow.png, mute_icon.png, unmute_icon.png) is not documented
+upstream.
+
+
+Runtime dependencies (not vendored, resolved from Maven)
+--------------------------------------------------------
+  Glide 5.0.10                          BSD-2-Clause, with parts under Apache-2.0 and MIT
+  AndroidX (appcompat, fragment,
+    constraintlayout, core, Media3 1.11.1)   Apache-2.0
+  Timber 5.0.1, Gson 2.15.0,
+    kotlinx.coroutines                  Apache-2.0
+  nextlib-media3ext 1.11.1-0.19.0       GPL-3.0 (https://github.com/anilbeesetti/nextlib). Bundles FFmpeg and libass
+                                        with freetype, fribidi, harfbuzz, fontconfig, expat and libunibreak; the AAR
+                                        carries the license texts of all of them except FFmpeg's under
+                                        assets/native-dependencies/. It is part of the app unless the module is built
+                                        with -Pimmichtv.mediaslider.ffmpeg=false.
+
+
+Changes made for Immich TV
+--------------------------
+Every edited spot inside an upstream file is marked with an `IMMICH-TV:` comment (deleted lines cannot carry one and are
+listed here). Behaviour is unchanged unless stated.
+
+Build
+  - New build.gradle.kts (Kotlin DSL, AGP 9 built-in Kotlin, version catalog) replacing upstream's Groovy build:
+    namespace nl.giejay.mediaslider, compileSdk 37.1, minSdk 25 (upstream 24), Java 17.
+  - Dropped from upstream's build because nothing in the sources uses them: the KSP plugin and Glide's KSP processor
+    (the module declares no Glide module), view binding, media3-exoplayer-dash, the libs/*.jar file tree and the
+    androidTest dependencies. kotlinx.coroutines is declared explicitly (upstream got it transitively).
+  - Dependency versions follow the app's version catalog: Media3 1.11.1 (upstream 1.10.1), Glide 5.0.10 (5.0.9),
+    nextlib-media3ext 1.11.1-0.19.0 (1.10.1-0.13.0), appcompat 1.8.0 (1.7.1), fragment 1.9.1 (1.8.9),
+    constraintlayout 2.2.2 (2.2.1), Gson 2.15.0 (2.14.0).
+  - Gradle property immichtv.mediaslider.ffmpeg (default true): false turns nextlib-media3ext into a compileOnly
+    dependency, sets BuildConfig.FFMPEG_DECODERS = false and makes the default renderers factory the MediaCodec only
+    AmlogicSafeMediaCodecRenderersFactory. consumer-rules.pro adds -dontwarn for NextLib's classes.
+  - consumer-rules.pro ships the R8 rules the library needs and that the Immich-Android-TV app kept in its own
+    proguard-rules.pro: keep `ViewPager.mScroller` (the page transition speed is set by reflection; R8 otherwise renames
+    the field and the setting is silently ignored) and keep `MetaDataItem` with its subclasses (Gson writes them under
+    their property names; R8 otherwise renames `align`, `fontSize`, ... and `MetaDataSerializer` fails to read them back).
+    Both were confirmed in the R8 mapping of a release build.
+  - Lint: MissingTranslation is disabled (upstream's zh-rCN strings lack "time" and "current_date").
+
+Sources
+  - The generated R class lives in nl.giejay.mediaslider (upstream used com.zeuskartik.mediaslider), so the 12
+    `import ...R` lines changed. A host that referenced com.zeuskartik.mediaslider.R must use nl.giejay.mediaslider.R.
+  - player/FrameRateClampingVideoRenderer.kt calls MediaCodecVideoRenderer.Builder instead of the constructor that
+    Media3 1.11 deprecates (it delegates to exactly this builder call).
+  - view/MediaSliderView.kt, view/MediaSliderFragment.kt: setDefaultExoFactory() and prepareMedia() accept any
+    DataSource.Factory instead of DefaultHttpDataSource.Factory (source compatible; allows OkHttpDataSource.Factory).
+  - view/ExoPlayerView.kt: setupPlayer() takes a RenderersFactory instead of NextRenderersFactory; createLoadControl()
+    returns config.loadControl when the host supplied one. adapter/ScreenSlidePagerAdapter.kt builds the renderers
+    with config.renderersFactory(context) instead of AmlogicSafeRenderersFactory(context).
+  - config/MediaSliderConfiguration.kt: new trailing constructor parameters renderersFactory (default:
+    defaultRenderersFactory, which is AmlogicSafeRenderersFactory as before) and loadControl (default null).
+  - New files: player/AmlogicSafeMediaCodecRenderersFactory.kt, player/RenderersFactories.kt,
+    src/test/kotlin/.../MetaDataConverterTest.kt.
+
+Resources
+  - Deleted res/layout/exo_player_control_view.xml: nothing referenced it (the video layouts use
+    exo_player_control_stub), and because it has the name of Media3's private default controller layout it overrode
+    that layout in every app that includes the module.
+
+Documentation
+  - README.md is new (upstream's described a JitPack setup and a MediaSliderActivity that no longer exist).
+    LICENSE.md and PLUGIN_SYSTEM.md are unchanged copies.
