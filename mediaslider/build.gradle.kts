@@ -6,6 +6,12 @@ plugins {
     alias(libs.plugins.android.library)
 }
 
+// FFmpeg software decoders (nextlib-media3ext): 5.4 to 6.6 MiB per ABI compressed, 11.3 MiB (armeabi-v7a) to
+// 16.5 MiB (x86_64) once packaged uncompressed. Default true, like upstream. Set immichtv.mediaslider.ffmpeg=false
+// (gradle.properties or -P) to leave the dependency out of the app; the slider then uses
+// AmlogicSafeMediaCodecRenderersFactory.
+val ffmpegDecoders = providers.gradleProperty("immichtv.mediaslider.ffmpeg").map { it.toBoolean() }.getOrElse(true)
+
 android {
     namespace = "nl.giejay.mediaslider"
     compileSdk {
@@ -15,6 +21,11 @@ android {
     defaultConfig {
         minSdk = 25
         consumerProguardFiles("consumer-rules.pro")
+        buildConfigField("boolean", "FFMPEG_DECODERS", ffmpegDecoders.toString())
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     compileOptions {
@@ -52,7 +63,14 @@ dependencies {
 
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.core.ktx)
-    implementation(libs.nextlib.media3ext)
+
+    // AmlogicSafeRenderersFactory is the only class that needs NextLib at run time. compileOnly keeps it out of
+    // the host app (no native libraries, no transitive dependency) while the sources still compile.
+    if (ffmpegDecoders) {
+        implementation(libs.nextlib.media3ext)
+    } else {
+        compileOnly(libs.nextlib.media3ext)
+    }
 
     testImplementation(libs.junit)
 }

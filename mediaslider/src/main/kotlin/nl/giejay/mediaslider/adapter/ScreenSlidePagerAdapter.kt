@@ -14,7 +14,6 @@ import com.bumptech.glide.Glide
 import com.bumptech.glide.load.engine.GlideException
 import com.bumptech.glide.request.RequestListener
 import nl.giejay.mediaslider.R // IMMICH-TV: namespace is nl.giejay.mediaslider (upstream: com.zeuskartik.mediaslider)
-import nl.giejay.mediaslider.player.AmlogicSafeRenderersFactory
 import nl.giejay.mediaslider.config.MediaSliderConfiguration
 import nl.giejay.mediaslider.model.SliderItem
 import nl.giejay.mediaslider.model.SliderItemType
@@ -69,7 +68,7 @@ class ScreenSlidePagerAdapter(private val context: Context,
             // Use texture view for vertical videos OR if this position previously failed with SurfaceView
             val useTextureView = model.mainItem.orientation != 1 || failedPositions.contains(model.url)
             view = ExoPlayerView(context, if (useTextureView) R.layout.video_item_texture_view else R.layout.video_item)
-            view.setupPlayer(config, AmlogicSafeRenderersFactory(context), exoPlayerListener) { player, error ->
+            view.setupPlayer(config, config.renderersFactory(context), exoPlayerListener) { player, error -> // IMMICH-TV: was AmlogicSafeRenderersFactory(context)
                 val shouldRetry = !useTextureView && !failedPositions.contains(model.url)
                 Timber.e(error,
                     "Player error at position $position for url ${model.url}. Already failed: ${failedPositions.contains(model.url)}." +

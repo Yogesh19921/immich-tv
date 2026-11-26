@@ -13,10 +13,10 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.RenderersFactory // IMMICH-TV: setupPlayer takes any RenderersFactory instead of NextRenderersFactory
 import androidx.media3.ui.PlayerView
 import com.bumptech.glide.Glide
 import nl.giejay.mediaslider.R // IMMICH-TV: namespace is nl.giejay.mediaslider (upstream: com.zeuskartik.mediaslider)
-import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.NextRenderersFactory
 import nl.giejay.mediaslider.config.MediaSliderConfiguration
 
 /**
@@ -43,7 +43,7 @@ class ExoPlayerView @JvmOverloads constructor(context: Context, resourceId: Int,
     @OptIn(UnstableApi::class)
     fun setupPlayer(
         config: MediaSliderConfiguration,
-        renderersFactory: NextRenderersFactory,
+        renderersFactory: RenderersFactory, // IMMICH-TV: was NextRenderersFactory
         listener: ExoPlayerListener,
         onPlayerError: (ExoPlayer, Exception) -> Boolean
     ) {
