@@ -95,6 +95,10 @@ The Fire TV Stick 4K is reachable over ADB (`FIRETV`, default `10.10.0.99:5555`,
   macOS firewall) serves a small fake library on port 2283; sign in with server `<mac-ip>:2283`, any email/password.
   State is in memory (`POST /__reset`), `GET /__log` lists every request, `POST /__fail?prefix=/api/albums&status=500`
   injects failures. Add endpoints in `tools/mock-immich/routes_<feature>.py` (see `load_plugins()` in `server.py`).
+  Videos: run `tools/mock-immich/make_test_video.sh` once; the video route then serves a different 6 s clip per video
+  (`#n` on the thumbnail gets clip `n % 5`: landscape, upright portrait, phone-style portrait with a rotate-90 and a
+  rotate-270 flag, non-square pixels), so one grid exercises every orientation case of the player and the slideshow.
+  The decoder's view of a video is in the device log: `adb logcat | grep updateFormatChanged` prints its width x height.
   The public demo server (`demo.immich.app`) is a shared sandbox: **read-only use only**.
 
 ## Known platform traps
