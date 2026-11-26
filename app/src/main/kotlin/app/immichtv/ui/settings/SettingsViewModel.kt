@@ -190,7 +190,7 @@ class SettingsViewModel(
         }
     }
 
-    /** Left (-1) or Right (+1) on a stepper or choice row. */
+    /** A press on a stepper or choice row: towards the category list (-1, Left) or away from it (+1, Right). */
     fun adjust(id: RowId, direction: Int) {
         when {
             id == RowId.GRID_COLUMNS -> appSettings.setGridColumns(appSettings.gridColumns.value + direction)

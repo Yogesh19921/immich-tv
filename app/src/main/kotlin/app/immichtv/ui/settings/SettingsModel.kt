@@ -174,9 +174,9 @@ sealed interface SettingsRow {
     ) : SettingsRow
 }
 
-/** What a Left (-1) or Right (+1) press does to the focused row. */
+/** What a press along the pane/category axis does to the focused row. */
 sealed interface RowKeyOutcome {
-    /** Change the row's value one step in this direction (-1 or +1). */
+    /** Change the row's value one step in this direction (-1 decrease, +1 increase). */
     data class Adjust(val direction: Int) : RowKeyOutcome
 
     /** Move focus back to the category list. */
@@ -187,27 +187,28 @@ sealed interface RowKeyOutcome {
 }
 
 /**
- * Left/Right on a row. Rows with a value change it; every other row (and a value row that cannot go further to the
- * left) hands focus back to the category list. Holding Left must not run through the end of a value and out of the
- * pane, so only a fresh press leaves: [isRepeat] is true for the auto-repeat events of a held key.
+ * A horizontal press on a row; [direction] is -1 towards the category list (Left, or Right in a right-to-left layout)
+ * and +1 away from it. Rows with a value change it; every other row (and a value row that cannot go any further
+ * towards the list) hands focus back to the category list. Holding the key must not run through the end of a value
+ * and out of the pane, so only a fresh press leaves: [isRepeat] is true for the auto-repeat events of a held key.
  */
 fun SettingsRow.onHorizontalKey(direction: Int, isRepeat: Boolean): RowKeyOutcome {
     require(direction == -1 || direction == 1) { "direction must be -1 or 1" }
-    val movesLeft = direction < 0
+    val towardsCategories = direction < 0
     return when (this) {
         is SettingsRow.Stepper -> when {
-            movesLeft && canDecrease -> RowKeyOutcome.Adjust(-1)
-            !movesLeft && canIncrease -> RowKeyOutcome.Adjust(1)
-            movesLeft && !isRepeat -> RowKeyOutcome.LeaveToCategories
+            towardsCategories && canDecrease -> RowKeyOutcome.Adjust(-1)
+            !towardsCategories && canIncrease -> RowKeyOutcome.Adjust(1)
+            towardsCategories && !isRepeat -> RowKeyOutcome.LeaveToCategories
             else -> RowKeyOutcome.Consume
         }
         is SettingsRow.Choice -> when {
-            movesLeft && selected > 0 -> RowKeyOutcome.Adjust(-1)
-            !movesLeft && selected < options.lastIndex -> RowKeyOutcome.Adjust(1)
-            movesLeft && !isRepeat -> RowKeyOutcome.LeaveToCategories
+            towardsCategories && selected > 0 -> RowKeyOutcome.Adjust(-1)
+            !towardsCategories && selected < options.lastIndex -> RowKeyOutcome.Adjust(1)
+            towardsCategories && !isRepeat -> RowKeyOutcome.LeaveToCategories
             else -> RowKeyOutcome.Consume
         }
-        else -> if (movesLeft) RowKeyOutcome.LeaveToCategories else RowKeyOutcome.Consume
+        else -> if (towardsCategories) RowKeyOutcome.LeaveToCategories else RowKeyOutcome.Consume
     }
 }
 

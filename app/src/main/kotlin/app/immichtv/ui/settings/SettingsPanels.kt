@@ -1,6 +1,7 @@
 package app.immichtv.ui.settings
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -74,7 +74,7 @@ internal fun FocusProperties.stopDpadExit(up: Boolean = false, down: Boolean = f
 
 /**
  * Keeps D-pad focus inside a panel. The settings underneath stay composed (and focusable) behind the dimmed backdrop,
- * and a Left press in a right-hand panel would otherwise hop onto them.
+ * and a press towards them would otherwise hop onto them.
  */
 @Composable
 internal fun FocusTrap(content: @Composable () -> Unit) {

@@ -31,7 +31,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -43,8 +42,8 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -78,8 +77,9 @@ private class Holder<T>(var value: T)
  * The settings screen: categories on the left, the rows of the open category on the right, panels over both.
  *
  * Focus: the category list and the pane are two focus groups. Moving between categories shows each one's rows at
- * once; Right or Select enters the pane on the row that was focused last; Left on a row that does not use it returns
- * to the open category. Back is not handled here: it closes a panel ([PanelOverlay]) or leaves the screen.
+ * once; a press towards the pane (Right, Left in a right-to-left layout) or Select enters it on the row that was
+ * focused last; the opposite press on a row that does not use it returns to the open category. Back is not handled
+ * here: it closes a panel ([PanelOverlay]) or leaves the screen.
  */
 @Composable
 internal fun SettingsLayout(viewModel: SettingsViewModel) {
