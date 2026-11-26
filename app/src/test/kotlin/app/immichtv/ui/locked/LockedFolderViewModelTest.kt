@@ -6,18 +6,12 @@ import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
-import app.immichtv.core.data.AssetItem
-import app.immichtv.core.data.AssetListSnapshot
-import app.immichtv.core.data.AssetSource
-import app.immichtv.core.data.actions.AuthState
 import app.immichtv.di.AssetSourceRegistry
 import app.immichtv.ui.viewer.ViewerContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -43,7 +37,7 @@ import java.io.IOException
 class LockedFolderViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val registry = AssetSourceRegistry()
-    private val source = FakeSource(ViewerContext.LOCKED_KEY)
+    private val source = FakeLockedSource(ViewerContext.LOCKED_KEY)
     private val stores = mutableListOf<ViewModelStore>()
 
     @Before
@@ -56,65 +50,6 @@ class LockedFolderViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private class FakeSource(override val key: String) : AssetSource {
-        var refreshes = 0
-
-        override val snapshot: StateFlow<AssetListSnapshot> = MutableStateFlow(
-            object : AssetListSnapshot {
-                override val total = 3
-                override val loading = false
-                override val error: String? = null
-                override fun itemAt(index: Int): AssetItem? = null
-            },
-        )
-
-        override fun ensure(from: Int, to: Int) = Unit
-
-        override suspend fun refresh() {
-            refreshes++
-        }
-
-        override fun patch(ids: Set<String>, transform: (AssetItem) -> AssetItem) = Unit
-
-        override fun remove(ids: Set<String>) = Unit
-    }
-
-    /** A server with one user: PIN, whether this session is open, and a record of what it was asked. */
-    private class FakeBackend(var hasPin: Boolean = true, var elevated: Boolean = false, var pin: String = "123456") : LockedFolderBackend {
-        var statusFailure: Exception? = null
-        var unlockFailure: Exception? = null
-        var setupFailure: Exception? = null
-        var statusCalls = 0
-        val unlockAttempts = mutableListOf<String>()
-        val pinsSetUp = mutableListOf<String>()
-        var locks = 0
-
-        override suspend fun authStatus(): AuthState {
-            statusCalls++
-            statusFailure?.let { throw it }
-            return AuthState(hasPin = hasPin, isElevated = elevated)
-        }
-
-        override suspend fun unlockWithPin(pin: String): Boolean {
-            unlockAttempts += pin
-            unlockFailure?.let { throw it }
-            elevated = hasPin && pin == this.pin
-            return elevated
-        }
-
-        override suspend fun setupPinCode(pin: String) {
-            pinsSetUp += pin
-            setupFailure?.let { throw it }
-            hasPin = true
-            this.pin = pin
-        }
-
-        override suspend fun lock() {
-            locks++
-            elevated = false
-        }
-    }
-
     private fun lockedTest(body: suspend TestScope.() -> Unit) = runTest(dispatcher) {
         try {
             body()
@@ -125,7 +60,7 @@ class LockedFolderViewModelTest {
     }
 
     /** A view model as the screen has it: in a store that the test (or [lockedTest]) clears when the screen is left. */
-    private fun TestScope.viewModel(backend: FakeBackend): LockedFolderViewModel {
+    private fun TestScope.viewModel(backend: FakeLockedBackend): LockedFolderViewModel {
         val store = ViewModelStore().also { stores += it }
         val factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
@@ -141,7 +76,7 @@ class LockedFolderViewModelTest {
 
     @Test
     fun anAlreadyOpenFolderShowsItsPhotosAndRegistersThemForTheViewer() = lockedTest {
-        val viewModel = viewModel(FakeBackend(elevated = true))
+        val viewModel = viewModel(FakeLockedBackend(elevated = true))
 
         assertEquals(LockedFolderState.Unlocked(source), viewModel.state.value)
         assertSame(source, registry.get(ViewerContext.LOCKED_KEY))
@@ -150,7 +85,7 @@ class LockedFolderViewModelTest {
 
     @Test
     fun aClosedFolderAsksForThePin() = lockedTest {
-        val viewModel = viewModel(FakeBackend())
+        val viewModel = viewModel(FakeLockedBackend())
 
         assertEquals(LockedFolderState.Pad(PadMode.UNLOCK), viewModel.state.value)
         assertEquals(null, registry.get(ViewerContext.LOCKED_KEY))
@@ -158,14 +93,14 @@ class LockedFolderViewModelTest {
 
     @Test
     fun withoutAPinTheUserChoosesOne() = lockedTest {
-        val viewModel = viewModel(FakeBackend(hasPin = false))
+        val viewModel = viewModel(FakeLockedBackend(hasPin = false))
 
         assertEquals(LockedFolderState.Pad(PadMode.CREATE), viewModel.state.value)
     }
 
     @Test
     fun aServerThatCannotBeAskedShowsAnErrorThatRetryClears() = lockedTest {
-        val backend = FakeBackend().apply { statusFailure = IOException("offline") }
+        val backend = FakeLockedBackend().apply { statusFailure = IOException("offline") }
         val viewModel = viewModel(backend)
         assertEquals(LockedFolderState.Failed, viewModel.state.value)
 
@@ -179,7 +114,7 @@ class LockedFolderViewModelTest {
 
     @Test
     fun sixTypedDigitsUnlockWithoutPressingAnything() = lockedTest {
-        val backend = FakeBackend()
+        val backend = FakeLockedBackend()
         val viewModel = viewModel(backend)
 
         viewModel.type("12345")
@@ -194,7 +129,7 @@ class LockedFolderViewModelTest {
 
     @Test
     fun aWrongPinClearsTheEntryAndSaysSo() = lockedTest {
-        val viewModel = viewModel(FakeBackend())
+        val viewModel = viewModel(FakeLockedBackend())
 
         viewModel.type("000000")
         runCurrent()
@@ -207,7 +142,7 @@ class LockedFolderViewModelTest {
 
     @Test
     fun digitsAreIgnoredWhileThePinIsBeingChecked() = lockedTest {
-        val backend = FakeBackend()
+        val backend = FakeLockedBackend()
         val viewModel = viewModel(backend)
 
         viewModel.type("123456")
@@ -220,7 +155,7 @@ class LockedFolderViewModelTest {
 
     @Test
     fun theCheckKeyTriesAShorterPinButNotAFragment() = lockedTest {
-        val backend = FakeBackend(pin = "4321")
+        val backend = FakeLockedBackend(pin = "4321")
         val viewModel = viewModel(backend)
 
         viewModel.type("432")
@@ -238,7 +173,7 @@ class LockedFolderViewModelTest {
 
     @Test
     fun aConnectionProblemKeepsTheDigitsForAnotherTry() = lockedTest {
-        val backend = FakeBackend().apply { unlockFailure = IOException("offline") }
+        val backend = FakeLockedBackend().apply { unlockFailure = IOException("offline") }
         val viewModel = viewModel(backend)
 
         viewModel.type("123456")
@@ -256,7 +191,7 @@ class LockedFolderViewModelTest {
 
     @Test
     fun backspaceRemovesTheLastDigitAndTheErrorWithIt() = lockedTest {
-        val viewModel = viewModel(FakeBackend())
+        val viewModel = viewModel(FakeLockedBackend())
         viewModel.type("000000")
         runCurrent()
         viewModel.type("12")
@@ -268,7 +203,7 @@ class LockedFolderViewModelTest {
 
     @Test
     fun choosingAPinTakesTheSameSixDigitsTwiceAndOpensTheFolder() = lockedTest {
-        val backend = FakeBackend(hasPin = false)
+        val backend = FakeLockedBackend(hasPin = false)
         val viewModel = viewModel(backend)
 
         viewModel.type("246810")
@@ -285,7 +220,7 @@ class LockedFolderViewModelTest {
 
     @Test
     fun aNewPinIsNotTriedBeforeItHasSixDigits() = lockedTest {
-        val viewModel = viewModel(FakeBackend(hasPin = false))
+        val viewModel = viewModel(FakeLockedBackend(hasPin = false))
 
         viewModel.type("2468")
         viewModel.onConfirm()
@@ -296,7 +231,7 @@ class LockedFolderViewModelTest {
 
     @Test
     fun aDifferentSecondEntryStartsOverWithoutCallingTheServer() = lockedTest {
-        val backend = FakeBackend(hasPin = false)
+        val backend = FakeLockedBackend(hasPin = false)
         val viewModel = viewModel(backend)
 
         viewModel.type("246810")
@@ -312,7 +247,7 @@ class LockedFolderViewModelTest {
 
     @Test
     fun backspaceOnAnEmptyConfirmationGoesBackToTheFirstEntry() = lockedTest {
-        val viewModel = viewModel(FakeBackend(hasPin = false))
+        val viewModel = viewModel(FakeLockedBackend(hasPin = false))
         viewModel.type("246810")
 
         viewModel.onBackspace()
@@ -325,7 +260,7 @@ class LockedFolderViewModelTest {
 
     @Test
     fun aRefusedNewPinReturnsToTheFirstEntryWithAnError() = lockedTest {
-        val backend = FakeBackend(hasPin = false).apply { setupFailure = IOException("boom") }
+        val backend = FakeLockedBackend(hasPin = false).apply { setupFailure = IOException("boom") }
         val viewModel = viewModel(backend)
 
         viewModel.type("246810")
@@ -338,7 +273,7 @@ class LockedFolderViewModelTest {
 
     @Test
     fun lockClosesTheFolderOnTheServerAndHidesItsPhotosFromTheViewer() = lockedTest {
-        val backend = FakeBackend(elevated = true)
+        val backend = FakeLockedBackend(elevated = true)
         val viewModel = viewModel(backend)
 
         viewModel.lock()
@@ -353,7 +288,7 @@ class LockedFolderViewModelTest {
 
     @Test
     fun leavingTheScreenClosesTheFolder() = lockedTest {
-        val backend = FakeBackend(elevated = true)
+        val backend = FakeLockedBackend(elevated = true)
         viewModel(backend)
         assertSame(source, registry.get(ViewerContext.LOCKED_KEY))
 
@@ -366,7 +301,7 @@ class LockedFolderViewModelTest {
 
     @Test
     fun leavingTheScreenFromThePinPadSendsNothing() = lockedTest {
-        val backend = FakeBackend()
+        val backend = FakeLockedBackend()
         viewModel(backend)
 
         stores.single().clear()
@@ -377,7 +312,7 @@ class LockedFolderViewModelTest {
 
     @Test
     fun theServersSessionWindowEndingReturnsToThePinPad() = lockedTest {
-        val backend = FakeBackend(elevated = true)
+        val backend = FakeLockedBackend(elevated = true)
         val viewModel = viewModel(backend)
 
         backend.elevated = false
@@ -393,7 +328,7 @@ class LockedFolderViewModelTest {
 
     @Test
     fun anOpenFolderIsCheckedRarelySoTheCheckDoesNotKeepTheSessionAlive() = lockedTest {
-        val backend = FakeBackend(elevated = true)
+        val backend = FakeLockedBackend(elevated = true)
         viewModel(backend)
         assertEquals(1, backend.statusCalls)
 
@@ -412,7 +347,7 @@ class LockedFolderViewModelTest {
 
     @Test
     fun aFailedCheckKeepsTheFolderOpenAndIsRepeated() = lockedTest {
-        val backend = FakeBackend(elevated = true)
+        val backend = FakeLockedBackend(elevated = true)
         val viewModel = viewModel(backend)
         backend.statusFailure = IOException("offline")
 
@@ -430,7 +365,7 @@ class LockedFolderViewModelTest {
 
     @Test
     fun comingBackToAnExpiredFolderShowsThePinPad() = lockedTest {
-        val backend = FakeBackend(elevated = true)
+        val backend = FakeLockedBackend(elevated = true)
         val viewModel = viewModel(backend)
 
         viewModel.recheck()
@@ -451,7 +386,7 @@ class LockedFolderViewModelTest {
 
     @Test
     fun theFolderClosesWhenTheActivityStopsButNotWhenItIsOnlyPaused() = lockedTest {
-        val backend = FakeBackend(elevated = true)
+        val backend = FakeLockedBackend(elevated = true)
         val viewModel = viewModel(backend)
         val activity = FakeActivity()
         viewModel.lockWhenStopped(activity.lifecycle)
@@ -470,7 +405,7 @@ class LockedFolderViewModelTest {
 
     @Test
     fun theActivityIsWatchedOnceAndNoLongerWhenTheScreenIsLeft() = lockedTest {
-        val backend = FakeBackend(elevated = true)
+        val backend = FakeLockedBackend(elevated = true)
         val viewModel = viewModel(backend)
         val activity = FakeActivity()
 
@@ -484,7 +419,7 @@ class LockedFolderViewModelTest {
 
     @Test
     fun rechecksOnlyMatterWhileTheFolderIsOpen() = lockedTest {
-        val backend = FakeBackend()
+        val backend = FakeLockedBackend()
         val viewModel = viewModel(backend)
         val before = backend.statusCalls
 
@@ -496,7 +431,7 @@ class LockedFolderViewModelTest {
 
     @Test
     fun retryReloadsThePhotosOrFallsBackToThePinPadWhenTheFolderClosed() = lockedTest {
-        val backend = FakeBackend(elevated = true)
+        val backend = FakeLockedBackend(elevated = true)
         val viewModel = viewModel(backend)
 
         viewModel.retry()

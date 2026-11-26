@@ -2,8 +2,8 @@ package app.immichtv.ui.sharing
 
 import app.immichtv.R
 import app.immichtv.core.data.actions.SharedLinkItem
-import app.immichtv.core.data.actions.SharedLinkType
 import app.immichtv.ui.common.Load
+import app.immichtv.ui.sharing.FakeLinksBackend as FakeBackend
 import app.immichtv.ui.viewer.UiText
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -54,61 +54,7 @@ class SharedLinksViewModelTest {
         expiresAt: LocalDateTime? = null,
         allowDownload: Boolean = true,
         showMetadata: Boolean = true,
-    ) = SharedLinkItem(
-        id = id,
-        key = "key-$id",
-        slug = null,
-        url = "https://photos.example.com/share/key-$id",
-        type = if (albumName != null) SharedLinkType.ALBUM else SharedLinkType.INDIVIDUAL,
-        albumName = albumName,
-        assetCount = 3,
-        description = null,
-        expiresAt = expiresAt,
-        allowDownload = allowDownload,
-        showMetadata = showMetadata,
-        hasPassword = false,
-    )
-
-    private class FakeBackend(var links: List<SharedLinkItem>) : SharedLinksBackend {
-        var failure: Exception? = null
-        var gate: CompletableDeferred<Unit>? = null
-        var requests = 0
-        val expiries = mutableListOf<Pair<String, LocalDateTime?>>()
-        val deleted = mutableListOf<String>()
-
-        override suspend fun sharedLinks(): List<SharedLinkItem> {
-            failure?.let { throw it }
-            return links
-        }
-
-        override suspend fun setAllowDownload(id: String, allow: Boolean) = change(id) { it.copy(allowDownload = allow) }
-
-        // The server turns downloads off together with the metadata.
-        override suspend fun setShowMetadata(id: String, show: Boolean) =
-            change(id) { it.copy(showMetadata = show, allowDownload = it.allowDownload && show) }
-
-        override suspend fun setExpiry(id: String, expiresAt: LocalDateTime?): SharedLinkItem {
-            expiries += id to expiresAt
-            return change(id) { it.copy(expiresAt = expiresAt) }
-        }
-
-        override suspend fun delete(id: String) {
-            requests++
-            gate?.await()
-            failure?.let { throw it }
-            deleted += id
-            links = links.filterNot { it.id == id }
-        }
-
-        private suspend fun change(id: String, transform: (SharedLinkItem) -> SharedLinkItem): SharedLinkItem {
-            requests++
-            gate?.await()
-            failure?.let { throw it }
-            val updated = transform(links.first { it.id == id })
-            links = links.map { if (it.id == id) updated else it }
-            return updated
-        }
-    }
+    ) = aSharedLink(id, albumName, expiresAt, allowDownload, showMetadata)
 
     private fun TestScope.viewModel(backend: FakeBackend) = SharedLinksViewModel(backend, clock).also { advanceUntilIdle() }
 

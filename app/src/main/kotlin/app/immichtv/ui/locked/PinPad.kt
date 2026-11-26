@@ -27,10 +27,12 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
+import app.immichtv.R
 import app.immichtv.ui.components.AppIcons
 import app.immichtv.ui.components.FocusCard
 import app.immichtv.ui.components.Spinner
@@ -112,10 +114,14 @@ fun PinPad(
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(KEY_GAP)) {
-                PadKey(onClick = onBackspace) { KeyIcon(AppIcons.Backspace, ImmichColors.Primary) }
+                PadKey(onClick = onBackspace) { KeyIcon(AppIcons.Backspace, ImmichColors.Primary, stringResource(R.string.immich_delete)) }
                 PadKey(onClick = { onDigit('0') }) { KeyLabel("0") }
                 PadKey(onClick = onConfirm) {
-                    KeyIcon(AppIcons.Check, if (canConfirm) ImmichColors.Primary else ImmichColors.TextSecondary.copy(alpha = 0.4f))
+                    KeyIcon(
+                        AppIcons.Check,
+                        if (canConfirm) ImmichColors.Primary else ImmichColors.TextSecondary.copy(alpha = 0.4f),
+                        stringResource(R.string.immich_confirm),
+                    )
                 }
             }
         }
@@ -168,6 +174,6 @@ private fun KeyLabel(text: String) {
 }
 
 @Composable
-private fun KeyIcon(icon: ImageVector, tint: Color) {
-    Image(icon, contentDescription = null, colorFilter = ColorFilter.tint(tint), modifier = Modifier.size(26.dp))
+private fun KeyIcon(icon: ImageVector, tint: Color, description: String) {
+    Image(icon, contentDescription = description, colorFilter = ColorFilter.tint(tint), modifier = Modifier.size(26.dp))
 }

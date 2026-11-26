@@ -4,6 +4,7 @@ import app.immichtv.R
 import app.immichtv.core.data.PartnerItem
 import app.immichtv.core.data.actions.UserItem
 import app.immichtv.ui.common.Load
+import app.immichtv.ui.sharing.FakePartnersBackend as FakeBackend
 import app.immichtv.ui.viewer.UiText
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -39,52 +40,9 @@ class PartnersViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun partner(id: String, name: String, inTimeline: Boolean = false) = PartnerItem(id, name, "$id@example.com", inTimeline)
+    private fun partner(id: String, name: String, inTimeline: Boolean = false) = aPartner(id, name, inTimeline)
 
-    private fun user(id: String, name: String) = UserItem(id, name, "$id@example.com")
-
-    private class FakeBackend(
-        var sharedWithMe: List<PartnerItem> = emptyList(),
-        var sharedByMe: List<PartnerItem> = emptyList(),
-        var users: List<UserItem> = emptyList(),
-    ) : PartnersBackend {
-        var failure: Exception? = null
-        var gate: CompletableDeferred<Unit>? = null
-        val timelineRequests = mutableListOf<Pair<String, Boolean>>()
-        val added = mutableListOf<String>()
-        val removed = mutableListOf<String>()
-
-        override suspend fun sharedWithMe(): List<PartnerItem> {
-            failure?.let { throw it }
-            return sharedWithMe
-        }
-
-        override suspend fun sharedByMe(): List<PartnerItem> {
-            failure?.let { throw it }
-            return sharedByMe
-        }
-
-        override suspend fun users(): List<UserItem> {
-            failure?.let { throw it }
-            return users
-        }
-
-        override suspend fun setInTimeline(userId: String, inTimeline: Boolean) {
-            timelineRequests += userId to inTimeline
-            gate?.await()
-            failure?.let { throw it }
-        }
-
-        override suspend fun add(userId: String) {
-            failure?.let { throw it }
-            added += userId
-        }
-
-        override suspend fun remove(userId: String) {
-            failure?.let { throw it }
-            removed += userId
-        }
-    }
+    private fun user(id: String, name: String) = aUser(id, name)
 
     private fun TestScope.viewModel(backend: FakeBackend) =
         PartnersViewModel(backend, myUserId = "me", onTimelineChanged = { timelineChanges++ }).also { advanceUntilIdle() }
