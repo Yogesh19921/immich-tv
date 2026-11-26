@@ -3,6 +3,7 @@ package app.immichtv.slideshow
 import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -97,14 +98,24 @@ private fun SlideshowContent(
         }
         is LoadState.Failed -> {
             BackHandler(onBack = onExit)
-            MessageState(
-                message = stringResource(R.string.immich_errors_failed_to_load_assets),
-                modifier = Modifier.fillMaxSize(),
-                actionLabel = stringResource(R.string.immich_retry),
-                onAction = { attempt++ },
-            )
+            RetryMessage(onRetry = { attempt++ })
         }
     }
+}
+
+/** The failure message with the Retry button already focused, so that one press of Select retries. */
+@Composable
+private fun RetryMessage(onRetry: () -> Unit) {
+    val focus = remember { FocusRequester() }
+    Box(Modifier.fillMaxSize().focusRequester(focus).focusGroup()) {
+        MessageState(
+            message = stringResource(R.string.immich_errors_failed_to_load_assets),
+            modifier = Modifier.fillMaxSize(),
+            actionLabel = stringResource(R.string.immich_retry),
+            onAction = onRetry,
+        )
+    }
+    LaunchedEffect(Unit) { focus.requestFocus() }
 }
 
 private suspend fun open(source: SlideshowSource, client: ImmichClient, settings: SlideshowSettings, startIndex: Int): LoadState {
