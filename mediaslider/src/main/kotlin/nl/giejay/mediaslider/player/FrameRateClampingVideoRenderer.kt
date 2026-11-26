@@ -27,13 +27,14 @@ class FrameRateClampingVideoRenderer(
     eventListener: VideoRendererEventListener?,
     maxDroppedFramesToNotify: Int
 ) : MediaCodecVideoRenderer(
-    context,
-    mediaCodecSelector,
-    allowedJoiningTimeMs,
-    enableDecoderFallback,
-    eventHandler,
-    eventListener,
-    maxDroppedFramesToNotify
+    // IMMICH-TV: the 7-argument constructor is deprecated since Media3 1.6; this builder call is what it delegates to.
+    MediaCodecVideoRenderer.Builder(context)
+        .setMediaCodecSelector(mediaCodecSelector)
+        .setAllowedJoiningTimeMs(allowedJoiningTimeMs)
+        .setEnableDecoderFallback(enableDecoderFallback)
+        .setEventHandler(eventHandler)
+        .setEventListener(eventListener)
+        .setMaxDroppedFramesToNotify(maxDroppedFramesToNotify)
 ) {
     override fun getMediaFormat(
         format: Format,
