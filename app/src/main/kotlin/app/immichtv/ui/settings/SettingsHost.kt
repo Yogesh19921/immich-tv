@@ -20,7 +20,8 @@ import app.immichtv.slideshow.SlideshowSettingsRepository
  *
  * @param onSignOut called once the user confirmed "Sign Out"; it must end the session (the screen is replaced by the
  * login screen, so there is nothing to navigate to).
- * @param onPreviewScreensaver called for the "Preview" action: show the screensaver's slideshow, whose Back returns here.
+ * @param onPreviewScreensaver called for the "Preview" action: show the screensaver's slideshow, whose Back returns here
+ * (`ScreensaverSettings.previewRoute()` is the route of the in-app slideshow with the screensaver's photos).
  */
 @Composable
 fun SettingsHost(
