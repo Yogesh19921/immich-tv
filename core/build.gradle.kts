@@ -47,3 +47,12 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver)
 }
+
+// ImmichLiveContractTest is switched on by environment variables that Gradle does not track as test inputs.
+// Never reuse an up-to-date or cached test result when it is switched on.
+if (providers.environmentVariable("IMMICH_URL").isPresent) {
+    tasks.withType<Test>().configureEach {
+        outputs.upToDateWhen { false }
+        outputs.cacheIf { false }
+    }
+}
