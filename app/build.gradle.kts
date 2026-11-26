@@ -98,7 +98,6 @@ android {
 
     testOptions {
         unitTests.isReturnDefaultValues = true
-        // Robolectric (the settings focus tests) needs the merged resources and manifest.
         unitTests.isIncludeAndroidResources = true
     }
 }
@@ -144,7 +143,7 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
-    testImplementation(libs.robolectric)
-    testImplementation(libs.androidx.compose.ui.test.junit4)
-    debugImplementation(libs.androidx.compose.ui.test.manifest)
+    testImplementation("org.robolectric:robolectric:4.18.1")
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
