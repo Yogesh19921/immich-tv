@@ -1,0 +1,20 @@
+{
+  "id": "6bbe2767-7851-461a-aa2d-afbd3460aa85",
+  "email": "demo@immich.app",
+  "name": "Jane Doe",
+  "profileImagePath": "",
+  "avatarColor": "yellow",
+  "profileChangedAt": "2026-01-20T15:13:30.207Z",
+  "clusterGroupId": "e99f9955-bd51-491b-b15c-27d574301354",
+  "storageLabel": "admin",
+  "shouldChangePassword": true,
+  "isAdmin": true,
+  "createdAt": "2026-01-20T15:13:30.207Z",
+  "deletedAt": null,
+  "updatedAt": "2026-11-26T00:00:00.566Z",
+  "oauthId": "",
+  "quotaSizeInBytes": null,
+  "quotaUsageInBytes": 20846462480,
+  "status": "active",
+  "license": null
+}

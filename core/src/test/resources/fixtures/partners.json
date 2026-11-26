@@ -1,0 +1,29 @@
+[
+  {
+    "id": "0025cccf-27ca-4973-9be1-ffb549b10441",
+    "email": "alex@immich.app",
+    "name": "Alex",
+    "profileImagePath": "",
+    "avatarColor": "gray",
+    "profileChangedAt": "2026-01-22T14:51:07.763781+00:00",
+    "inTimeline": false
+  },
+  {
+    "id": "a79e907b-b782-4814-bbd0-dba9ed124def",
+    "email": "bob@immich.app",
+    "name": "Bob",
+    "profileImagePath": "",
+    "avatarColor": "amber",
+    "profileChangedAt": "2026-01-22T14:51:09.040754+00:00",
+    "inTimeline": false
+  },
+  {
+    "id": "743f389e-ee80-4682-8d56-2cd45f692c40",
+    "email": "mich@immich.app",
+    "name": "Mich",
+    "profileImagePath": "",
+    "avatarColor": "amber",
+    "profileChangedAt": "2026-01-22T14:51:08.457532+00:00",
+    "inTimeline": true
+  }
+]

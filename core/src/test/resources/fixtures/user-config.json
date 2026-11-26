@@ -1,0 +1,80 @@
+{
+  "ffmpeg": {
+    "realtime": {
+      "enabled": false,
+      "videoCodecs": [
+        "h264",
+        "hevc"
+      ],
+      "resolutions": [
+        480,
+        720,
+        1080
+      ]
+    }
+  },
+  "machineLearning": {
+    "enabled": true,
+    "clip": {
+      "enabled": true
+    },
+    "duplicateDetection": {
+      "enabled": true
+    },
+    "facialRecognition": {
+      "enabled": true,
+      "minFaces": 3
+    },
+    "ocr": {
+      "enabled": true
+    }
+  },
+  "map": {
+    "enabled": true,
+    "lightStyle": "https://tiles.immich.cloud/v1/style/light.json",
+    "darkStyle": "https://tiles.immich.cloud/v1/style/dark.json"
+  },
+  "reverseGeocoding": {
+    "enabled": true
+  },
+  "oauth": {
+    "autoLaunch": false,
+    "buttonText": "Login with OAuth",
+    "enabled": false,
+    "accountManagementUrl": ""
+  },
+  "passkey": {
+    "enabled": false
+  },
+  "passwordLogin": {
+    "enabled": true
+  },
+  "image": {
+    "thumbnail": {
+      "size": 250
+    },
+    "preview": {
+      "size": 1440
+    },
+    "fullsize": {
+      "enabled": false
+    }
+  },
+  "trash": {
+    "enabled": true,
+    "days": 30
+  },
+  "notifications": {
+    "smtp": {
+      "enabled": false
+    }
+  },
+  "server": {
+    "externalDomain": "",
+    "loginPageMessage": "    This is a demo instance of Immich. It is regularly reset. <br>          <b style='color: red'>Due to abuse, uploads to this instance are disabled.</b><br>      <a class=\"underline\" href=\"javascript:       email = document.getElementById('email');       email.value = 'demo|immich.app'.replace('|', '@');       email.dispatchEvent(new Event('input', { bubbles: true }));       password = document.getElementById('password');       password.value = 'demo';       password.dispatchEvent(new Event('input', { bubbles: true }));       document.forms[0].requestSubmit();     \">Login as demo user</a>",
+    "publicUsers": true
+  },
+  "user": {
+    "deleteDelay": 7
+  }
+}

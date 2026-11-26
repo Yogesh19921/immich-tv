@@ -1,0 +1,33 @@
+[
+  {
+    "id": "a8283d36-9be4-446c-91a4-356d640aeef8",
+    "name": "!unknown",
+    "value": "!unknown",
+    "createdAt": "2026-01-20T15:51:49.931Z",
+    "updatedAt": "2026-01-20T15:51:50.075Z"
+  },
+  {
+    "id": "2ec77342-cc93-4844-aa49-6ef3b9649b28",
+    "parentId": "a8283d36-9be4-446c-91a4-356d640aeef8",
+    "name": "ascetic",
+    "value": "!unknown/ascetic",
+    "createdAt": "2026-01-20T15:51:49.937Z",
+    "updatedAt": "2026-01-20T15:51:49.937Z"
+  },
+  {
+    "id": "560a55fe-6fa1-4e5c-8456-b5d33296d069",
+    "parentId": "a8283d36-9be4-446c-91a4-356d640aeef8",
+    "name": "austere",
+    "value": "!unknown/austere",
+    "createdAt": "2026-01-20T15:51:50.042Z",
+    "updatedAt": "2026-01-20T15:51:50.042Z"
+  },
+  {
+    "id": "0f8d3782-1f4e-429d-9612-e156113f73ec",
+    "parentId": "a8283d36-9be4-446c-91a4-356d640aeef8",
+    "name": "holy man",
+    "value": "!unknown/holy man",
+    "createdAt": "2026-01-20T15:51:50.046Z",
+    "updatedAt": "2026-01-20T15:51:50.046Z"
+  }
+]

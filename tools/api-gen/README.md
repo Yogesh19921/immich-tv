@@ -24,6 +24,9 @@ python3 tools/api-gen/generate.py --config other.json
 
 The hand-written files next to the generated package (`ImmichJson.kt`, `ImmichApiFactory.kt`) are never touched.
 
+`python3 -m unittest discover -s tools/api-gen -p 'test_*.py'` runs the generator's own tests, which use a synthetic spec
+with shapes the Immich spec does not contain yet (inline enums, keyword names, ...).
+
 ## Moving to a newer Immich server version
 
 1. Save the OpenAPI JSON of the new stable release (`open-api/immich-openapi-specs.json` in the Immich repository at
@@ -31,7 +34,8 @@ The hand-written files next to the generated package (`ImmichJson.kt`, `ImmichAp
 2. Point `"spec"` in `config.json` at it (or delete `"spec"` to use the highest version found in `core/api-spec/`).
 3. Run the generator and read the report: new tags land in "tag not included", config entries that no longer match
    anything are reported as `WARNING`s.
-4. Run `./gradlew :core:testDebugUnitTest` and, against a real server, the live contract test
+4. Run `compat.py` (see "Older servers") to refresh `propertyOverrides` for properties the new spec requires.
+5. Run `./gradlew :core:testDebugUnitTest` and, against a real server, the live contract test
    (`ImmichLiveContractTest`, see its KDoc) to spot drift.
 
 ## config.json
@@ -47,8 +51,28 @@ The hand-written files next to the generated package (`ImmichJson.kt`, `ImmichAp
 | `extraModels` | Schema names to generate even if no generated operation references them. |
 | `int64Properties` | `fnmatch` patterns over `Schema.property`; matching `integer` properties become `Long` (see below). |
 | `parameterRenames` | `"operationId.param": "kotlinName"`, for parameters whose wire name is a Kotlin keyword or awkward. |
-| `propertyOverrides` | `"Schema.property": {"required": false}` or `{"nullable": true}` makes a property optional, to absorb a server that deviates from the spec. `"reason"` is free text. |
+| `propertyOverrides` | `"Schema.property": {"required": false}` or `{"nullable": true}` makes a property optional (`T? = null`), to absorb servers that deviate from the spec or are older than it. `"reason"` is copied into the property's KDoc. |
+| `minServerVersion` | Oldest server the app supports. Operations added after it get an "Added in vX; older servers answer 404" note in their KDoc. |
 | `annotateDeprecated` | `true` adds `@Deprecated` to properties the spec marks deprecated (default: only a KDoc note, because the app still needs several of them). |
+
+## Older servers (v3.0 to v3.3)
+
+The DTOs follow the pinned spec strictly: a required, non-null property has no default, so a server that does not
+send it would make the whole response fail to decode. Some properties that the 3.4.2 spec requires are newer than
+3.0.0 (for example `ServerVersionResponseDto.featureLevel`, `UserAdminResponseDto.clusterGroupId`,
+`PersonResponseDto.sharedBy`). They are listed under `propertyOverrides` in `config.json` and are generated as
+optional.
+
+`compat.py` derives that list. Give it the specs of the oldest versions to support and it prints the generated
+operations those servers lack plus ready-to-paste `propertyOverrides` entries; it never writes anything:
+
+```bash
+python3 tools/api-gen/compat.py immich-openapi-v3.0.0.json immich-openapi-v3.2.0.json immich-openapi-v3.3.1.json
+```
+
+(`https://raw.githubusercontent.com/immich-app/immich/<tag>/open-api/immich-openapi-specs.json`). Re-run it after a
+spec bump, with the older specs plus the previously pinned one. The overrides in `config.json` were derived from
+v3.0.0, v3.0.1, v3.1.0, v3.2.0-3, v3.3.0-1 and v3.4.0-1.
 
 ## Operation selection
 
@@ -110,7 +134,25 @@ properties that stay `Int` although their range is wider, to review after a spec
 - KDoc from `summary`/`description`/parameter descriptions, plus the HTTP line, required permission and
   `x-immich-state` when it is not Stable.
 
-## Generated output at a glance (Immich 3.4.2)
+## Server quirks seen on Immich 3.4.2 (what the DTOs deliberately do not hide)
 
-`python3 tools/api-gen/generate.py` prints the exact numbers: operations generated, operations skipped and why, and
-how many of the spec's schemas were pruned because no generated operation reaches them.
+Verified against the public demo server with `ImmichLiveContractTest` and the golden fixtures:
+
+- **Timestamps are `String`s in several shapes**: `2026-01-20T15:13:30.207Z`, `2024-10-28T14:29:17.79+00:00` (0 to 6
+  fractional digits, `+00:00` instead of `Z`), and, in the columnar timeline bucket, zone-less values such as
+  `2025-03-23T12:20:05` or `2026-01-20T15:23:58.024159`. `birthDate` and `timeBucket` are date-only (`2025-04-01`),
+  although the `timeBucket` parameter doc claims `YYYY-MM-DDT00:00:00.000Z`: pass back what `getTimeBuckets` returned.
+- `duration` is a number of milliseconds (`null` for images); older Immich versions sent a string such as
+  `0:00:05.000000`.
+- The timeline bucket carries an undocumented `status` column (ignored) and its `stack` entries are
+  `[stackId, assetCount]` string pairs. `city`/`country` come back even without `withCoordinates`, `latitude`/`longitude`
+  only with it, so all four are optional.
+- In search results `total` is the size of the page, not of the whole result; `nextPage` (a string) is deprecated in
+  favour of `nextCursor`. The top-level filters of `MetadataSearchDto` (`personIds`, `takenAfter`, ...) are deprecated
+  since v3.2.0 in favour of `filter` but are still honoured, and are the only option on v3.0/v3.1 servers.
+- `SharedLinkResponseDto.password` is `""` rather than `null` when unset; `ServerConfigDto.oauthAccountManagementUrl`
+  can be `""`.
+- Byte sizes exceed 32 bits (a 4 GiB `archiveSize`, 20 GB `quotaUsageInBytes`): they are `Long` (see `int64Properties`).
+- `explicitNulls = false` means a nullable request property cannot be sent as an explicit JSON `null` (for example to
+  clear an album description); such calls need a hand-built body.
+- Enum `entries` include the trailing `UNKNOWN`; filter it out when listing choices in the UI.

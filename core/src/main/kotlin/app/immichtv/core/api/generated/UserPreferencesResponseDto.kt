@@ -17,7 +17,10 @@ data class UserPreferencesResponseDto(
     val people: PeopleResponse,
     val purchase: PurchaseResponse,
     val ratings: RatingsResponse,
-    val recentlyAdded: RecentlyAddedResponse,
     val sharedLinks: SharedLinksResponse,
     val tags: TagsResponse,
+    /**
+     * Optional although the spec requires it: added in v3.0.1; older servers do not send it.
+     */
+    val recentlyAdded: RecentlyAddedResponse? = null,
 )

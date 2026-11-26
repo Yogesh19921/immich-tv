@@ -1,0 +1,50 @@
+{
+  "albums": {
+    "defaultAssetOrder": "desc"
+  },
+  "folders": {
+    "enabled": false,
+    "sidebarWeb": false
+  },
+  "memories": {
+    "enabled": true,
+    "duration": 5,
+    "sidebarWeb": false
+  },
+  "people": {
+    "enabled": true,
+    "sidebarWeb": false,
+    "minimumFaces": 3,
+    "updateStrategy": "everyone"
+  },
+  "sharedLinks": {
+    "enabled": true,
+    "sidebarWeb": false
+  },
+  "ratings": {
+    "enabled": false
+  },
+  "tags": {
+    "enabled": false,
+    "sidebarWeb": false
+  },
+  "emailNotifications": {
+    "enabled": true,
+    "albumInvite": true,
+    "albumUpdate": true
+  },
+  "download": {
+    "archiveSize": 4294967296,
+    "includeEmbeddedVideos": false
+  },
+  "purchase": {
+    "showSupportBadge": true,
+    "hideBuyButtonUntil": "2124-11-26T00:07:36.188Z"
+  },
+  "cast": {
+    "gCastEnabled": false
+  },
+  "recentlyAdded": {
+    "sidebarWeb": false
+  }
+}

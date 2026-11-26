@@ -1,0 +1,202 @@
+{
+  "duration": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+  ],
+  "id": [
+    "1c27e4ea-29d7-451e-b777-3191930cda3b",
+    "c158abf9-690f-4cf2-8537-a344c041b8db",
+    "52bb7073-8008-47f4-867b-4bb9ae40aaff",
+    "fb05fe85-17ae-4a7a-8e26-15a344da2596",
+    "cbd3d4ce-859c-4c70-9077-56bb2547b04e",
+    "c0284805-5db3-4309-af18-baad65b71b6f",
+    "c263f057-03fa-4cc8-af96-a4d101a1fe13",
+    "f29b8efd-8747-4f0f-8376-2681a9863072"
+  ],
+  "visibility": [
+    "timeline",
+    "timeline",
+    "timeline",
+    "timeline",
+    "timeline",
+    "timeline",
+    "timeline",
+    "timeline"
+  ],
+  "isFavorite": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    false,
+    false,
+    false
+  ],
+  "isImage": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+  ],
+  "isTrashed": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+  ],
+  "livePhotoVideoId": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+  ],
+  "fileCreatedAt": [
+    "2025-03-23T12:20:05",
+    "2025-03-16T22:02:04",
+    "2025-03-15T17:36:02",
+    "2025-03-13T07:46:00",
+    "2025-03-10T22:25:01",
+    "2025-03-03T02:23:02",
+    "2025-03-02T20:26:05",
+    "2025-03-02T16:17:04"
+  ],
+  "localOffsetHours": [
+    0,
+    0,
+    10,
+    0,
+    1,
+    -6,
+    2,
+    1
+  ],
+  "createdAt": [
+    "2026-01-20T15:19:28.130073",
+    "2026-01-20T15:23:58.700881",
+    "2026-01-20T15:21:28.286037",
+    "2026-01-20T15:24:26.376668",
+    "2026-01-20T15:24:37.835391",
+    "2026-01-20T15:22:28.139153",
+    "2026-01-20T15:22:03.091126",
+    "2026-01-20T15:23:01.529469"
+  ],
+  "ownerId": [
+    "6bbe2767-7851-461a-aa2d-afbd3460aa85",
+    "6bbe2767-7851-461a-aa2d-afbd3460aa85",
+    "6bbe2767-7851-461a-aa2d-afbd3460aa85",
+    "6bbe2767-7851-461a-aa2d-afbd3460aa85",
+    "6bbe2767-7851-461a-aa2d-afbd3460aa85",
+    "6bbe2767-7851-461a-aa2d-afbd3460aa85",
+    "6bbe2767-7851-461a-aa2d-afbd3460aa85",
+    "6bbe2767-7851-461a-aa2d-afbd3460aa85"
+  ],
+  "projectionType": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+  ],
+  "ratio": [
+    1.778,
+    0.667,
+    0.667,
+    0.667,
+    0.667,
+    1.499,
+    1.333,
+    1.586
+  ],
+  "status": [
+    "active",
+    "active",
+    "active",
+    "active",
+    "active",
+    "active",
+    "active",
+    "active"
+  ],
+  "thumbhash": [
+    "iSgCBIBT1VSPlVqIp5lSnyj1eQ==",
+    "GykGDQJj1vvKNW74Q0N6d0ORUFUI",
+    "qhgGDQL7c2imqVe4h4h3aAeLWTBZ",
+    "mtcVFQRXeH+Il4h4h3eId6NwQQkn",
+    "WRgKLQiIiH+HV3gXh3mYaHeJcJgI",
+    "7/cJDYKZeJdvdohpiHd3g1B2BGM3",
+    "EBkGDYIox2ijhplifyOojOagvh/a",
+    "HecRDIJneHd/d4eEh3W3cIEJVw=="
+  ],
+  "city": [
+    null,
+    null,
+    "Kuranda",
+    null,
+    "Venice",
+    null,
+    "Valdemārpils",
+    "Braies"
+  ],
+  "country": [
+    null,
+    null,
+    "Australia",
+    null,
+    "Italy",
+    "Canada",
+    "Latvia",
+    "Italy"
+  ],
+  "latitude": [
+    null,
+    null,
+    -16.819372,
+    null,
+    45.440379,
+    56.130366,
+    57.341521,
+    46.674722
+  ],
+  "longitude": [
+    null,
+    null,
+    145.633184,
+    null,
+    12.315955,
+    -106.346771000106,
+    22.571313,
+    12.185833
+  ],
+  "stack": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+  ]
+}

@@ -179,6 +179,8 @@ interface ImmichApi {
      * Retrieve the system configuration properties that are visible to everyone.
      *
      * `GET /public/config`; state: Alpha.
+     *
+     * Added in v3.2.0; older servers answer 404.
      */
     @GET("public/config")
     suspend fun getPublicConfig(): PublicConfigDto
@@ -189,6 +191,8 @@ interface ImmichApi {
      * Retrieve the default value of the configuration properties that are visible to everyone.
      *
      * `GET /public/config/defaults`; state: Alpha.
+     *
+     * Added in v3.2.0; older servers answer 404.
      */
     @GET("public/config/defaults")
     suspend fun getPublicConfigDefaults(): PublicConfigDto
@@ -201,6 +205,8 @@ interface ImmichApi {
      * Retrieve the system configuration properties that are visible to logged in users.
      *
      * `GET /config`; requires permission `userConfig.read`; state: Alpha.
+     *
+     * Added in v3.2.0; older servers answer 404.
      */
     @GET("config")
     suspend fun getUserConfig(): UserConfigDto
@@ -212,6 +218,8 @@ interface ImmichApi {
      * users.
      *
      * `GET /config/defaults`; requires permission `userConfig.read`; state: Alpha.
+     *
+     * Added in v3.2.0; older servers answer 404.
      */
     @GET("config/defaults")
     suspend fun getUserConfigDefaults(): UserConfigDto
@@ -899,6 +907,8 @@ interface ImmichApi {
      *
      * `GET /asset-files`; requires permission `assetFile.read`; state: Alpha.
      *
+     * Added in v3.2.0; older servers answer 404.
+     *
      * @param assetId Asset ID to filter files by
      * @param isEdited The file was generated from an edit
      * @param isProgressive The file is a progressively encoded JPEG
@@ -920,6 +930,8 @@ interface ImmichApi {
      * Returns metadata about a specific asset file.
      *
      * `GET /asset-files/{id}`; requires permission `assetFile.read`; state: Alpha.
+     *
+     * Added in v3.2.0; older servers answer 404.
      */
     @GET("asset-files/{id}")
     suspend fun getAssetFile(
@@ -932,6 +944,8 @@ interface ImmichApi {
      * Delete a file and remove it from the database.
      *
      * `DELETE /asset-files/{id}`; requires permission `assetFile.delete`; state: Alpha.
+     *
+     * Added in v3.2.0; older servers answer 404.
      */
     @DELETE("asset-files/{id}")
     suspend fun deleteAssetFile(
@@ -1364,6 +1378,8 @@ interface ImmichApi {
      *
      * `POST /people/merge`; requires permission `person.merge`.
      *
+     * Added in v3.2.1; older servers answer 404.
+     *
      * @param mergePersonDto Request body.
      */
     @POST("people/merge")
@@ -1377,6 +1393,8 @@ interface ImmichApi {
      * Retrieve a list of users and the people to which they have been given access
      *
      * `GET /people/users`; requires permission `person.read`; state: Beta.
+     *
+     * Added in v3.3.0; older servers answer 404.
      *
      * @param direction Sharing direction
      * @param personId Person ID
@@ -1400,6 +1418,8 @@ interface ImmichApi {
      *
      * `PUT /people/users`; requires permission `person.update`; state: Beta.
      *
+     * Added in v3.3.0; older servers answer 404.
+     *
      * @param peopleUsersUpsertDto Request body.
      */
     @PUT("people/users")
@@ -1413,6 +1433,8 @@ interface ImmichApi {
      * Remove user access to people
      *
      * `DELETE /people/users`; requires permission `person.update`; state: Beta.
+     *
+     * Added in v3.3.0; older servers answer 404.
      *
      * @param personUsersDeleteDto Request body.
      */

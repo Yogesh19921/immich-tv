@@ -1,0 +1,29 @@
+{
+  "albumName": "2012'11 - November's Pictures",
+  "description": "Pictures and videos for the month of November",
+  "albumThumbnailAssetId": "87201cca-52d3-49c8-abd9-bebe5a5ec9f2",
+  "createdAt": "2026-01-22T11:37:11.712Z",
+  "updatedAt": "2026-01-22T11:37:11.712Z",
+  "id": "4cc68481-2b52-4458-9aee-d217dce30e21",
+  "albumUsers": [
+    {
+      "user": {
+        "id": "6bbe2767-7851-461a-aa2d-afbd3460aa85",
+        "email": "demo@immich.app",
+        "name": "Jane Doe",
+        "profileImagePath": "",
+        "avatarColor": "yellow",
+        "profileChangedAt": "2026-01-20T15:13:30.207092+00:00"
+      },
+      "role": "owner"
+    }
+  ],
+  "shared": false,
+  "hasSharedLink": false,
+  "startDate": "2012-11-17T00:00:00.000Z",
+  "endDate": "2012-11-23T00:00:00.000Z",
+  "assetCount": 5,
+  "isActivityEnabled": true,
+  "order": "desc",
+  "lastModifiedAssetTimestamp": "2026-11-25T23:01:05.205Z"
+}

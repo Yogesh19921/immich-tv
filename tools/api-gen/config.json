@@ -83,5 +83,22 @@
   },
 
   "annotateDeprecated": false,
-  "propertyOverrides": {}
+
+  "minServerVersion": "3.0.0",
+  "propertyOverrides": {
+    "MemoriesResponse.sidebarWeb": {"required": false, "reason": "added in v3.2.0; older servers do not send it"},
+    "PeopleResponse.updateStrategy": {"required": false, "reason": "added in v3.3.0; older servers do not send it"},
+    "PersonResponseDto.otherPeople": {"required": false, "reason": "added in v3.3.0; older servers do not send it"},
+    "PersonResponseDto.sharedBy": {"required": false, "reason": "added in v3.3.0; older servers do not send it"},
+    "PersonResponseDto.sharedWith": {"required": false, "reason": "added in v3.3.0; older servers do not send it"},
+    "PublicConfigDto.ffmpeg": {"required": false, "reason": "added in v3.4.0; older servers do not send it"},
+    "PublicConfigDto.map": {"required": false, "reason": "added in v3.4.0; older servers do not send it"},
+    "PublicConfigDto.passkey": {"required": false, "reason": "added in v3.4.0; older servers do not send it"},
+    "ServerFeaturesDto.backups": {"required": false, "reason": "added in v3.4.0; older servers do not send it"},
+    "ServerVersionResponseDto.featureLevel": {"required": false, "reason": "added in v3.4.0; older servers do not send it"},
+    "UserAdminResponseDto.clusterGroupId": {"required": false, "reason": "added in v3.2.0; older servers do not send it"},
+    "UserConfigDto.notifications": {"required": false, "reason": "added in v3.4.0; older servers do not send it"},
+    "UserConfigDto.passkey": {"required": false, "reason": "added in v3.4.0; older servers do not send it"},
+    "UserPreferencesResponseDto.recentlyAdded": {"required": false, "reason": "added in v3.0.1; older servers do not send it"}
+  }
 }

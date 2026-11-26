@@ -1,0 +1,10 @@
+{
+  "accessToken": "dummy-access-token",
+  "userId": "6bbe2767-7851-461a-aa2d-afbd3460aa85",
+  "userEmail": "demo@immich.app",
+  "name": "Jane Doe",
+  "isAdmin": true,
+  "profileImagePath": "",
+  "shouldChangePassword": true,
+  "isOnboarded": true
+}

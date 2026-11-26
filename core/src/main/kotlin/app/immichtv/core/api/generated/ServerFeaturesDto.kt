@@ -8,8 +8,6 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class ServerFeaturesDto(
-    /** Whether the backups feature is enabled */
-    val backups: Boolean,
     /** Whether config file is available */
     val configFile: Boolean,
     /** Whether duplicate detection is enabled */
@@ -42,4 +40,10 @@ data class ServerFeaturesDto(
     val smartSearch: Boolean,
     /** Whether trash feature is enabled */
     val trash: Boolean,
+    /**
+     * Whether the backups feature is enabled
+     *
+     * Optional although the spec requires it: added in v3.4.0; older servers do not send it.
+     */
+    val backups: Boolean? = null,
 )

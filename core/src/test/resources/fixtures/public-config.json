@@ -1,0 +1,26 @@
+{
+  "ffmpeg": {
+    "realtime": {
+      "enabled": false
+    }
+  },
+  "map": {
+    "enabled": true,
+    "lightStyle": "https://tiles.immich.cloud/v1/style/light.json",
+    "darkStyle": "https://tiles.immich.cloud/v1/style/dark.json"
+  },
+  "oauth": {
+    "autoLaunch": false,
+    "buttonText": "Login with OAuth",
+    "enabled": false
+  },
+  "passkey": {
+    "enabled": false
+  },
+  "passwordLogin": {
+    "enabled": true
+  },
+  "server": {
+    "loginPageMessage": "    This is a demo instance of Immich. It is regularly reset. <br>          <b style='color: red'>Due to abuse, uploads to this instance are disabled.</b><br>      <a class=\"underline\" href=\"javascript:       email = document.getElementById('email');       email.value = 'demo|immich.app'.replace('|', '@');       email.dispatchEvent(new Event('input', { bubbles: true }));       password = document.getElementById('password');       password.value = 'demo';       password.dispatchEvent(new Event('input', { bubbles: true }));       document.forms[0].requestSubmit();     \">Login as demo user</a>"
+  }
+}
