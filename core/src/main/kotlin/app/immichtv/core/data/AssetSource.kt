@@ -20,5 +20,9 @@ interface AssetListSnapshot {
     val total: Int
     val loading: Boolean
     val error: String?
+
+    /** True while [total] is only what has been fetched so far and more pages remain. */
+    val hasMore: Boolean get() = false
+
     fun itemAt(index: Int): AssetItem?
 }

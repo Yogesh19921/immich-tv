@@ -9,7 +9,8 @@ object Dimens {
     val ScreenPaddingVertical = 27.dp
 
     val GridSpacing = 3.dp
-    val TileCorner = 4.dp
+    val TileCorner = 0.dp
+    val CardCorner = 6.dp
     val FocusBorder = 3.dp
     const val FocusScale = 1.06f
 

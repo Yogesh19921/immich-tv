@@ -51,6 +51,7 @@ fun ViewerScreen(
     source: AssetSource,
     media: MediaUrls,
     startIndex: Int,
+    fullQuality: Boolean,
     onIndexChanged: (Int) -> Unit,
     onPlayVideo: (assetId: String) -> Unit,
 ) {
@@ -107,14 +108,14 @@ fun ViewerScreen(
             val item = snapshot.itemAt(page)
             when {
                 item == null -> LoadingState(Modifier.fillMaxSize())
-                else -> AssetPage(item, media)
+                else -> AssetPage(item, media, if (fullQuality) ImageSize.FULLSIZE else ImageSize.PREVIEW)
             }
         }
     }
 }
 
 @Composable
-private fun AssetPage(item: AssetItem, media: MediaUrls) {
+private fun AssetPage(item: AssetItem, media: MediaUrls, size: ImageSize) {
     val context = LocalContext.current
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         // The grid thumbnail is usually cached, so it appears instantly while the sharper preview loads.
@@ -126,7 +127,7 @@ private fun AssetPage(item: AssetItem, media: MediaUrls) {
         )
         AsyncImage(
             model = ImageRequest.Builder(context)
-                .data(media.thumbnail(item.id, ImageSize.PREVIEW))
+                .data(media.thumbnail(item.id, size))
                 .crossfade(200)
                 .build(),
             contentDescription = null,

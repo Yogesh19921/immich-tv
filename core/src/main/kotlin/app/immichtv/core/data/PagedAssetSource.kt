@@ -31,6 +31,7 @@ class PagedAssetSource(
         override val error: String?,
     ) : AssetListSnapshot {
         override val total: Int get() = items.size
+        override val hasMore: Boolean get() = hasNext
         override fun itemAt(index: Int): AssetItem? = items.getOrNull(index)
     }
 

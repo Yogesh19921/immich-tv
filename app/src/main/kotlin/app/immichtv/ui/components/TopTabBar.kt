@@ -2,6 +2,7 @@ package app.immichtv.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -17,7 +18,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
@@ -38,6 +41,7 @@ data class TabSpec(val id: String, val label: String)
  * is tinted with the accent colour; the focused tab gets a soft pill so it is obvious from the couch.
  * [selectedFocus] lets the screen below send focus back up to the current tab.
  */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun TopTabBar(
     tabs: List<TabSpec>,
@@ -47,14 +51,19 @@ fun TopTabBar(
     onSettings: () -> Unit,
     modifier: Modifier = Modifier,
     selectedFocus: FocusRequester? = null,
+    trailingText: String? = null,
 ) {
     Row(
         modifier = modifier
             .fillMaxWidth()
             .height(44.dp)
-            .padding(horizontal = Dimens.ScreenPaddingHorizontal),
+            .padding(horizontal = Dimens.ScreenPaddingHorizontal)
+            // Coming up from the content lands on the current tab rather than whichever is nearest.
+            // focusProperties applies to the focus target that follows it, so it precedes the group.
+            .focusProperties { enter = { selectedFocus ?: FocusRequester.Default } }
+            .focusGroup(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         tabs.forEach { tab ->
             TabLabel(
@@ -65,6 +74,14 @@ fun TopTabBar(
             )
         }
         Box(modifier = Modifier.weight(1f))
+        if (trailingText != null) {
+            Text(
+                text = trailingText,
+                fontSize = 15.sp,
+                color = ImmichColors.TextSecondary,
+                modifier = Modifier.padding(end = 10.dp),
+            )
+        }
         TabIcon(AppIcons.Search, onClick = onSearch)
         TabIcon(AppIcons.Settings, onClick = onSettings)
     }

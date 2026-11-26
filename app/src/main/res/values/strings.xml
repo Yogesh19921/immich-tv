@@ -3,12 +3,23 @@
     <string name="app_name" translatable="false">Immich TV</string>
 
     <!-- Common -->
+    <string name="tab_home">Home</string>
     <string name="retry">Try again</string>
     <string name="error_loading">Could not load this. Check your connection.</string>
     <string name="items_count">| %1$s items</string>
     <string name="photos_title">Photos</string>
     <string name="photos_empty">No photos yet.</string>
     <string name="player_error">This video cannot be played on this device.</string>
+
+    <!-- Settings -->
+    <string name="settings_signed_in_as">Signed in as</string>
+    <string name="settings_server">Server</string>
+    <string name="settings_grid_columns">Photos per row</string>
+    <string name="settings_full_quality">Full-quality photos</string>
+    <string name="settings_show_partners">Show partners\' photos</string>
+    <string name="settings_about">About</string>
+    <string name="settings_on">On</string>
+    <string name="settings_off">Off</string>
 
 
     <!-- Login -->

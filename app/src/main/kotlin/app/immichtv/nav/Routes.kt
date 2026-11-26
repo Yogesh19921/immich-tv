@@ -3,7 +3,42 @@ package app.immichtv.nav
 import kotlinx.serialization.Serializable
 
 @Serializable
+data object HomeRoute
+
+@Serializable
 data object PhotosRoute
+
+@Serializable
+data object VideosRoute
+
+@Serializable
+data object AlbumsRoute
+
+@Serializable
+data object PeopleRoute
+
+@Serializable
+data object PlacesRoute
+
+@Serializable
+data object LibraryRoute
+
+@Serializable
+data object SearchRoute
+
+@Serializable
+data object SettingsRoute
+
+@Serializable
+data object TagsRoute
+
+/** A photo grid for an album, person, place, favorites, ...; [kind] is a `Collections` id. */
+@Serializable
+data class CollectionRoute(val kind: String, val title: String)
+
+/** One level of the folder tree; [path] is empty for the root. */
+@Serializable
+data class FolderRoute(val path: String)
 
 @Serializable
 data class ViewerRoute(val sourceKey: String, val index: Int)

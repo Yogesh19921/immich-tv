@@ -26,6 +26,8 @@ data class TimelineFilter(
     val withPartners: Boolean? = null,
     val withStacked: Boolean? = null,
     val newestFirst: Boolean = true,
+    /** Order by upload time ("recently added") instead of capture time. */
+    val orderByAdded: Boolean = false,
 ) {
     enum class Visibility { TIMELINE, ARCHIVE, HIDDEN, LOCKED }
 }

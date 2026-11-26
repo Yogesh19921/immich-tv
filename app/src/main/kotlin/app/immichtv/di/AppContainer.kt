@@ -9,6 +9,7 @@ import app.immichtv.core.data.ImmichClient
 import app.immichtv.core.net.AuthInterceptor
 import app.immichtv.core.net.HttpClientFactory
 import app.immichtv.core.net.ServerDiscovery
+import app.immichtv.core.session.Session
 import app.immichtv.core.session.SessionStore
 import coil3.ImageLoader
 import coil3.disk.DiskCache
@@ -48,13 +49,20 @@ class AppContainer(private val app: Application) {
 
     val auth = AuthRepository(sessionStore, ServerDiscovery(anonymousClient), anonymousClient, okHttp)
 
-    private val _client = MutableStateFlow(sessionStore.currentSession?.let { ImmichClient(it, okHttp) })
+    private val _client = MutableStateFlow<ImmichClient?>(null)
 
     /** The client for the signed-in server, or null when signed out. */
     val client: StateFlow<ImmichClient?> = _client.asStateFlow()
 
     /** Hands the same loaded list from a grid to the full-screen viewer. */
     val sources = AssetSourceRegistry()
+
+    private val _services = MutableStateFlow<SessionServices?>(null)
+
+    /** Per-session state (main timeline, capabilities); null when signed out. */
+    val services: StateFlow<SessionServices?> = _services.asStateFlow()
+
+    val settings = AppSettings(app)
 
     val imageLoader: ImageLoader by lazy {
         ImageLoader.Builder(app)
@@ -71,18 +79,32 @@ class AppContainer(private val app: Application) {
     }
 
     init {
+        // Created synchronously so the first frame already knows whether to show the login screen.
+        sessionStore.currentSession?.let { startSession(it) }
         appScope.launch {
             sessionStore.session.collect { session ->
                 val current = _client.value
                 if (session == null) {
-                    _client.value = null
-                    sources.clear()
+                    endSession()
                 } else if (current?.session != session) {
-                    _client.value = ImmichClient(session, okHttp)
-                    sources.clear()
+                    endSession()
+                    startSession(session)
                 }
             }
         }
+    }
+
+    private fun startSession(session: Session) {
+        val client = ImmichClient(session, okHttp)
+        _client.value = client
+        _services.value = SessionServices(client, sources)
+    }
+
+    private fun endSession() {
+        _services.value?.close()
+        _services.value = null
+        _client.value = null
+        sources.clear()
     }
 
     private companion object {
