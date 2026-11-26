@@ -142,4 +142,7 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+
+    // QR codes of shared links (ui/sharing).
+    implementation(libs.zxing.core)
 }

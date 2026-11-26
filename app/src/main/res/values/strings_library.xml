@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      Library extras: locked folder, shared links, partners and trash tools.
+
+      Labels that Immich's own translations already have are used through R.string.immich_*. The strings below exist in
+      Immich's i18n (the upstream key is named in each comment) but are not in tools/i18n-convert/keys.txt yet: adding the
+      key there and switching the call site to R.string.immich_* gives every locale the translation.
+    -->
+
+    <!-- Locked folder -->
+    <!-- setup_pin_code -->
+    <string name="library_locked_setup_title">Set up a PIN code</string>
+    <!-- new_pin_code_subtitle -->
+    <string name="library_locked_setup_subtitle">This is your first time accessing the locked folder. Create a PIN code to securely access this page</string>
+    <!-- confirm_new_pin_code -->
+    <string name="library_locked_confirm_title">Confirm new PIN code</string>
+    <string name="library_locked_confirm_subtitle">Enter the same PIN code again</string>
+    <string name="library_locked_mismatch">The PIN codes do not match. Try again.</string>
+    <!-- unable_to_setup_pin_code -->
+    <string name="library_locked_setup_failed">Unable to set up the PIN code</string>
+    <!-- lock -->
+    <string name="library_lock">Lock</string>
+
+    <!-- Shared links -->
+    <!-- view_qr_code -->
+    <string name="library_link_show_qr">View QR code</string>
+    <!-- alt_text_qr_code -->
+    <string name="library_link_qr_title">QR code</string>
+    <!-- delete_shared_link -->
+    <string name="library_link_delete_title">Delete shared link</string>
+    <!-- confirm_delete_shared_link -->
+    <string name="library_link_delete_message">Are you sure you want to delete this shared link?</string>
+    <!-- allow_public_user_to_download -->
+    <string name="library_link_allow_download">Allow downloads</string>
+    <!-- show_metadata -->
+    <string name="library_link_show_metadata">Show metadata</string>
+    <string name="library_link_expiry">Expiration</string>
+    <!-- expire_after -->
+    <string name="library_link_expire_after">Expire after</string>
+    <!-- never -->
+    <string name="library_never">Never</string>
+    <!-- shared_link_edit_expire_after_option_day / _days -->
+    <plurals name="library_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <!-- download -->
+    <string name="library_badge_download">Download</string>
+    <!-- shared_link_info_chip_metadata (upstream: EXIF) -->
+    <string name="library_badge_metadata">Metadata</string>
+    <!-- upload -->
+    <string name="library_badge_upload">Upload</string>
+
+    <!-- Partners -->
+    <!-- add_partner -->
+    <string name="library_partners_add">Add partner</string>
+    <!-- partner_page_select_partner -->
+    <string name="library_partners_select_title">Select partner</string>
+    <!-- partner_page_no_more_users -->
+    <string name="library_partners_no_more_users">No more users to add</string>
+    <!-- partner_page_stop_sharing_content -->
+    <string name="library_partners_stop_message">%1$s will no longer be able to access your photos.</string>
+    <string name="library_partners_none_sharing_with_you">Nobody shares their library with you yet.</string>
+
+    <!-- Trash tools -->
+    <!-- restore_all -->
+    <string name="library_trash_restore_all">Restore all</string>
+    <string name="library_trash_restore_message">Restore everything in the trash back to your library?</string>
+</resources>

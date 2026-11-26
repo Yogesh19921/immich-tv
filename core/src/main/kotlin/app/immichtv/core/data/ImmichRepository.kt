@@ -105,6 +105,13 @@ class ImmichRepository(private val api: ImmichApi) {
     suspend fun partners(): List<PartnerItem> = apiCall { api.getPartners(PartnerDirection.SHARED_WITH) }
         .map { PartnerItem(it.id, it.name, it.email, it.inTimeline == true) }
 
+    /**
+     * The users the signed-in user shares the whole library with (where [partners] lists those who share theirs with
+     * the user). The server's `inTimeline` belongs to the other user here, so it is not meaningful for these items.
+     */
+    suspend fun partnersSharedByMe(): List<PartnerItem> = apiCall { api.getPartners(PartnerDirection.SHARED_BY) }
+        .map { PartnerItem(it.id, it.name, it.email, it.inTimeline == true) }
+
     suspend fun folderPaths(): List<String> = apiCall { api.getUniqueOriginalPaths() }
 
     suspend fun assetsInFolder(path: String): List<AssetItem> = apiCall { api.getAssetsByOriginalPath(path) }.map { it.toAssetItem() }
@@ -135,6 +142,9 @@ class ImmichRepository(private val api: ImmichApi) {
             version = version,
         )
     }
+
+    /** Days the server keeps trashed assets before it deletes them for good (the server's `trashDays` setting). */
+    suspend fun trashDays(): Int = apiCall { api.getServerConfig() }.trashDays
 
     // ---- Asset details and edits -----------------------------------------------------------
 
