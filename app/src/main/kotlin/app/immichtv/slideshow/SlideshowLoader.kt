@@ -99,9 +99,9 @@ class SlideshowLoader(
     private fun createFeed(start: Int): Feed {
         val shuffle = if (options.shuffle) random else null
         return when (source) {
-            is SlideshowSource.Album -> TimelineFeed(backend, TimelineFilter(albumId = source.id), start, shuffle, options.maxItems)
-            is SlideshowSource.Person -> TimelineFeed(backend, TimelineFilter(personId = source.id), start, shuffle, options.maxItems)
-            SlideshowSource.Favorites -> TimelineFeed(backend, TimelineFilter(isFavorite = true), start, shuffle, options.maxItems)
+            is SlideshowSource.Album -> TimelineFeed(backend, TimelineFilter.album(source.id), start, shuffle, options.maxItems)
+            is SlideshowSource.Person -> TimelineFeed(backend, TimelineFilter.person(source.id), start, shuffle, options.maxItems)
+            SlideshowSource.Favorites -> TimelineFeed(backend, TimelineFilter.favorites(), start, shuffle, options.maxItems)
             is SlideshowSource.MainTimeline -> TimelineFeed(backend, MAIN_TIMELINE_FILTER, start, shuffle, options.maxItems)
             SlideshowSource.Random -> RandomFeed(backend, RANDOM_FETCH_SIZE)
             is SlideshowSource.Memory -> ListFeed(source.items, start, shuffle)
@@ -307,6 +307,6 @@ class SlideshowLoader(
         private const val RANDOM_FETCH_SIZE = 100
 
         /** Same filter as the Photos grid, so a start index means the same photo in both. */
-        private val MAIN_TIMELINE_FILTER = TimelineFilter(withStacked = true, withPartners = true)
+        private val MAIN_TIMELINE_FILTER = TimelineFilter.library()
     }
 }

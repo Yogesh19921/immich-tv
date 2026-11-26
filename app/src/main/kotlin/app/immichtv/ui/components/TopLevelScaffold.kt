@@ -39,6 +39,7 @@ fun TopLevelScaffold(
     onSettings: () -> Unit,
     modifier: Modifier = Modifier,
     trailingText: String? = null,
+    onSlideshow: (() -> Unit)? = null,
     background: @Composable () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -60,6 +61,7 @@ fun TopLevelScaffold(
                 onSettings = onSettings,
                 selectedFocus = if (selected != null) selectedFocus else null,
                 trailingText = trailingText,
+                onSlideshow = onSlideshow,
             )
             content()
         }

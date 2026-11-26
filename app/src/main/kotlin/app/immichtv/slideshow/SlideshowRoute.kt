@@ -23,6 +23,8 @@ data class SlideshowRoute(
     /** Position in the source to start with (ignored for [Kind.RANDOM]). */
     val startIndex: Int = 0,
 ) {
+    /** Kept by name: Navigation looks the enum class up by its serial name when it builds the route's arguments. */
+    @androidx.annotation.Keep
     @Serializable
     enum class Kind { ALBUM, PERSON, FAVORITES, RANDOM, TIMELINE }
 

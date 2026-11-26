@@ -45,3 +45,7 @@ data class ViewerRoute(val sourceKey: String, val index: Int)
 
 @Serializable
 data class PlayerRoute(val assetId: String)
+
+/** A slideshow over a list the app already shows, identified by its registry key; starts at [startIndex]. */
+@Serializable
+data class SlideshowListRoute(val sourceKey: String, val startIndex: Int)

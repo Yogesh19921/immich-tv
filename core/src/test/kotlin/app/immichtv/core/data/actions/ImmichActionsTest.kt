@@ -225,9 +225,30 @@ class ImmichActionsTest {
                 startDate = LocalDate.of(2012, 11, 17),
                 endDate = LocalDate.of(2012, 11, 23),
                 isActivityEnabled = true,
+                ownerId = "6bbe2767-7851-461a-aa2d-afbd3460aa85",
             ),
             album,
         )
+    }
+
+    @Test
+    fun albumMappingSeparatesTheOwnerFromTheMembersAndKnowsWhoMayAddPhotos() = runTest {
+        respondJson(
+            """
+            [{"albumName":"Shared","albumUsers":[
+              {"user":{"id":"owner","email":"o@x","name":"Olga","profileImagePath":"","avatarColor":"blue","profileChangedAt":"2026-01-01T00:00:00Z"},"role":"owner"},
+              {"user":{"id":"ed","email":"e@x","name":"Ed","profileImagePath":"","avatarColor":"blue","profileChangedAt":"2026-01-01T00:00:00Z"},"role":"editor"},
+              {"user":{"id":"vi","email":"v@x","name":"Vi","profileImagePath":"","avatarColor":"blue","profileChangedAt":"2026-01-01T00:00:00Z"},"role":"viewer"}],
+              "assetCount":0,"createdAt":"2026-01-01T00:00:00Z","description":"","hasSharedLink":false,"id":"alb",
+              "isActivityEnabled":false,"shared":true,"updatedAt":"2026-01-01T00:00:00Z"}]
+            """.trimIndent(),
+        )
+
+        val album = actions.albumsContaining("asset").single()
+
+        assertEquals("owner", album.ownerId)
+        assertEquals(listOf("ed" to AlbumRole.EDITOR, "vi" to AlbumRole.VIEWER), album.members.map { it.userId to it.role })
+        assertEquals(listOf(true, true, false, false), listOf("owner", "ed", "vi", "stranger").map { album.canAddAssets(it) })
     }
 
     @Test

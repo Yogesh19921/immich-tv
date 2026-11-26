@@ -30,6 +30,31 @@ data class TimelineFilter(
     val orderByAdded: Boolean = false,
 ) {
     enum class Visibility { TIMELINE, ARCHIVE, HIDDEN, LOCKED }
+
+    /**
+     * The filters behind the app's photo lists. Every grid and the slideshow build theirs from here, so the
+     * same position means the same photo in both.
+     */
+    companion object {
+        /** The Photos tab: the timeline with stacks collapsed, optionally including partners' photos. */
+        fun library(withPartners: Boolean = true) = TimelineFilter(withStacked = true, withPartners = withPartners)
+
+        fun album(id: String) = TimelineFilter(albumId = id, visibility = null, withStacked = true)
+
+        fun person(id: String) = TimelineFilter(personId = id, withStacked = true)
+
+        fun tag(id: String) = TimelineFilter(tagId = id, visibility = null, withStacked = true)
+
+        fun favorites() = TimelineFilter(isFavorite = true, visibility = null, withStacked = true)
+
+        fun recentlyAdded() = TimelineFilter(orderByAdded = true, withStacked = true)
+
+        fun archive() = TimelineFilter(visibility = Visibility.ARCHIVE)
+
+        fun trash() = TimelineFilter(isTrashed = true, visibility = null)
+
+        fun locked() = TimelineFilter(visibility = Visibility.LOCKED)
+    }
 }
 
 /** The two calls a timeline needs; implemented over the Immich API (and by fakes in tests). */

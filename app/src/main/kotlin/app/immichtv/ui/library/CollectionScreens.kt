@@ -17,6 +17,7 @@ import app.immichtv.core.data.TimelineFilter
 import app.immichtv.di.AssetSourceRegistry
 import app.immichtv.di.SessionServices
 import app.immichtv.ui.common.DetailScaffold
+import app.immichtv.ui.common.HeaderAction
 import app.immichtv.ui.common.Load
 import app.immichtv.ui.common.LoadContent
 import app.immichtv.ui.common.countLabel
@@ -42,13 +43,13 @@ object Collections {
     fun source(kind: String, repo: ImmichRepository, scope: CoroutineScope): AssetSource {
         val key = "collection:$kind"
         return when {
-            kind == FAVORITES -> repo.timeline(key, TimelineFilter(isFavorite = true, visibility = null, withStacked = true), scope)
-            kind == RECENT -> repo.timeline(key, TimelineFilter(orderByAdded = true, withStacked = true), scope)
-            kind == ARCHIVE -> repo.timeline(key, TimelineFilter(visibility = TimelineFilter.Visibility.ARCHIVE), scope)
-            kind == TRASH -> repo.timeline(key, TimelineFilter(isTrashed = true, visibility = null), scope)
-            kind.startsWith(TAG) -> repo.timeline(key, TimelineFilter(tagId = kind.removePrefix(TAG), visibility = null, withStacked = true), scope)
-            kind.startsWith(ALBUM) -> repo.timeline(key, TimelineFilter(albumId = kind.removePrefix(ALBUM), visibility = null, withStacked = true), scope)
-            kind.startsWith(PERSON) -> repo.timeline(key, TimelineFilter(personId = kind.removePrefix(PERSON), withStacked = true), scope)
+            kind == FAVORITES -> repo.timeline(key, TimelineFilter.favorites(), scope)
+            kind == RECENT -> repo.timeline(key, TimelineFilter.recentlyAdded(), scope)
+            kind == ARCHIVE -> repo.timeline(key, TimelineFilter.archive(), scope)
+            kind == TRASH -> repo.timeline(key, TimelineFilter.trash(), scope)
+            kind.startsWith(TAG) -> repo.timeline(key, TimelineFilter.tag(kind.removePrefix(TAG)), scope)
+            kind.startsWith(ALBUM) -> repo.timeline(key, TimelineFilter.album(kind.removePrefix(ALBUM)), scope)
+            kind.startsWith(PERSON) -> repo.timeline(key, TimelineFilter.person(kind.removePrefix(PERSON)), scope)
             kind.startsWith(PLACE) -> repo.assetsInCity(key, kind.removePrefix(PLACE), scope)
             kind.startsWith(FOLDER) -> {
                 val path = kind.removePrefix(FOLDER)
@@ -71,11 +72,17 @@ fun CollectionScreen(
     columns: Int,
     onOpenViewer: (sourceKey: String, index: Int) -> Unit,
     subtitleFallback: String? = null,
+    onSlideshow: (() -> Unit)? = null,
 ) {
     val snapshot by source.snapshot.collectAsStateWithLifecycle()
     DetailScaffold(
         title = title,
         subtitle = if (snapshot.total > 0) countLabel(R.plurals.immich_items_count, snapshot.total, snapshot.hasMore) else subtitleFallback,
+        actions = if (onSlideshow != null && snapshot.total > 0) {
+            { HeaderAction(AppIcons.Slideshow, stringResource(R.string.immich_slideshow), onSlideshow) }
+        } else {
+            null
+        },
     ) {
         AssetGridContent(
             source = source,

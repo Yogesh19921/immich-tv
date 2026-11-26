@@ -57,6 +57,7 @@ fun HomeScreen(
     onOpenAlbum: (AlbumItem) -> Unit,
     onOpenPerson: (PersonItem) -> Unit,
     onOpenPlace: (PlaceItem) -> Unit,
+    onSlideshow: (() -> Unit)? = null,
 ) {
     val ui by viewModel.state.collectAsStateWithLifecycle()
     val timeline by services.mainTimeline.timeline.collectAsStateWithLifecycle()
@@ -102,6 +103,7 @@ fun HomeScreen(
         onTab = onTab,
         onSearch = onSearch,
         onSettings = onSettings,
+        onSlideshow = onSlideshow,
         background = { HeroBackdrop(heroUrl) },
     ) {
         LazyColumn(

@@ -52,6 +52,7 @@ fun TopTabBar(
     modifier: Modifier = Modifier,
     selectedFocus: FocusRequester? = null,
     trailingText: String? = null,
+    onSlideshow: (() -> Unit)? = null,
 ) {
     Row(
         modifier = modifier
@@ -82,6 +83,7 @@ fun TopTabBar(
                 modifier = Modifier.padding(end = 10.dp),
             )
         }
+        if (onSlideshow != null) TabIcon(AppIcons.Slideshow, onClick = onSlideshow)
         TabIcon(AppIcons.Search, onClick = onSearch)
         TabIcon(AppIcons.Settings, onClick = onSettings)
     }

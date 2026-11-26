@@ -26,6 +26,7 @@ fun TopSourceScreen(
     onSearch: () -> Unit,
     onSettings: () -> Unit,
     onOpenViewer: (sourceKey: String, index: Int) -> Unit,
+    onSlideshow: (() -> Unit)? = null,
 ) {
     val snapshot by source.snapshot.collectAsStateWithLifecycle()
     TopLevelScaffold(
@@ -33,6 +34,7 @@ fun TopSourceScreen(
         onTab = onTab,
         onSearch = onSearch,
         onSettings = onSettings,
+        onSlideshow = onSlideshow,
         trailingText = if (snapshot.total > 0) countLabel(R.plurals.immich_items_count, snapshot.total, snapshot.hasMore) else null,
     ) {
         AssetGridContent(

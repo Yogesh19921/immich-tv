@@ -34,7 +34,7 @@ class SessionServices(val client: ImmichClient, private val registry: AssetSourc
 
     val mainTimeline: TimelineSource = client.repository.timeline(
         key = MAIN_TIMELINE_KEY,
-        filter = TimelineFilter(withStacked = true, withPartners = true),
+        filter = TimelineFilter.library(),
         scope = scope,
     ).also { registry.put(it) }
 

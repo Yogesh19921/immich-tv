@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -21,6 +22,8 @@ import app.immichtv.BuildConfig
 import app.immichtv.R
 import app.immichtv.di.AppContainer
 import app.immichtv.di.SessionServices
+import app.immichtv.slideshow.SlideshowRoute
+import app.immichtv.slideshow.SlideshowScreen
 import app.immichtv.ui.albums.AlbumsScreen
 import app.immichtv.ui.common.LoaderViewModel
 import app.immichtv.ui.common.SourceViewModel
@@ -125,6 +128,7 @@ fun MainNav(container: AppContainer, services: SessionServices) {
                 onOpenAlbum = { nav.navigate(CollectionRoute(Collections.ALBUM + it.id, it.name)) },
                 onOpenPerson = { nav.navigate(CollectionRoute(Collections.PERSON + it.id, it.name)) },
                 onOpenPlace = { nav.navigate(CollectionRoute(Collections.PLACE + it.city, it.city)) },
+                onSlideshow = { nav.navigate(SlideshowRoute(SlideshowRoute.Kind.RANDOM)) },
             )
         }
 
@@ -141,6 +145,7 @@ fun MainNav(container: AppContainer, services: SessionServices) {
                 onSearch = onSearch,
                 onSettings = onSettings,
                 onOpenViewer = openViewer,
+                onSlideshow = { nav.navigate(SlideshowRoute(SlideshowRoute.Kind.TIMELINE)) },
             )
         }
 
@@ -251,6 +256,9 @@ fun MainNav(container: AppContainer, services: SessionServices) {
                 registry = registry,
                 columns = columns,
                 onOpenViewer = openViewer,
+                onSlideshow = if (route.kind == Collections.TRASH) null else {
+                    { nav.navigate(SlideshowListRoute(viewModel.source.key, 0)) }
+                },
             )
         }
 
@@ -337,6 +345,7 @@ fun MainNav(container: AppContainer, services: SessionServices) {
                     onOpenPerson = { nav.navigate(CollectionRoute(Collections.PERSON + it.id, it.name.ifBlank { "?" })) },
                     onOpenAlbum = { nav.navigate(CollectionRoute(Collections.ALBUM + it.id, it.name)) },
                     onClose = { nav.popBackStack() },
+                    onStartSlideshow = { index -> nav.navigate(SlideshowListRoute(route.sourceKey, index)) },
                 )
             }
         }
@@ -347,6 +356,21 @@ fun MainNav(container: AppContainer, services: SessionServices) {
                 sources = listOf(services.media.videoPlayback(route.assetId), services.media.hlsPlaylist(route.assetId)),
                 okHttp = container.okHttp,
             )
+        }
+
+        composable<SlideshowRoute> { entry ->
+            val route = entry.toRoute<SlideshowRoute>()
+            SlideshowScreen(route.toSource(), container, route.startIndex, onExit = { nav.popBackStack() })
+        }
+
+        composable<SlideshowListRoute> { entry ->
+            val route = entry.toRoute<SlideshowListRoute>()
+            val target = remember(route) { slideshowTargetFor(route.sourceKey, registry.get(route.sourceKey), route.startIndex) }
+            if (target == null) {
+                LaunchedEffect(Unit) { nav.popBackStack() }
+            } else {
+                SlideshowScreen(target.source, container, target.startIndex, onExit = { nav.popBackStack() })
+            }
         }
     }
 }

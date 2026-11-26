@@ -2,10 +2,12 @@
 """A small fake Immich server, so the Fire TV app's write actions can be exercised without touching a real
 library (the public demo server is a shared sandbox: read-only).
 
-    .venv-tools/bin/python tools/mock-immich/server.py [--port 2283]
+    /usr/bin/python3 tools/mock-immich/server.py [--port 2283]
 
-Then sign in on the TV with the server address http://<this-mac-ip>:2283 and any email/password
-(demo@immich.app / demo also works). State lives in memory; POST /__reset restores the initial data.
+Use Apple's /usr/bin/python3 (standard library only): the macOS application firewall lets it accept
+connections from the TV, while a Homebrew Python is silently blocked. Then sign in on the TV with the
+server address http://<this-mac-ip>:2283 and any email/password (demo@immich.app / demo also works).
+State lives in memory; POST /__reset restores the initial data.
 
 Test hooks (not part of Immich):
     GET  /__log             every API request so far: method, path, query, body
@@ -17,18 +19,17 @@ Test hooks (not part of Immich):
 import argparse
 import colorsys
 import datetime as dt
-import io
 import json
 import random
 import re
+import struct
 import threading
 import time
 import uuid
+import zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
-
-from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "core" / "src" / "test" / "resources" / "fixtures"
@@ -262,18 +263,23 @@ def metadata_search(body):
 
 
 # ---- Images -----------------------------------------------------------------------------------
+# Pure standard library (no Pillow) so the server can run under Apple's /usr/bin/python3, which the macOS
+# application firewall lets accept connections from the TV. Thumbnails are PNGs: a gradient with the asset
+# number drawn in a 5x7 block font.
 
-_font_cache = {}
-
-
-def font(size):
-    if size not in _font_cache:
-        try:
-            _font_cache[size] = ImageFont.load_default(size=size)
-        except TypeError:
-            _font_cache[size] = ImageFont.load_default()
-    return _font_cache[size]
-
+GLYPHS = {
+    "0": ["01110", "10001", "10011", "10101", "11001", "10001", "01110"],
+    "1": ["00100", "01100", "00100", "00100", "00100", "00100", "01110"],
+    "2": ["01110", "10001", "00001", "00010", "00100", "01000", "11111"],
+    "3": ["11110", "00001", "00001", "01110", "00001", "00001", "11110"],
+    "4": ["00010", "00110", "01010", "10010", "11111", "00010", "00010"],
+    "5": ["11111", "10000", "11110", "00001", "00001", "10001", "01110"],
+    "6": ["00110", "01000", "10000", "11110", "10001", "10001", "01110"],
+    "7": ["11111", "00001", "00010", "00100", "01000", "01000", "01000"],
+    "8": ["01110", "10001", "10001", "01110", "10001", "10001", "01110"],
+    "9": ["01110", "10001", "10001", "01111", "00001", "00010", "01100"],
+    "#": ["01010", "01010", "11111", "01010", "11111", "01010", "01010"],
+}
 
 _image_cache = {}
 
@@ -283,32 +289,61 @@ def hsv(h, s, v):
     return int(r * 255), int(g * 255), int(b * 255)
 
 
+def encode_png(width, height, rows):
+    raw = b"".join(b"\x00" + bytes(r) for r in rows)
+
+    def chunk(tag, data):
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(raw, 3)) + chunk(b"IEND", b""))
+
+
+def draw_text(rows, width, height, text, cx, cy, scale, color=(255, 255, 255)):
+    glyph_w, gap = 5 * scale, scale
+    total = len(text) * glyph_w + (len(text) - 1) * gap
+    x0, y0 = cx - total // 2, cy - (7 * scale) // 2
+    pixel = bytes(color)
+    for i, ch in enumerate(text):
+        for gy, line in enumerate(GLYPHS.get(ch, GLYPHS["0"])):
+            for gx, bit in enumerate(line):
+                if bit != "1":
+                    continue
+                px = x0 + i * (glyph_w + gap) + gx * scale
+                for dy in range(scale):
+                    y = y0 + gy * scale + dy
+                    if 0 <= y < height and 0 <= px and px + scale <= width:
+                        rows[y][px * 3:(px + scale) * 3] = pixel * scale
+
+
+def gradient_rows(width, height, hue):
+    return [bytearray(bytes(hsv(hue, 0.55, 0.85 - 0.45 * y / max(height - 1, 1))) * width) for y in range(height)]
+
+
 def render(a, long_side):
     key = (a["id"], long_side)
     if key in _image_cache:
         return _image_cache[key]
     ratio = a["w"] / a["h"]
     w, h = (long_side, round(long_side / ratio)) if ratio >= 1 else (round(long_side * ratio), long_side)
-    hue = (a["index"] * 37) % 360
-    img = Image.new("RGB", (w, h))
-    d = ImageDraw.Draw(img)
-    for y in range(h):
-        d.line([(0, y), (w, y)], fill=hsv(hue, 0.55, 0.85 - 0.45 * y / max(h - 1, 1)))
-    d.text((w // 2, h // 2), f"#{a['index']}", fill=(255, 255, 255), font=font(max(14, h // 4)), anchor="mm")
-    d.text((w // 2, int(h * 0.82)), a["taken"].strftime("%b %d %Y") + ("  VIDEO" if a["video"] else ""), fill=(255, 255, 255), font=font(max(10, h // 12)), anchor="mm")
-    buf = io.BytesIO()
-    img.save(buf, "JPEG", quality=80)
-    _image_cache[key] = buf.getvalue()
+    rows = gradient_rows(w, h, (a["index"] * 37) % 360)
+    draw_text(rows, w, h, f"#{a['index']}", w // 2, h // 2, max(2, h // 28))
+    if a["video"]:  # a play triangle under the number
+        size = h // 6
+        top, left = int(h * 0.72), w // 2 - size // 3
+        for dy in range(size):
+            span = int((size / 2 - abs(dy - size / 2)) * 1.6)
+            for y in (top + dy,):
+                if 0 <= y < h:
+                    rows[y][left * 3:(left + span) * 3] = b"\xff\xff\xff" * span
+    _image_cache[key] = encode_png(w, h, rows)
     return _image_cache[key]
 
 
 def person_image(p):
-    img = Image.new("RGB", (200, 200), hsv(int(p["id"][-2:], 16) * 5, 0.5, 0.7))
-    d = ImageDraw.Draw(img)
-    d.text((100, 100), (p["name"] or "?")[:1], fill=(255, 255, 255), font=font(110), anchor="mm")
-    buf = io.BytesIO()
-    img.save(buf, "JPEG", quality=85)
-    return buf.getvalue()
+    rows = gradient_rows(200, 200, int(p["id"][-2:], 16) * 5)
+    draw_text(rows, 200, 200, p["id"][-1], 100, 100, 12)
+    return encode_png(200, 200, rows)
 
 
 # ---- HTTP -------------------------------------------------------------------------------------
@@ -560,12 +595,12 @@ def _bucket(h, m, q, b):
 def _thumb(h, m, q, b):
     a = DATA.assets[m.group(1)]
     side = {"thumbnail": 320, "preview": 1440, "fullsize": 2400}.get(q.get("size", "thumbnail"), 320)
-    return (200, render(a, side), "image/jpeg")
+    return (200, render(a, side), "image/png")
 
 
 @route("GET", r"/api/assets/([^/]+)/original")
 def _original(h, m, q, b):
-    return (200, render(DATA.assets[m.group(1)], 2400), "image/jpeg")
+    return (200, render(DATA.assets[m.group(1)], 2400), "image/png")
 
 
 @route("GET", r"/api/assets/([^/]+)")
@@ -717,7 +752,7 @@ def _people(h, m, q, b):
 
 @route("GET", r"/api/people/([^/]+)/thumbnail")
 def _person_thumb(h, m, q, b):
-    return (200, person_image(DATA.people[m.group(1)]), "image/jpeg")
+    return (200, person_image(DATA.people[m.group(1)]), "image/png")
 
 
 @route("GET", r"/api/people/([^/]+)")
