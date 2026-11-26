@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -30,6 +31,7 @@ import app.immichtv.di.AppContainer
 import app.immichtv.di.SessionServices
 import app.immichtv.slideshow.SlideshowRoute
 import app.immichtv.slideshow.SlideshowScreen
+import app.immichtv.slideshow.SlideshowSettingsRepository
 import app.immichtv.ui.albums.AlbumsScreen
 import app.immichtv.ui.albums.AlbumsViewModel
 import app.immichtv.ui.albums.ServicesGateway
@@ -55,7 +57,8 @@ import app.immichtv.ui.places.PlacesScreen
 import app.immichtv.ui.player.PlayerScreen
 import app.immichtv.ui.search.SearchScreen
 import app.immichtv.ui.search.SearchViewModel
-import app.immichtv.ui.settings.SettingsScreen
+import app.immichtv.ui.settings.SettingsHost
+import app.immichtv.ui.settings.previewRoute
 import app.immichtv.ui.theme.ImmichTvTheme
 import app.immichtv.ui.viewer.ViewerScreen
 import app.immichtv.ui.viewer.ViewerViewModel
@@ -367,22 +370,13 @@ fun MainNav(container: AppContainer, services: SessionServices) {
         }
 
         composable<SettingsRoute> {
-            val fullQuality by container.settings.fullQualityPhotos.collectAsStateWithLifecycle()
-            val showPartners by container.settings.showPartnerPhotos.collectAsStateWithLifecycle()
-            val capabilities by services.capabilities.collectAsStateWithLifecycle()
             val scope = androidx.compose.runtime.rememberCoroutineScope()
-            SettingsScreen(
-                userName = services.client.session.userName.ifBlank { services.client.session.userEmail },
-                serverUrl = services.client.session.serverUrl,
-                serverVersion = capabilities.version.ifBlank { "?" },
-                appVersion = BuildConfig.VERSION_NAME,
-                gridColumns = columns,
-                onGridColumns = container.settings::setGridColumns,
-                fullQuality = fullQuality,
-                onFullQuality = container.settings::setFullQualityPhotos,
-                showPartners = showPartners,
-                onShowPartners = container.settings::setShowPartnerPhotos,
+            val context = LocalContext.current
+            SettingsHost(
+                container = container,
+                services = services,
                 onSignOut = { scope.launch { container.auth.logout() } },
+                onPreviewScreensaver = { nav.navigate(SlideshowSettingsRepository.get(context).screensaver.value.previewRoute()) },
             )
         }
 
