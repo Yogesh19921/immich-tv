@@ -21,6 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -62,15 +63,18 @@ fun TvTextField(
     enabled: Boolean = true,
 ) {
     val state = rememberTextFieldState(value)
-    // Keep the state in sync both ways: user typing -> caller, caller changes (e.g. demo fill-in) -> field.
-    LaunchedEffect(value) {
-        if (state.text.toString() != value) state.setTextAndPlaceCursorAtEnd(value)
+    var focused by remember { mutableStateOf(false) }
+    val currentOnValueChange by rememberUpdatedState(onValueChange)
+    // While the field has focus it is the source of truth: a value coming back from the caller may be a
+    // stale echo of an earlier keystroke and must not overwrite what was typed since. Programmatic
+    // changes (e.g. filling in the demo account) arrive while the field is not being edited.
+    LaunchedEffect(value, focused) {
+        if (!focused && state.text.toString() != value) state.setTextAndPlaceCursorAtEnd(value)
     }
     LaunchedEffect(state) {
-        snapshotFlow { state.text.toString() }.collect { text -> if (text != value) onValueChange(text) }
+        snapshotFlow { state.text.toString() }.collect { text -> currentOnValueChange(text) }
     }
 
-    var focused by remember { mutableStateOf(false) }
     val keyboard = LocalSoftwareKeyboardController.current
     val shape = RoundedCornerShape(6.dp)
     val textStyle = TextStyle(color = ImmichColors.TextPrimary, fontSize = 18.sp)

@@ -44,6 +44,7 @@ import app.immichtv.ui.search.SearchViewModel
 import app.immichtv.ui.settings.SettingsScreen
 import app.immichtv.ui.theme.ImmichTvTheme
 import app.immichtv.ui.viewer.ViewerScreen
+import app.immichtv.ui.viewer.ViewerViewModel
 import kotlinx.coroutines.launch
 
 /** Shows the login screen while signed out and the main navigation once there is a session. */
@@ -323,13 +324,19 @@ fun MainNav(container: AppContainer, services: SessionServices) {
             if (source == null) {
                 LaunchedEffect(Unit) { nav.popBackStack() }
             } else {
+                val viewModel: ViewerViewModel = viewModel(
+                    factory = viewModelFactory { initializer { ViewerViewModel(route.sourceKey, source, services) } },
+                )
                 ViewerScreen(
-                    source = source,
+                    viewModel = viewModel,
                     media = services.media,
                     startIndex = route.index,
                     fullQuality = fullQuality,
                     onIndexChanged = { registry.setLastIndex(route.sourceKey, it) },
                     onPlayVideo = { assetId -> nav.navigate(PlayerRoute(assetId)) },
+                    onOpenPerson = { nav.navigate(CollectionRoute(Collections.PERSON + it.id, it.name.ifBlank { "?" })) },
+                    onOpenAlbum = { nav.navigate(CollectionRoute(Collections.ALBUM + it.id, it.name)) },
+                    onClose = { nav.popBackStack() },
                 )
             }
         }

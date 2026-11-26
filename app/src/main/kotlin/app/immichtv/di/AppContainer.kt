@@ -137,6 +137,10 @@ class AssetSourceRegistry(private val capacity: Int = 12) {
         lastIndex[key] = index
     }
 
+    /** A snapshot of the live sources, e.g. to apply one change to all of them. */
+    @Synchronized
+    fun all(): List<AssetSource> = map.values.toList()
+
     @Synchronized
     fun clear() {
         map.clear()

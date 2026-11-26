@@ -40,30 +40,59 @@ class HomeViewModel(private val services: SessionServices) : ViewModel() {
 
     init {
         load()
+        viewModelScope.launch {
+            services.changes.collect { kind ->
+                when (kind) {
+                    SessionServices.DataKind.FAVORITES -> loadFavorites()
+                    SessionServices.DataKind.ALBUMS -> loadAlbums()
+                    SessionServices.DataKind.PEOPLE -> loadPeople()
+                    SessionServices.DataKind.MEMORIES -> loadMemories()
+                }
+            }
+        }
     }
 
     fun load() {
-        val repo = services.repository
+        loadMemories()
+        loadAlbums()
+        loadPeople()
+        loadPlaces()
+        loadFavorites()
+    }
+
+    private fun loadMemories() {
         viewModelScope.launch {
-            runCatching { repo.memories() }.onSuccess { list -> _state.update { it.copy(memories = list) } }
+            runCatching { services.repository.memories() }.onSuccess { list -> _state.update { it.copy(memories = list) } }
         }
+    }
+
+    private fun loadAlbums() {
         viewModelScope.launch {
-            runCatching { repo.albums() }.onSuccess { list ->
+            runCatching { services.repository.albums() }.onSuccess { list ->
                 _state.update { it.copy(albums = list.sortedByDescending { a -> a.endDate ?: a.startDate }) }
             }
         }
+    }
+
+    private fun loadPeople() {
         viewModelScope.launch {
-            runCatching { repo.people().people }.onSuccess { list ->
+            runCatching { services.repository.people().people }.onSuccess { list ->
                 // Named people first; the server already orders by number of photos.
                 val (named, unnamed) = list.partition { it.name.isNotBlank() }
                 _state.update { it.copy(people = (named + unnamed).take(MAX_PEOPLE)) }
             }
         }
+    }
+
+    private fun loadPlaces() {
         viewModelScope.launch {
-            runCatching { repo.places() }.onSuccess { list -> _state.update { it.copy(places = list.take(MAX_PLACES)) } }
+            runCatching { services.repository.places() }.onSuccess { list -> _state.update { it.copy(places = list.take(MAX_PLACES)) } }
         }
+    }
+
+    private fun loadFavorites() {
         viewModelScope.launch {
-            runCatching { repo.favorites(ROW_ITEMS) }.onSuccess { list -> _state.update { it.copy(favorites = list) } }
+            runCatching { services.repository.favorites(ROW_ITEMS) }.onSuccess { list -> _state.update { it.copy(favorites = list) } }
         }
     }
 

@@ -11,6 +11,12 @@ source "$ROOT/scripts/env.sh"
 DELAY="${KEY_DELAY:-0.45}"
 adb connect "$FIRETV" >/dev/null
 
+# The Fire OS screensaver swallows the first key; wake the device before sending real keys.
+if adb -s "$FIRETV" shell dumpsys power | grep -qE "mWakefulness=(Dreaming|Asleep)"; then
+  adb -s "$FIRETV" shell input keyevent KEYCODE_WAKEUP
+  sleep 1.5
+fi
+
 for name in "$@"; do
   case "$name" in
     UP) code=KEYCODE_DPAD_UP ;;

@@ -33,6 +33,7 @@ import app.immichtv.core.api.generated.UpdateAlbumDto
 import app.immichtv.core.api.generated.UpdateAlbumUserDto
 import app.immichtv.core.api.generated.UpdateAssetDto
 import app.immichtv.core.data.AlbumItem
+import app.immichtv.core.data.AlbumMember
 import app.immichtv.core.data.ImmichDates
 import app.immichtv.core.data.TagItem
 import app.immichtv.core.net.apiCall
@@ -564,15 +565,28 @@ private fun AssetFaceResponseDto.toAssetFace() = AssetFace(
     imageHeight = imageHeight,
 )
 
-/** The same mapping `ImmichRepository` uses for its albums. */
-internal fun AlbumResponseDto.toAlbumItem() = AlbumItem(
-    id = id,
-    name = albumName,
-    description = description,
-    assetCount = assetCount,
-    coverAssetId = albumThumbnailAssetId,
-    shared = shared,
-    startDate = ImmichDates.parseLenient(startDate)?.toLocalDate(),
-    endDate = ImmichDates.parseLenient(endDate)?.toLocalDate(),
-    isActivityEnabled = isActivityEnabled,
-)
+/** The mapping every album list in the app goes through (repository reads and action results alike). */
+internal fun AlbumResponseDto.toAlbumItem(): AlbumItem {
+    val owner = albumUsers.firstOrNull { it.role == AlbumUserRole.OWNER }?.user
+    val members = albumUsers.mapNotNull { entry ->
+        val role = when (entry.role) {
+            AlbumUserRole.EDITOR -> AlbumRole.EDITOR
+            AlbumUserRole.VIEWER -> AlbumRole.VIEWER
+            else -> return@mapNotNull null
+        }
+        AlbumMember(entry.user.id, entry.user.name, entry.user.email, role)
+    }
+    return AlbumItem(
+        id = id,
+        name = albumName,
+        description = description,
+        assetCount = assetCount,
+        coverAssetId = albumThumbnailAssetId,
+        shared = shared,
+        startDate = ImmichDates.parseLenient(startDate)?.toLocalDate(),
+        endDate = ImmichDates.parseLenient(endDate)?.toLocalDate(),
+        isActivityEnabled = isActivityEnabled,
+        ownerId = owner?.id,
+        members = members,
+    )
+}

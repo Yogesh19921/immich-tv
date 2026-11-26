@@ -125,4 +125,62 @@ class TimelineSourceTest {
         assertEquals("offline", source.state().error)
         assertEquals(false, source.state().loading)
     }
+
+    @Test
+    fun removeShiftsLaterAssetsAndDropsMonthsThatBecomeEmpty() = runTest {
+        val source = TimelineSource("t", FakeBackend(listOf(2, 1, 3)), TimelineFilter(), this)
+        source.refresh()
+        source.ensure(0, 5)
+        advanceUntilIdle()
+
+        source.remove(setOf("b1-0", "b0-1"))
+
+        val s = source.state()
+        assertEquals(4, s.total)
+        assertEquals(listOf("b0", "b2"), s.buckets.map { it.key })
+        assertEquals(listOf("b0-0", "b2-0", "b2-1", "b2-2"), (0 until s.total).map { s.itemAt(it)?.id })
+        assertEquals(1, s.startOf(1))
+    }
+
+    @Test
+    fun removeIgnoresAssetsThatAreNotCached() = runTest {
+        val source = TimelineSource("t", FakeBackend(listOf(2, 2)), TimelineFilter(), this)
+        source.refresh()
+        source.ensure(0, 0)
+        advanceUntilIdle()
+
+        source.remove(setOf("unknown"))
+
+        assertEquals(4, source.state().total)
+    }
+
+    @Test
+    fun patchRewritesOnlyTheMatchingAssets() = runTest {
+        val source = TimelineSource("t", FakeBackend(listOf(2, 2)), TimelineFilter(), this)
+        source.refresh()
+        source.ensure(0, 3)
+        advanceUntilIdle()
+
+        source.patch(setOf("b1-1")) { it.copy(isFavorite = true) }
+
+        val s = source.state()
+        assertEquals(listOf(false, false, false, true), (0 until 4).map { s.itemAt(it)?.isFavorite })
+    }
+
+    @Test
+    fun aBucketLoadFinishingAfterAnEarlierMonthWasRemovedLandsInTheRightMonth() = runTest {
+        val backend = FakeBackend(listOf(1, 2))
+        val source = TimelineSource("t", backend, TimelineFilter(), this)
+        source.refresh()
+        source.ensure(0, 0) // loads b0 and its neighbour b1
+        advanceUntilIdle()
+
+        source.remove(setOf("b0-0")) // b0 becomes empty and disappears; b1 is now at position 0
+        source.ensure(0, 1)
+        advanceUntilIdle()
+
+        val s = source.state()
+        assertEquals(listOf("b1"), s.buckets.map { it.key })
+        assertEquals(listOf("b1-0", "b1-1"), (0 until s.total).map { s.itemAt(it)?.id })
+    }
 }

@@ -69,6 +69,14 @@ class PagedAssetSource(
         loadNext(gen)
     }
 
+    override fun patch(ids: Set<String>, transform: (AssetItem) -> AssetItem) {
+        state.update { s -> State(s.items.map { if (it.id in ids) transform(it) else it }, s.hasNext, s.loading, s.error) }
+    }
+
+    override fun remove(ids: Set<String>) {
+        state.update { s -> State(s.items.filterNot { it.id in ids }, s.hasNext, s.loading, s.error) }
+    }
+
     private suspend fun loadNext(gen: Int) {
         val page = synchronized(lock) {
             if (loadingPage || gen != generation) return

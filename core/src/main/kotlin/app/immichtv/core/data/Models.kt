@@ -1,5 +1,6 @@
 package app.immichtv.core.data
 
+import app.immichtv.core.data.actions.AlbumRole
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -13,7 +14,17 @@ data class AlbumItem(
     val startDate: LocalDate?,
     val endDate: LocalDate?,
     val isActivityEnabled: Boolean = false,
-)
+    val ownerId: String? = null,
+    /** The people the album is shared with (not the owner), with what each may do. */
+    val members: List<AlbumMember> = emptyList(),
+) {
+    /** True when [userId] may add photos to the album: the owner, or a member with the editor role. */
+    fun canAddAssets(userId: String): Boolean =
+        ownerId == userId || members.any { it.userId == userId && it.role == AlbumRole.EDITOR }
+}
+
+/** Someone an album is shared with. */
+data class AlbumMember(val userId: String, val name: String, val email: String, val role: AlbumRole)
 
 data class PersonItem(
     val id: String,

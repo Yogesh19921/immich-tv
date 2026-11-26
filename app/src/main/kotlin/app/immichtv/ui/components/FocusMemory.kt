@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -78,6 +79,26 @@ private val FocusMemorySaver = Saver<FocusMemory, String>(
 /** A [FocusMemory] that is restored when the current navigation destination is shown again. */
 @Composable
 fun rememberFocusMemory(): FocusMemory = rememberSaveable(saver = FocusMemorySaver) { FocusMemory(null) }
+
+/**
+ * Requests focus once the target of this requester is composed; lazy containers and freshly shown
+ * panels attach it a frame or two late, so this retries briefly. Returns false if it never worked.
+ */
+suspend fun FocusRequester.requestFocusWhenReady(attempts: Int = 14, delayMs: Long = 50): Boolean {
+    repeat(attempts) {
+        if (runCatching { requestFocus() }.getOrDefault(false)) return true
+        delay(delayMs)
+    }
+    return false
+}
+
+/** A [FocusRequester] that takes focus as soon as the composable it is attached to is shown. */
+@Composable
+fun rememberInitialFocus(): FocusRequester {
+    val requester = remember { FocusRequester() }
+    LaunchedEffect(Unit) { requester.requestFocusWhenReady() }
+    return requester
+}
 
 /**
  * A scrollable grid of focusable cards with initial-focus and focus-restore behaviour. Each card
