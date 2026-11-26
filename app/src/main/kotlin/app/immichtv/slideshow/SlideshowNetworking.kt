@@ -3,6 +3,7 @@ package app.immichtv.slideshow
 import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Build
+import app.immichtv.BuildConfig
 import com.bumptech.glide.Glide
 import com.bumptech.glide.GlideBuilder
 import com.bumptech.glide.MemoryCategory
@@ -14,6 +15,7 @@ import com.bumptech.glide.load.model.GlideUrl
 import com.bumptech.glide.load.resource.bitmap.DownsampleStrategy
 import com.bumptech.glide.request.RequestOptions
 import okhttp3.OkHttpClient
+import timber.log.Timber
 import java.io.InputStream
 
 /**
@@ -44,13 +46,18 @@ object SlideshowNetworking {
      * - the disk cache is 128 MB (64 MB in low-memory mode) instead of 250 MB;
      * - low-memory mode also decodes to RGB_565 and halves the caches again.
      *
-     * The first call decides the cache sizes and the decode format for the lifetime of the process.
+     * The first call decides the cache sizes and the decode format for the lifetime of the process. In the debug and
+     * perf builds it also plants a Timber tree so that the slider's own log lines (failed images, player errors) show up
+     * in logcat.
      */
     @SuppressLint("VisibleForTests") // Glide.init is the only way to configure Glide without the annotation processor
     fun install(context: Context, okHttp: OkHttpClient, lowMemory: Boolean = false) {
         val app = context.applicationContext
         synchronized(lock) {
             if (!installed) {
+                // The slider reports image and player errors through Timber; make them visible in the builds that are
+                // meant for checking on a device (debug and perf).
+                if (BuildConfig.DEBUG_SCREENS && Timber.treeCount == 0) Timber.plant(Timber.DebugTree())
                 val sizes = MemorySizeCalculator.Builder(app)
                     .setMemoryCacheScreens(if (lowMemory) 1f else 2f)
                     .setBitmapPoolScreens(if (lowMemory || Build.VERSION.SDK_INT >= 26) 1f else 2f)
