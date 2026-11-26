@@ -1,5 +1,6 @@
 package app.immichtv.ui.components
 
+import android.os.SystemClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -47,7 +48,9 @@ import app.immichtv.ui.theme.ImmichColors
 /**
  * A single-line text field for the 10-foot UI: a label above, a large field below with a clear
  * focus outline. Moving onto the field with the D-pad does NOT open the Fire TV on-screen keyboard
- * (it would swallow the D-pad keys); pressing Select on the focused field does.
+ * (it would swallow the D-pad keys); pressing Select on the focused field does. The keyboard's Next
+ * action moves focus to the next field and keeps the keyboard open there; any other action calls
+ * [onImeAction] and closes the keyboard.
  */
 @Composable
 fun TvTextField(
@@ -78,13 +81,32 @@ fun TvTextField(
     val keyboard = LocalSoftwareKeyboardController.current
     val shape = RoundedCornerShape(6.dp)
     val textStyle = TextStyle(color = ImmichColors.TextPrimary, fontSize = 18.sp)
-    val keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction, showKeyboardOnFocus = false)
+    // A text field only holds an input session (and so can show the keyboard) when it is allowed to open
+    // the keyboard on focus. Passing the D-pad over a field must not open it, so that stays off until the
+    // user presses Select; flipping the option on while focused makes the field start its session and
+    // show the keyboard. The flag drops again when focus leaves, which also ends the session.
+    var editing by remember { mutableStateOf(false) }
+    val keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction, showKeyboardOnFocus = editing)
+    val keyboardAction = KeyboardActionHandler { performDefaultAction ->
+        if (imeAction == ImeAction.Next) {
+            // The default Next action moves focus on; the field that receives it carries on with the keyboard open.
+            keyboardHandoffAt = SystemClock.uptimeMillis()
+            performDefaultAction()
+        } else {
+            onImeAction()
+            keyboard?.hide()
+        }
+    }
     val fieldModifier = Modifier
         .fillMaxWidth()
-        .onFocusChanged { focused = it.isFocused }
+        .onFocusChanged {
+            focused = it.isFocused
+            editing = it.isFocused && consumeKeyboardHandoff()
+        }
         .onPreviewKeyEvent { event ->
             if (event.type == KeyEventType.KeyUp && (event.key == Key.DirectionCenter || event.key == Key.Enter)) {
-                keyboard?.show()
+                // Once the session exists (after the keyboard was dismissed) show() re-opens it.
+                if (editing) keyboard?.show() else editing = true
                 true
             } else {
                 false
@@ -106,7 +128,7 @@ fun TvTextField(
                 textStyle = textStyle,
                 cursorBrush = SolidColor(ImmichColors.Primary),
                 keyboardOptions = keyboardOptions,
-                onKeyboardAction = KeyboardActionHandler { onImeAction() },
+                onKeyboardAction = keyboardAction,
                 modifier = fieldModifier,
                 decorator = decorator,
             )
@@ -118,12 +140,23 @@ fun TvTextField(
                 textStyle = textStyle,
                 cursorBrush = SolidColor(ImmichColors.Primary),
                 keyboardOptions = keyboardOptions,
-                onKeyboardAction = KeyboardActionHandler { onImeAction() },
+                onKeyboardAction = keyboardAction,
                 modifier = fieldModifier,
                 decorator = decorator,
             )
         }
     }
+}
+
+private const val KEYBOARD_HANDOFF_MS = 1_000L
+
+// When the keyboard's Next action moved focus, when it happened (main thread only).
+private var keyboardHandoffAt = 0L
+
+private fun consumeKeyboardHandoff(): Boolean {
+    val pending = keyboardHandoffAt != 0L && SystemClock.uptimeMillis() - keyboardHandoffAt < KEYBOARD_HANDOFF_MS
+    keyboardHandoffAt = 0L
+    return pending
 }
 
 @Composable

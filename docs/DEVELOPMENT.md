@@ -85,5 +85,10 @@ The Fire TV Stick 4K is reachable over ADB (`FIRETV`, default `10.10.0.99:5555`,
   screen done.
 - A `SurfaceView` (the map) ignores its parent's alpha, so give such destinations no enter/exit transition.
 - Glide (inside the slideshow library) must be initialised on the main thread (`SlideshowNetworking.install`).
+- A `TextFieldState` text field only holds an input session (so only `LocalSoftwareKeyboardController.show()` can open
+  the keyboard) while `KeyboardOptions.showKeyboardOnFocus` is true. `TvTextField` keeps it false while the D-pad just
+  passes over a field and flips it on when Select is pressed; do not use bare `BasicTextField` for user input.
+  The Fire TV keyboard swallows the D-pad while it is open; adb `input text` bypasses it, so tests that type with
+  `adb shell input text` must **not** press Select on the field first.
 - Immich quirks (v3.4): search `total` is the page size; timeline buckets are columnar; `duration` is milliseconds;
   `explicitNulls=false` means a null cannot clear a field (see `ImmichActions` for how clearing works).
