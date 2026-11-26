@@ -1,5 +1,8 @@
 package app.immichtv.ui.locked
 
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
@@ -439,6 +442,44 @@ class LockedFolderViewModelTest {
         runCurrent()
 
         assertEquals(LockedFolderState.Pad(PadMode.UNLOCK), viewModel.state.value)
+    }
+
+    private class FakeActivity : LifecycleOwner {
+        val registry = LifecycleRegistry.createUnsafe(this).also { it.currentState = Lifecycle.State.RESUMED }
+        override val lifecycle: Lifecycle get() = registry
+    }
+
+    @Test
+    fun theFolderClosesWhenTheActivityStopsButNotWhenItIsOnlyPaused() = lockedTest {
+        val backend = FakeBackend(elevated = true)
+        val viewModel = viewModel(backend)
+        val activity = FakeActivity()
+        viewModel.lockWhenStopped(activity.lifecycle)
+
+        activity.registry.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
+        runCurrent()
+        assertEquals(LockedFolderState.Unlocked(source), viewModel.state.value)
+
+        activity.registry.handleLifecycleEvent(Lifecycle.Event.ON_STOP)
+        runCurrent()
+
+        assertEquals(LockedFolderState.Pad(PadMode.UNLOCK), viewModel.state.value)
+        assertEquals(1, backend.locks)
+        assertEquals(0, registry.get(ViewerContext.LOCKED_KEY)!!.snapshot.value.total)
+    }
+
+    @Test
+    fun theActivityIsWatchedOnceAndNoLongerWhenTheScreenIsLeft() = lockedTest {
+        val backend = FakeBackend(elevated = true)
+        val viewModel = viewModel(backend)
+        val activity = FakeActivity()
+
+        viewModel.lockWhenStopped(activity.lifecycle)
+        viewModel.lockWhenStopped(activity.lifecycle)
+        assertEquals(1, activity.registry.observerCount)
+
+        stores.single().clear()
+        assertEquals(0, activity.registry.observerCount)
     }
 
     @Test

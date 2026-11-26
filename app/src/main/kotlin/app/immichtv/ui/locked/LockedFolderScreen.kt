@@ -1,5 +1,8 @@
 package app.immichtv.ui.locked
 
+import android.content.Context
+import android.content.ContextWrapper
+import androidx.activity.ComponentActivity
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -11,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -38,7 +42,7 @@ import app.immichtv.ui.viewer.ViewerContext
 /**
  * The locked folder of the signed-in session as a screen of its own. Its photo list is registered with [registry] under
  * [ViewerContext.LOCKED_KEY], so the viewer opened from the grid knows it shows the locked folder. The folder is closed
- * again when the screen is left for good (popped), not while the viewer is on top of it.
+ * again when the screen is left for good (popped) or the activity stops, not while the viewer is on top of it.
  *
  * @param onOpenViewer opens the viewer on the list with the given key at the given position (as every grid does).
  * @param onSlideshow plays the open folder as a slideshow (the argument is the list's key); null hides the button.
@@ -62,7 +66,19 @@ fun LockedFolderHost(
             }
         },
     )
+    // The folder closes when the activity stops (screensaver, Home), also while the viewer is on top of this screen.
+    val activity = LocalContext.current.findComponentActivity()
+    LaunchedEffect(viewModel, activity) { activity?.let { viewModel.lockWhenStopped(it.lifecycle) } }
     LockedFolderScreen(viewModel, services.media, registry, columns, onOpenViewer, onSlideshow)
+}
+
+private fun Context.findComponentActivity(): ComponentActivity? {
+    var context = this
+    while (context is ContextWrapper) {
+        if (context is ComponentActivity) return context
+        context = context.baseContext
+    }
+    return null
 }
 
 /** The locked folder: the PIN pad while it is closed, the photo grid once it is open. */

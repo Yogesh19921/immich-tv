@@ -1,6 +1,8 @@
 package app.immichtv.ui.locked
 
 import android.util.Log
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.immichtv.core.data.AssetSource
@@ -81,10 +83,10 @@ sealed interface LockedFolderState {
  * The locked folder: asks the server where things stand, runs the PIN pad (unlocking, or choosing a PIN first when the
  * user has none) and, once open, owns the list of locked photos.
  *
- * The folder is closed again when the user presses Lock, when the view model goes away (the screen was left) and when the
- * server's session window ran out: the server keeps it open for 15 minutes and renews the window when it is used in
- * the last 5, so the view model looks at it once the window is over and then every 5 minutes. It never asks more often
- * because a request would renew the window itself.
+ * The folder is closed again when the user presses Lock, when the view model goes away (the screen was left), when the
+ * activity stops ([lockWhenStopped]) and when the server's session window ran out: the server keeps it open for 15
+ * minutes and renews the window when it is used in the last 5, so the view model looks at it once the window is over and
+ * then every 5 minutes. It never asks more often because a request would renew the window itself.
  *
  * @param newSource creates the list of locked photos; it is registered in [registry] under its own key for the viewer.
  * @param detachedScope runs the request that closes the folder after [viewModelScope] is gone.
@@ -103,6 +105,7 @@ class LockedFolderViewModel(
     private var firstPin: String? = null
     private var loadJob: Job? = null
     private var watchJob: Job? = null
+    private var stopWatch: Pair<Lifecycle, LifecycleEventObserver>? = null
 
     init {
         load()
@@ -251,6 +254,29 @@ class LockedFolderViewModel(
     }
 
     /**
+     * Closes the folder whenever [lifecycle] (the activity's) stops: the user left the app, or the screensaver started
+     * with the folder still open. It watches for as long as the view model lives, also while the viewer is on top of the
+     * screen, which is when the screen itself cannot see the activity stop.
+     */
+    fun lockWhenStopped(lifecycle: Lifecycle) {
+        if (stopWatch != null) return
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_STOP -> lock()
+                Lifecycle.Event.ON_DESTROY -> stopWatching()
+                else -> Unit
+            }
+        }
+        stopWatch = lifecycle to observer
+        lifecycle.addObserver(observer)
+    }
+
+    private fun stopWatching() {
+        stopWatch?.let { (lifecycle, observer) -> lifecycle.removeObserver(observer) }
+        stopWatch = null
+    }
+
+    /**
      * Checks that the server still has the folder open; call it when the screen comes back (from the viewer, for
      * example), since the session window may have run out meanwhile. Does nothing while the folder is closed.
      */
@@ -324,6 +350,7 @@ class LockedFolderViewModel(
     override fun onCleared() {
         val current = _state.value
         val mayBeOpen = current is LockedFolderState.Unlocked || (current is LockedFolderState.Pad && current.busy)
+        stopWatching()
         close()
         if (mayBeOpen) detachedScope.launch { closeOnServer() }
     }

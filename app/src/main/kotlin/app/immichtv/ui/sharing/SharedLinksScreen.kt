@@ -192,9 +192,9 @@ private fun InfoChip(icon: ImageVector?, text: String) {
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         if (icon != null) {
-            Image(icon, contentDescription = null, colorFilter = ColorFilter.tint(ImmichColors.TextSecondary), modifier = Modifier.size(12.dp))
+            Image(icon, contentDescription = null, colorFilter = ColorFilter.tint(ImmichColors.TextSecondary), modifier = Modifier.size(13.dp))
         }
-        Text(text, fontSize = 11.sp, color = ImmichColors.TextSecondary, maxLines = 1)
+        Text(text, fontSize = 12.sp, color = ImmichColors.TextSecondary, maxLines = 1)
     }
 }
 
