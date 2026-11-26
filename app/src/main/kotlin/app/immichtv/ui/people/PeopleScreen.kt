@@ -2,7 +2,11 @@ package app.immichtv.ui.people
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,13 +14,27 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -28,16 +46,33 @@ import app.immichtv.core.media.MediaUrls
 import app.immichtv.ui.common.Load
 import app.immichtv.ui.common.LoadContent
 import app.immichtv.ui.common.countLabel
-import app.immichtv.ui.components.FocusGrid
+import app.immichtv.ui.components.AppIcons
 import app.immichtv.ui.components.FocusCard
 import app.immichtv.ui.components.MessageState
 import app.immichtv.ui.components.TopLevelScaffold
 import app.immichtv.ui.components.TopTab
+import app.immichtv.ui.components.rememberFocusMemory
+import app.immichtv.ui.components.requestFocusWhenReady
 import app.immichtv.ui.theme.Dimens
 import app.immichtv.ui.theme.ImmichColors
-import coil3.compose.AsyncImage
 
-/** The People tab: slate panels with a round face and the name, four per row (Amazon Photos style). */
+private const val COLUMNS = 4
+private const val HIDDEN_ALPHA = 0.45f
+
+/**
+ * The People tab: slate panels with a round face and the name, four per row (Amazon Photos style). Favorites come
+ * first, then named people, then people without a name ([orderPeople]); a star marks a favorite and a hidden person
+ * is dimmed. OK opens the person's photos; Menu, or holding OK, opens their options.
+ *
+ * @param state the people to show, in order (see [PeopleViewModel.State.list])
+ * @param showHidden whether hidden people are in [state]; [onShowHiddenChange] switches it. The switch is only offered
+ *   when there are hidden people ([hiddenCount]) or they are shown, and when [onShowHiddenChange] is set
+ * @param unnamedCount how many people the naming flow would ask about; [onNamePeople] opens it, and its button only
+ *   shows while this is above zero
+ * @param onPersonOptions the user asked for the options of a person; null turns the gesture off
+ * @param focusPerson a person to move focus to as soon as it is free again (after a panel closed), by id; call
+ *   [onFocusPersonHandled] once done. A person that is gone is ignored
+ */
 @Composable
 fun PeopleScreen(
     state: Load<List<PersonItem>>,
@@ -47,6 +82,14 @@ fun PeopleScreen(
     onSearch: () -> Unit,
     onSettings: () -> Unit,
     onOpenPerson: (PersonItem) -> Unit,
+    showHidden: Boolean = false,
+    hiddenCount: Int = 0,
+    unnamedCount: Int = 0,
+    onShowHiddenChange: ((Boolean) -> Unit)? = null,
+    onNamePeople: (() -> Unit)? = null,
+    onPersonOptions: ((PersonItem) -> Unit)? = null,
+    focusPerson: String? = null,
+    onFocusPersonHandled: () -> Unit = {},
 ) {
     val people = (state as? Load.Loaded)?.value
     TopLevelScaffold(
@@ -57,21 +100,31 @@ fun PeopleScreen(
         trailingText = people?.takeIf { it.isNotEmpty() }?.let { countLabel(R.plurals.immich_people_count, it.size) },
     ) {
         LoadContent(state, onRetry, stringResource(R.string.error_loading), stringResource(R.string.retry)) { list ->
-            if (list.isEmpty()) {
-                MessageState(stringResource(R.string.immich_no_people_found), Modifier)
-            } else {
-                FocusGrid(
-                    items = list,
-                    keyOf = { it.id },
-                    columns = 4,
-                    spacing = 8.dp,
-                    contentPadding = PaddingValues(horizontal = Dimens.ScreenPaddingHorizontal, vertical = 10.dp),
-                ) { person, focus ->
-                    PersonPanel(
-                        faceUrl = media.personThumbnail(person.id),
-                        name = person.name.ifBlank { stringResource(R.string.immich_unknown) },
-                        modifier = focus,
-                        onClick = { onOpenPerson(person) },
+            Column(Modifier.fillMaxSize()) {
+                val canNamePeople = onNamePeople != null && unnamedCount > 0
+                val canToggleHidden = onShowHiddenChange != null && (hiddenCount > 0 || showHidden)
+                if (canNamePeople || canToggleHidden) {
+                    PeopleActions(
+                        unnamedCount = unnamedCount.takeIf { canNamePeople },
+                        onNamePeople = onNamePeople,
+                        showHidden = showHidden.takeIf { canToggleHidden },
+                        hiddenCount = hiddenCount,
+                        onShowHiddenChange = onShowHiddenChange,
+                        showsOptionsHint = onPersonOptions != null && list.isNotEmpty(),
+                        focusFirst = list.isEmpty(),
+                    )
+                }
+                if (list.isEmpty()) {
+                    MessageState(stringResource(R.string.immich_no_people_found), Modifier.fillMaxWidth().weight(1f))
+                } else {
+                    PeopleGrid(
+                        people = list,
+                        media = media,
+                        onOpenPerson = onOpenPerson,
+                        onPersonOptions = onPersonOptions,
+                        focusPerson = focusPerson,
+                        onFocusPersonHandled = onFocusPersonHandled,
+                        modifier = Modifier.weight(1f),
                     )
                 }
             }
@@ -79,28 +132,163 @@ fun PeopleScreen(
     }
 }
 
+/** The buttons above the grid: the naming flow and the switch for hidden people, and a hint about the options gesture. */
 @Composable
-private fun PersonPanel(faceUrl: String, name: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun PeopleActions(
+    unnamedCount: Int?,
+    onNamePeople: (() -> Unit)?,
+    showHidden: Boolean?,
+    hiddenCount: Int,
+    onShowHiddenChange: ((Boolean) -> Unit)?,
+    showsOptionsHint: Boolean,
+    focusFirst: Boolean,
+) {
+    val firstFocus = remember { FocusRequester() }
+    if (focusFirst) LaunchedEffect(Unit) { firstFocus.requestFocusWhenReady() }
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Dimens.ScreenPaddingHorizontal, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // Without any person to focus (everybody is hidden) the first button takes initial focus.
+        val firstButton = if (focusFirst) Modifier.focusRequester(firstFocus) else Modifier
+        if (unnamedCount != null && onNamePeople != null) {
+            PeopleChip(
+                icon = AppIcons.Edit,
+                label = stringResource(R.string.people_name_people_count, unnamedCount),
+                onClick = onNamePeople,
+                modifier = firstButton,
+            )
+        }
+        if (showHidden != null && onShowHiddenChange != null) {
+            PeopleChip(
+                icon = if (showHidden) AppIcons.Visibility else PeopleIcons.VisibilityOff,
+                label = stringResource(R.string.immich_show_hidden_people) + if (hiddenCount > 0) " ($hiddenCount)" else "",
+                value = stringResource(if (showHidden) R.string.settings_on else R.string.settings_off),
+                onClick = { onShowHiddenChange(!showHidden) },
+                modifier = if (unnamedCount == null) firstButton else Modifier,
+            )
+        }
+        Box(Modifier.weight(1f))
+        if (showsOptionsHint) {
+            Text(stringResource(R.string.people_options_hint), fontSize = 12.sp, color = ImmichColors.TextSecondary, maxLines = 1)
+        }
+    }
+}
+
+/** A pill-shaped button like the header actions of detail screens; [value] shows the state of a switch. */
+@Composable
+private fun PeopleChip(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, value: String? = null) {
+    var focused by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(20.dp)
+    Row(
+        modifier = modifier
+            .background(if (focused) Color.White.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.10f), shape)
+            .then(if (focused) Modifier.border(2.dp, ImmichColors.FocusOutline, shape) else Modifier)
+            .onFocusChanged { focused = it.isFocused }
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Image(icon, contentDescription = null, colorFilter = ColorFilter.tint(ImmichColors.Primary), modifier = Modifier.size(20.dp))
+        Text(label, fontSize = 15.sp, color = ImmichColors.TextPrimary, maxLines = 1)
+        if (value != null) Text(value, fontSize = 15.sp, color = ImmichColors.Primary, maxLines = 1)
+    }
+}
+
+/**
+ * The grid of person panels. It behaves like `FocusGrid` (first panel focused when the tab opens, focus restored when
+ * coming back) and can also move focus to a given person once it is free ([focusPerson]), scrolling there if needed:
+ * a person who was edited may have moved far from where they were.
+ */
+@Composable
+private fun PeopleGrid(
+    people: List<PersonItem>,
+    media: MediaUrls,
+    onOpenPerson: (PersonItem) -> Unit,
+    onPersonOptions: ((PersonItem) -> Unit)?,
+    focusPerson: String?,
+    onFocusPersonHandled: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val memory = rememberFocusMemory()
+    val gridState: LazyGridState = rememberLazyGridState()
+    val wanted = remember { FocusRequester() }
+    LaunchedEffect(Unit) { memory.requestInitialFocus() }
+    LaunchedEffect(focusPerson, people) {
+        val id = focusPerson ?: return@LaunchedEffect
+        val index = people.indexOfFirst { it.id == id }
+        if (index < 0) {
+            onFocusPersonHandled()
+            return@LaunchedEffect
+        }
+        if (gridState.layoutInfo.visibleItemsInfo.none { it.index == index }) gridState.scrollToItem(index)
+        if (wanted.requestFocusWhenReady()) onFocusPersonHandled()
+    }
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(COLUMNS),
+        state = gridState,
+        modifier = modifier,
+        contentPadding = PaddingValues(horizontal = Dimens.ScreenPaddingHorizontal, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        itemsIndexed(people, key = { _, person -> person.id }) { index, person ->
+            val tracking = memory.track(person.id, isFirst = index == 0)
+            PersonPanel(
+                person = person,
+                faceUrl = media.personThumbnail(person.id),
+                onClick = { onOpenPerson(person) },
+                onOptions = onPersonOptions?.let { open -> { open(person) } },
+                modifier = if (person.id == focusPerson) tracking.focusRequester(wanted) else tracking,
+            )
+        }
+    }
+}
+
+/** One person: round face and name on a slate panel; a star in the corner for a favorite, dimmed while hidden. */
+@Composable
+private fun PersonPanel(person: PersonItem, faceUrl: String, onClick: () -> Unit, onOptions: (() -> Unit)?, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(6.dp)
     FocusCard(
         onClick = onClick,
-        shape = RoundedCornerShape(6.dp),
+        shape = shape,
         modifier = modifier
             .fillMaxWidth()
             .height(78.dp)
-            .background(ImmichColors.Surface, RoundedCornerShape(6.dp)),
+            .background(ImmichColors.Surface, shape)
+            .then(if (onOptions != null) Modifier.optionsKeys(onOptions) else Modifier),
     ) {
         Row(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .then(if (person.isHidden) Modifier.alpha(HIDDEN_ALPHA) else Modifier)
+                .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            AsyncImage(
-                model = faceUrl,
+            PersonFace(faceUrl, 56.dp)
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    personName(person),
+                    fontSize = 17.sp,
+                    color = ImmichColors.TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (person.isHidden) {
+                    Text(stringResource(R.string.people_hidden), fontSize = 12.sp, color = ImmichColors.TextSecondary, maxLines = 1)
+                }
+            }
+        }
+        if (person.isFavorite) {
+            Image(
+                imageVector = PeopleIcons.Star,
                 contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.size(56.dp).clip(CircleShape).background(ImmichColors.SurfaceVariant),
+                colorFilter = ColorFilter.tint(ImmichColors.Primary),
+                modifier = Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 8.dp).size(16.dp),
             )
-            Text(name, fontSize = 17.sp, color = ImmichColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

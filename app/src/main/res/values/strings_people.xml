@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings of the people screens that Immich's own translations do not have. Labels Immich does have (immich_people,
+     immich_change_name, immich_add_a_name, immich_favorite, immich_hide_person, immich_show_hidden_people, immich_select_person,
+     immich_create_new_person, immich_person_birthdate, immich_age_years, ...) are used straight from the generated
+     immich_strings.xml. -->
+<resources>
+    <!-- People tab -->
+    <string name="people_name_people">Name people</string>
+    <string name="people_name_people_count">Name people · %1$d</string>
+    <string name="people_hidden">Hidden</string>
+    <string name="people_options_hint">Menu or hold OK: options</string>
+
+    <!-- Options of a person -->
+    <string name="people_add_birthday">Add a birthday</string>
+    <string name="people_edit_birthday">Edit birthday</string>
+    <string name="people_birthday">Birthday</string>
+    <string name="people_day">Day</string>
+    <string name="people_month">Month</string>
+    <string name="people_year">Year</string>
+    <string name="people_birthday_hint">▲ ▼ change · ◀ ▶ next · OK save</string>
+    <string name="people_merge_into">Merge into another person</string>
+    <string name="people_merge">Merge</string>
+    <string name="people_merge_confirm">All photos of %1$s move to %2$s and %1$s is removed. This cannot be undone.</string>
+    <string name="people_merging">Merging…</string>
+    <string name="people_msg_name_saved">Name saved</string>
+    <string name="people_msg_name_removed">Name removed</string>
+    <string name="people_msg_hidden">Person hidden</string>
+    <string name="people_msg_shown">Person shown again</string>
+    <string name="people_msg_birthday_saved">Birthday saved</string>
+    <string name="people_msg_birthday_removed">Birthday removed</string>
+    <string name="people_msg_merged">Merged into %1$s</string>
+    <string name="people_msg_merged_generic">People merged</string>
+
+    <!-- Name people -->
+    <string name="people_naming_progress">%1$d of %2$d</string>
+    <string name="people_naming_prompt">Who is this?</string>
+    <string name="people_naming_skip">Skip</string>
+    <string name="people_naming_finished">That was everybody.</string>
+    <string name="people_naming_none">Everybody has a name already.</string>
+    <plurals name="people_naming_named">
+        <item quantity="one">%1$d person named</item>
+        <item quantity="other">%1$d people named</item>
+    </plurals>
+
+    <!-- Faces in a photo -->
+    <string name="people_edit_faces">Edit faces</string>
+    <string name="people_faces_hint">◀ ▶ face · OK change person · Back close</string>
+    <string name="people_faces_none">No faces were found in this photo.</string>
+    <string name="people_face_unassigned">Unassigned</string>
+    <string name="people_msg_face_assigned">Assigned to %1$s</string>
+    <string name="people_msg_face_assigned_generic">Face assigned</string>
+    <string name="people_msg_face_created">Created %1$s</string>
+
+    <!-- Use as person photo -->
+    <string name="people_use_as_photo">Use as person photo</string>
+    <string name="people_photo_whose">Whose picture should this photo be?</string>
+    <string name="people_photo_nobody">Nobody was recognised in this photo.</string>
+    <string name="people_msg_photo_updated">Picture of %1$s updated</string>
+    <string name="people_msg_photo_updated_generic">Picture updated</string>
+</resources>
