@@ -51,6 +51,7 @@ import app.immichtv.ui.login.LoginScreen
 import app.immichtv.ui.login.LoginViewModel
 import app.immichtv.ui.map.MapScreenHost
 import app.immichtv.ui.people.NamePeopleHost
+import app.immichtv.ui.people.PeopleScreen
 import app.immichtv.ui.people.PeopleScreenHost
 import app.immichtv.ui.people.PersonDetailHost
 import app.immichtv.ui.photos.TopSourceScreen
@@ -207,22 +208,42 @@ fun MainNav(container: AppContainer, services: SessionServices) {
                 onOpenAlbum = { nav.navigate(CollectionRoute(Collections.ALBUM + it.id, it.name)) },
                 services = services,
                 onAlbumCreated = { nav.navigate(CollectionRoute(Collections.ALBUM + it.id, it.name)) },
+                canCreate = BuildConfig.MANAGE_ENABLED,
             )
         }
 
         composable<PeopleRoute> {
-            PeopleScreenHost(
-                services = services,
-                onTab = onTab,
-                onSearch = onSearch,
-                onSettings = onSettings,
-                onOpenPerson = { nav.navigate(CollectionRoute(Collections.PERSON + it.id, it.name.ifBlank { "?" })) },
-                onNamePeople = { nav.navigate(NamePeopleRoute) },
-            )
+            if (BuildConfig.MANAGE_ENABLED) {
+                PeopleScreenHost(
+                    services = services,
+                    onTab = onTab,
+                    onSearch = onSearch,
+                    onSettings = onSettings,
+                    onOpenPerson = { nav.navigate(CollectionRoute(Collections.PERSON + it.id, it.name.ifBlank { "?" })) },
+                    onNamePeople = { nav.navigate(NamePeopleRoute) },
+                )
+            } else {
+                // View-only: the plain list of everyone who is not hidden, without the options and naming flow.
+                val viewModel: LoaderViewModel<List<app.immichtv.core.data.PersonItem>> = viewModel(
+                    factory = viewModelFactory { initializer { LoaderViewModel { repo.allPeople(withHidden = false) } } },
+                )
+                val state by viewModel.state.collectAsStateWithLifecycle()
+                PeopleScreen(
+                    state = state,
+                    media = services.media,
+                    onRetry = viewModel::reload,
+                    onTab = onTab,
+                    onSearch = onSearch,
+                    onSettings = onSettings,
+                    onOpenPerson = { nav.navigate(CollectionRoute(Collections.PERSON + it.id, it.name.ifBlank { "?" })) },
+                )
+            }
         }
 
-        composable<NamePeopleRoute> {
-            NamePeopleHost(services = services, onClose = { nav.popBackStack() })
+        if (BuildConfig.MANAGE_ENABLED) {
+            composable<NamePeopleRoute> {
+                NamePeopleHost(services = services, onClose = { nav.popBackStack() })
+            }
         }
 
         composable<PlacesRoute> {
@@ -248,6 +269,7 @@ fun MainNav(container: AppContainer, services: SessionServices) {
                 onSearch = onSearch,
                 onSettings = onSettings,
                 showMap = BuildConfig.MAP_ENABLED && capabilities.map,
+                manage = BuildConfig.MANAGE_ENABLED,
                 onOpen = { entry ->
                     when (entry) {
                         LibraryEntry.Favorites -> nav.navigate(CollectionRoute(Collections.FAVORITES, entry.id))
@@ -276,9 +298,11 @@ fun MainNav(container: AppContainer, services: SessionServices) {
             )
         }
 
-        composable<SharedLinksRoute> { SharedLinksHost(services) }
+        if (BuildConfig.MANAGE_ENABLED) {
+            composable<SharedLinksRoute> { SharedLinksHost(services) }
 
-        composable<PartnersRoute> { PartnersHost(services) }
+            composable<PartnersRoute> { PartnersHost(services) }
+        }
 
         // A SurfaceView does not follow its parent's alpha, so the map must not be faded in or out.
         composable<MapRoute>(
@@ -303,8 +327,10 @@ fun MainNav(container: AppContainer, services: SessionServices) {
             val viewModel: SourceViewModel = viewModel(
                 factory = viewModelFactory { initializer { SourceViewModel(registry) { scope -> Collections.source(route.kind, repo, scope) } } },
             )
-            val title = LibraryEntry.fromId(route.title)?.let { stringResource(it.label) } ?: route.title
             val personId = route.kind.takeIf { it.startsWith(Collections.PERSON) }?.removePrefix(Collections.PERSON)
+            val title = LibraryEntry.fromId(route.title)?.let { stringResource(it.label) }
+                // An unnamed person is passed as "?".
+                ?: if (personId != null && route.title == "?") stringResource(R.string.immich_unknown) else route.title
             val emptyText = when (route.kind) {
                 Collections.FAVORITES -> stringResource(R.string.immich_no_favorites_message)
                 Collections.ARCHIVE -> stringResource(R.string.immich_no_archived_assets_message)
@@ -325,12 +351,13 @@ fun MainNav(container: AppContainer, services: SessionServices) {
                     onSlideshow = if (route.kind == Collections.TRASH) null else {
                         { nav.navigate(SlideshowListRoute(viewModel.source.key, 0)) }
                     },
-                    albumId = route.kind.takeIf { it.startsWith(Collections.ALBUM) }?.removePrefix(Collections.ALBUM),
+                    albumId = route.kind.takeIf { BuildConfig.MANAGE_ENABLED && it.startsWith(Collections.ALBUM) }
+                        ?.removePrefix(Collections.ALBUM),
                     onAlbumGone = { nav.popBackStack() },
                     headerActions = actions,
                 )
             }
-            if (route.kind == Collections.TRASH) {
+            if (BuildConfig.MANAGE_ENABLED && route.kind == Collections.TRASH) {
                 TrashHost(
                     services = services,
                     source = viewModel.source,
@@ -339,7 +366,7 @@ fun MainNav(container: AppContainer, services: SessionServices) {
                     onOpenViewer = openViewer,
                     onRetry = viewModel::refresh,
                 )
-            } else if (personId != null) {
+            } else if (BuildConfig.MANAGE_ENABLED && personId != null) {
                 PersonDetailHost(
                     personId = personId,
                     fallbackTitle = title,

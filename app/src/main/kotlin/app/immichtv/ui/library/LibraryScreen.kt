@@ -48,12 +48,15 @@ enum class LibraryEntry(val id: String, @StringRes val label: Int, val icon: Ima
     Slideshow("slideshow", R.string.immich_slideshow, AppIcons.Slideshow),
     ;
 
+    /** The entries that only exist to change things (restore or empty the bin, manage links and partners). */
+    val managesThings: Boolean get() = this == Trash || this == SharedLinks || this == Partners
+
     companion object {
         fun fromId(id: String): LibraryEntry? = entries.firstOrNull { it.id == id }
     }
 }
 
-/** The Library tab: tiles for everything that is not the plain timeline. */
+/** The Library tab: tiles for everything that is not the plain timeline. [manage] adds the entries that change things. */
 @Composable
 fun LibraryScreen(
     onTab: (TopTab) -> Unit,
@@ -61,8 +64,11 @@ fun LibraryScreen(
     onSettings: () -> Unit,
     onOpen: (LibraryEntry) -> Unit,
     showMap: Boolean = true,
+    manage: Boolean = true,
 ) {
-    val entries = remember(showMap) { LibraryEntry.entries.filter { it != LibraryEntry.Map || showMap } }
+    val entries = remember(showMap, manage) {
+        LibraryEntry.entries.filter { (it != LibraryEntry.Map || showMap) && (manage || !it.managesThings) }
+    }
     TopLevelScaffold(selected = TopTab.Library, onTab = onTab, onSearch = onSearch, onSettings = onSettings) {
         FocusGrid(items = entries, keyOf = { it.id }, columns = 4) { entry, focus ->
             NavTile(

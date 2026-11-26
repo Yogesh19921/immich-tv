@@ -37,13 +37,14 @@ class AppContainer(private val app: Application) {
 
     val sessionStore = SessionStore(app)
 
-    /** Shared by the API, the image loader and the video player. */
+    /** Shared by the API, the image loader and the video player. The view-only build refuses every write. */
     val okHttp: OkHttpClient = HttpClientFactory.create(
         AuthInterceptor(
             currentSession = { sessionStore.currentSession },
             userAgent = userAgent,
             onSessionExpired = { sessionStore.clear() },
         ),
+        readOnly = !BuildConfig.MANAGE_ENABLED,
     )
     private val anonymousClient: OkHttpClient = HttpClientFactory.createAnonymous(userAgent)
 

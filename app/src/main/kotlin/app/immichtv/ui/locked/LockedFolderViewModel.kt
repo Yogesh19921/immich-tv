@@ -67,6 +67,9 @@ sealed interface LockedFolderState {
     /** The server could not be asked (offline, server error). */
     data object Failed : LockedFolderState
 
+    /** The user has no PIN and this build cannot set one up (the view-only build): it has to be done in the Immich app. */
+    data object NoPin : LockedFolderState
+
     /** The PIN pad. [busy] while the server checks what was entered. */
     data class Pad(
         val mode: PadMode,
@@ -90,12 +93,15 @@ sealed interface LockedFolderState {
  *
  * @param newSource creates the list of locked photos; it is registered in [registry] under its own key for the viewer.
  * @param detachedScope runs the request that closes the folder after [viewModelScope] is gone.
+ * @param canSetUpPin false in the view-only build: a user without a PIN then sees [LockedFolderState.NoPin] instead of
+ *   the pad that would create one.
  */
 class LockedFolderViewModel(
     private val backend: LockedFolderBackend,
     private val registry: AssetSourceRegistry,
     private val newSource: (CoroutineScope) -> AssetSource,
     private val detachedScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+    private val canSetUpPin: Boolean = true,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow<LockedFolderState>(LockedFolderState.Loading)
@@ -134,7 +140,8 @@ class LockedFolderViewModel(
         when {
             status.isElevated -> open()
             status.hasPin -> _state.value = LockedFolderState.Pad(PadMode.UNLOCK)
-            else -> _state.value = LockedFolderState.Pad(PadMode.CREATE)
+            canSetUpPin -> _state.value = LockedFolderState.Pad(PadMode.CREATE)
+            else -> _state.value = LockedFolderState.NoPin
         }
     }
 

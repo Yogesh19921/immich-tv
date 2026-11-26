@@ -7,7 +7,8 @@ import java.util.concurrent.TimeUnit
 /** Builds the single OkHttpClient shared by the API, the image loader and the video player. */
 object HttpClientFactory {
 
-    fun create(authInterceptor: AuthInterceptor): OkHttpClient {
+    /** With [readOnly], every request that could change something on the server is refused (see [ReadOnlyInterceptor]). */
+    fun create(authInterceptor: AuthInterceptor, readOnly: Boolean = false): OkHttpClient {
         // A grid of thumbnails fires many small requests; the default of 5 per host would serialize them.
         val dispatcher = Dispatcher().apply {
             maxRequests = 64
@@ -18,6 +19,7 @@ object HttpClientFactory {
             .connectTimeout(10, TimeUnit.SECONDS)
             .readTimeout(60, TimeUnit.SECONDS)
             .writeTimeout(30, TimeUnit.SECONDS)
+            .apply { if (readOnly) addInterceptor(ReadOnlyInterceptor()) }
             .addInterceptor(authInterceptor)
             .build()
     }

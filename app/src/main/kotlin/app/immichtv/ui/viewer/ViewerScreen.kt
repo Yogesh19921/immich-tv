@@ -58,6 +58,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Text
+import app.immichtv.BuildConfig
 import app.immichtv.R
 import app.immichtv.core.data.AlbumItem
 import app.immichtv.core.data.AssetItem
@@ -371,7 +372,7 @@ private fun PanelHost(
             onOpenPerson = onOpenPerson,
             onOpenAlbum = onOpenAlbum,
             onShowOnMap = onShowOnMap,
-            onEditFaces = if (viewModel.services.capabilities.value.facialRecognition && !item.isVideo) {
+            onEditFaces = if (BuildConfig.MANAGE_ENABLED && viewModel.services.capabilities.value.facialRecognition && !item.isVideo) {
                 { viewModel.showPanel(ViewerPanel.EditFaces) }
             } else {
                 null
@@ -470,74 +471,86 @@ private fun buildOptions(
         }
         if (context == ViewerContext.Trash) {
             add(PanelAction(AppIcons.Info, stringResource(R.string.immich_info)) { onOpenInfo(item) })
-            add(PanelAction(AppIcons.Restore, stringResource(R.string.immich_restore)) { viewModel.restore(item) })
-            add(
-                PanelAction(AppIcons.Delete, stringResource(R.string.immich_delete_permanently), destructive = true) {
-                    viewModel.showPanel(ViewerPanel.Confirm(ConfirmAction.DELETE_PERMANENTLY))
-                },
-            )
-        } else {
-            add(
-                PanelAction(
-                    AppIcons.Favorite,
-                    stringResource(if (item.isFavorite) R.string.immich_unfavorite else R.string.immich_favorite),
-                ) { viewModel.toggleFavorite(item) },
-            )
-            add(PanelAction(AppIcons.Info, stringResource(R.string.immich_info)) { onOpenInfo(item) })
-            if (!item.isVideo && personIdOfSourceKey(viewModel.sourceKey) != null && viewModel.services.capabilities.value.facialRecognition) {
-                add(PanelAction(PeopleIcons.Face, stringResource(R.string.people_use_as_photo)) { viewModel.showPanel(ViewerPanel.PersonPhoto) })
-            }
-            if (context != ViewerContext.Locked) {
-                add(PanelAction(AppIcons.PhotoLibrary, stringResource(R.string.immich_add_to_album)) { viewModel.showPanel(ViewerPanel.AlbumPicker) })
-            }
-            if (context is ViewerContext.Album) {
-                val albumOptions by viewModel.albumOptions.collectAsStateWithLifecycle()
-                if (albumOptions.comments) {
-                    add(PanelAction(AlbumIcons.Comment, stringResource(R.string.albums_comments)) { viewModel.showPanel(ViewerPanel.Comments) })
-                }
-                if (albumOptions.setCover) {
-                    add(PanelAction(AppIcons.Photo, stringResource(R.string.immich_set_as_album_cover)) { viewModel.setAlbumCover(item) })
-                }
+            if (BuildConfig.MANAGE_ENABLED) {
+                add(PanelAction(AppIcons.Restore, stringResource(R.string.immich_restore)) { viewModel.restore(item) })
                 add(
-                    PanelAction(AppIcons.Close, stringResource(R.string.immich_remove_from_album)) {
-                        viewModel.showPanel(ViewerPanel.Confirm(ConfirmAction.REMOVE_FROM_ALBUM))
+                    PanelAction(AppIcons.Delete, stringResource(R.string.immich_delete_permanently), destructive = true) {
+                        viewModel.showPanel(ViewerPanel.Confirm(ConfirmAction.DELETE_PERMANENTLY))
                     },
                 )
             }
-            add(
-                PanelAction(AppIcons.Label, stringResource(R.string.immich_tags)) {
-                    viewModel.loadTags()
-                    viewModel.loadInfo(item.id)
-                    viewModel.showPanel(ViewerPanel.Tags)
-                },
-            )
-            add(
-                PanelAction(AppIcons.Edit, stringResource(R.string.viewer_edit_description)) {
-                    viewModel.loadInfo(item.id)
-                    viewModel.showPanel(ViewerPanel.Description)
-                },
-            )
-            if (item.stackId != null && item.stackCount > 1) {
-                add(PanelAction(AppIcons.Layers, stringResource(R.string.viewer_view_stack)) { onViewStack(item) })
-                add(PanelAction(AppIcons.Layers, stringResource(R.string.viewer_unstack)) { viewModel.showPanel(ViewerPanel.Confirm(ConfirmAction.UNSTACK)) })
-            }
-            if (context == ViewerContext.Locked) {
-                add(PanelAction(AppIcons.Lock, stringResource(R.string.immich_remove_from_locked_folder)) { viewModel.removeFromLockedFolder(item) })
-            } else {
-                val archived = context == ViewerContext.Archive
+        } else {
+            // Everything that changes the photo is only offered by the build that can change things; the view-only
+            // build keeps Play, Slideshow, Info and View stack.
+            if (BuildConfig.MANAGE_ENABLED) {
                 add(
                     PanelAction(
-                        AppIcons.Archive,
-                        stringResource(if (archived) R.string.immich_unarchive else R.string.immich_archive),
-                    ) { viewModel.setArchived(item, archived = !archived) },
+                        AppIcons.Favorite,
+                        stringResource(if (item.isFavorite) R.string.immich_unfavorite else R.string.immich_favorite),
+                    ) { viewModel.toggleFavorite(item) },
                 )
-                add(PanelAction(AppIcons.Lock, stringResource(R.string.immich_move_to_locked_folder)) { viewModel.moveToLockedFolder(item) })
             }
-            add(
-                PanelAction(AppIcons.Delete, stringResource(R.string.immich_delete), destructive = true) {
-                    viewModel.showPanel(ViewerPanel.Confirm(ConfirmAction.TRASH))
-                },
-            )
+            add(PanelAction(AppIcons.Info, stringResource(R.string.immich_info)) { onOpenInfo(item) })
+            if (BuildConfig.MANAGE_ENABLED) {
+                if (!item.isVideo && personIdOfSourceKey(viewModel.sourceKey) != null && viewModel.services.capabilities.value.facialRecognition) {
+                    add(PanelAction(PeopleIcons.Face, stringResource(R.string.people_use_as_photo)) { viewModel.showPanel(ViewerPanel.PersonPhoto) })
+                }
+                if (context != ViewerContext.Locked) {
+                    add(PanelAction(AppIcons.PhotoLibrary, stringResource(R.string.immich_add_to_album)) { viewModel.showPanel(ViewerPanel.AlbumPicker) })
+                }
+                if (context is ViewerContext.Album) {
+                    val albumOptions by viewModel.albumOptions.collectAsStateWithLifecycle()
+                    if (albumOptions.comments) {
+                        add(PanelAction(AlbumIcons.Comment, stringResource(R.string.albums_comments)) { viewModel.showPanel(ViewerPanel.Comments) })
+                    }
+                    if (albumOptions.setCover) {
+                        add(PanelAction(AppIcons.Photo, stringResource(R.string.immich_set_as_album_cover)) { viewModel.setAlbumCover(item) })
+                    }
+                    add(
+                        PanelAction(AppIcons.Close, stringResource(R.string.immich_remove_from_album)) {
+                            viewModel.showPanel(ViewerPanel.Confirm(ConfirmAction.REMOVE_FROM_ALBUM))
+                        },
+                    )
+                }
+                add(
+                    PanelAction(AppIcons.Label, stringResource(R.string.immich_tags)) {
+                        viewModel.loadTags()
+                        viewModel.loadInfo(item.id)
+                        viewModel.showPanel(ViewerPanel.Tags)
+                    },
+                )
+                add(
+                    PanelAction(AppIcons.Edit, stringResource(R.string.viewer_edit_description)) {
+                        viewModel.loadInfo(item.id)
+                        viewModel.showPanel(ViewerPanel.Description)
+                    },
+                )
+            }
+            if (item.stackId != null && item.stackCount > 1) {
+                add(PanelAction(AppIcons.Layers, stringResource(R.string.viewer_view_stack)) { onViewStack(item) })
+                if (BuildConfig.MANAGE_ENABLED) {
+                    add(PanelAction(AppIcons.Layers, stringResource(R.string.viewer_unstack)) { viewModel.showPanel(ViewerPanel.Confirm(ConfirmAction.UNSTACK)) })
+                }
+            }
+            if (BuildConfig.MANAGE_ENABLED) {
+                if (context == ViewerContext.Locked) {
+                    add(PanelAction(AppIcons.Lock, stringResource(R.string.immich_remove_from_locked_folder)) { viewModel.removeFromLockedFolder(item) })
+                } else {
+                    val archived = context == ViewerContext.Archive
+                    add(
+                        PanelAction(
+                            AppIcons.Archive,
+                            stringResource(if (archived) R.string.immich_unarchive else R.string.immich_archive),
+                        ) { viewModel.setArchived(item, archived = !archived) },
+                    )
+                    add(PanelAction(AppIcons.Lock, stringResource(R.string.immich_move_to_locked_folder)) { viewModel.moveToLockedFolder(item) })
+                }
+                add(
+                    PanelAction(AppIcons.Delete, stringResource(R.string.immich_delete), destructive = true) {
+                        viewModel.showPanel(ViewerPanel.Confirm(ConfirmAction.TRASH))
+                    },
+                )
+            }
         }
     }
 }

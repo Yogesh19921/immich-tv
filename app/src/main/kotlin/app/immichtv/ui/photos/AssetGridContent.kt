@@ -39,6 +39,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.tv.material3.Text
 import app.immichtv.R
+import app.immichtv.BuildConfig
 import app.immichtv.core.data.AssetListSnapshot
 import app.immichtv.core.data.AssetSource
 import app.immichtv.core.data.TimelineState
@@ -107,7 +108,7 @@ fun AssetGridContent(
     // Where to put focus: the start position or a chip jump target.
     var focusTarget by remember(source.key) { mutableStateOf<Int?>(startIndex) }
 
-    val selectionModel: SelectionViewModel? = if (services != null) {
+    val selectionModel: SelectionViewModel? = if (BuildConfig.MANAGE_ENABLED && services != null) {
         viewModel(
             key = "selection:${source.key}",
             factory = viewModelFactory {

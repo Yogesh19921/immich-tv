@@ -24,6 +24,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.immichtv.R
+import app.immichtv.BuildConfig
 import app.immichtv.core.data.AssetSource
 import app.immichtv.core.data.TimelineFilter
 import app.immichtv.core.media.MediaUrls
@@ -62,6 +63,7 @@ fun LockedFolderHost(
                     backend = ActionsLockedFolderBackend(services.actions),
                     registry = registry,
                     newSource = { scope -> services.repository.timeline(ViewerContext.LOCKED_KEY, TimelineFilter.locked(), scope) },
+                    canSetUpPin = BuildConfig.MANAGE_ENABLED,
                 )
             }
         },
@@ -112,6 +114,7 @@ fun LockedFolderScreen(
             when (current) {
                 LockedFolderState.Loading -> LoadingState(Modifier.fillMaxSize())
                 LockedFolderState.Failed -> RetryMessage(onRetry = viewModel::load)
+                LockedFolderState.NoPin -> MessageState(stringResource(R.string.view_only_locked_no_pin), Modifier.fillMaxSize())
                 is LockedFolderState.Pad -> PinPadFor(current, viewModel)
                 is LockedFolderState.Unlocked -> Unit
             }

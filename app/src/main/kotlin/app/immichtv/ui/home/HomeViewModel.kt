@@ -3,6 +3,7 @@ package app.immichtv.ui.home
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.immichtv.BuildConfig
 import app.immichtv.core.data.AlbumItem
 import app.immichtv.core.data.AssetItem
 import app.immichtv.core.data.MemoryItem
@@ -62,6 +63,8 @@ class HomeViewModel(private val services: SessionServices) : ViewModel() {
 
     /** Records that a memory was played so it is not offered as new again; failures are not worth telling the user about. */
     fun markMemorySeen(id: String) {
+        // The view-only build never writes, not even this marker.
+        if (!BuildConfig.MANAGE_ENABLED) return
         viewModelScope.launch { runCatching { services.actions.markMemorySeen(id) } }
     }
 

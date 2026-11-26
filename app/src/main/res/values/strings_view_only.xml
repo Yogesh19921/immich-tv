@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Messages of the view-only build (no upstream Immich translation). -->
+    <string name="view_only_locked_no_pin">There is no PIN for the locked folder yet. Set one up in the Immich mobile app, then come back.</string>
+</resources>

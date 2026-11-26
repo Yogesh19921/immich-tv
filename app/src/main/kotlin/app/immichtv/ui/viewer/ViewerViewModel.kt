@@ -3,6 +3,7 @@ package app.immichtv.ui.viewer
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.immichtv.BuildConfig
 import app.immichtv.R
 import app.immichtv.core.data.AlbumItem
 import app.immichtv.core.data.AssetDetails
@@ -57,7 +58,8 @@ class ViewerViewModel(
     val albumOptions: StateFlow<AlbumViewerOptions> = _albumOptions.asStateFlow()
 
     init {
-        (context as? ViewerContext.Album)?.let { album ->
+        // Only the album owner's extras (comments, new cover) need the album; the view-only build offers neither.
+        (context as? ViewerContext.Album)?.takeIf { BuildConfig.MANAGE_ENABLED }?.let { album ->
             viewModelScope.launch {
                 try {
                     _albumOptions.value = AlbumViewerOptions.of(services.repository.album(album.albumId), userId)

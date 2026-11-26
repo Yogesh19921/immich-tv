@@ -22,6 +22,13 @@ val keystoreProps = Properties().apply {
 // BuildConfig.MAP_ENABLED.
 val mapEnabled = providers.gradleProperty("immichtv.map").map { it.toBoolean() }.getOrElse(true)
 
+// The app is view-only by default: it browses and plays but never changes anything on the server (no favourites,
+// archive, delete, albums, people, tags, sharing or multi-select). -Pimmichtv.manage=true (or gradle.properties) builds
+// the editing and management features in as well. With it off, BuildConfig.MANAGE_ENABLED is false, every entry point to
+// those features is guarded by it (R8 then removes the code) and the HTTP client refuses any request that could write
+// (see ReadOnlyInterceptor).
+val manageEnabled = providers.gradleProperty("immichtv.manage").map { it.toBoolean() }.getOrElse(false)
+
 android {
     namespace = "app.immichtv"
     // Compose 1.13 requires API 37.1 or later.
@@ -36,6 +43,7 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         buildConfigField("boolean", "MAP_ENABLED", mapEnabled.toString())
+        buildConfigField("boolean", "MANAGE_ENABLED", manageEnabled.toString())
         ndk {
             // The only targets that matter: 32-bit Fire OS (Fire TV Stick 4K) and 64-bit Android TV.
             // Applies to every native library packaged into the app, not just MapLibre.

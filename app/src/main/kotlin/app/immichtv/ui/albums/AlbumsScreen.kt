@@ -52,6 +52,8 @@ fun AlbumsScreen(
     services: SessionServices? = null,
     onAlbumCreated: (AlbumItem) -> Unit = {},
     preferences: AlbumListPreferences = rememberAlbumListPreferences(),
+    /** False in the view-only build: no Create button (the album filter and "shared by" labels stay). */
+    canCreate: Boolean = true,
 ) {
     AlbumsContent(
         state = state,
@@ -63,7 +65,7 @@ fun AlbumsScreen(
         onSettings = onSettings,
         onOpenAlbum = onOpenAlbum,
         preferences = preferences,
-        createPanel = services?.let { s ->
+        createPanel = services?.takeIf { canCreate }?.let { s ->
             { onCreated, onCancel -> CreateAlbumPanel(s, onCreated, onCancel) }
         },
         onAlbumCreated = onAlbumCreated,
