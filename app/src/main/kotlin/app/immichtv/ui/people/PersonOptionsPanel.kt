@@ -1,6 +1,7 @@
 package app.immichtv.ui.people
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -9,6 +10,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,7 +72,8 @@ fun PersonOptionsPanel(
 ) {
     var step by remember(person?.id) { mutableStateOf<OptionsStep>(OptionsStep.Menu) }
     val merging by editor.merging.collectAsStateWithLifecycle()
-    LaunchedEffect(editor) { editor.merged.collect { onMerged(it) } }
+    val currentOnMerged by rememberUpdatedState(onMerged)
+    LaunchedEffect(editor) { editor.merged.collect { currentOnMerged(it) } }
 
     PanelOverlay(
         visible = person != null,
@@ -85,63 +88,86 @@ fun PersonOptionsPanel(
         returnFocusTo = returnFocusTo,
     ) {
         if (person != null) {
-            when (val current = step) {
-                OptionsStep.Menu -> MenuPanel(
+            Box(Modifier.trapFocus()) {
+                OptionsStepContent(
+                    step = step,
                     person = person,
                     media = media,
-                    onRename = { step = OptionsStep.Rename },
-                    onFavorite = {
-                        editor.setFavorite(person, !person.isFavorite)
-                        onDismiss()
-                    },
-                    onHide = {
-                        editor.setHidden(person, !person.isHidden)
-                        onDismiss()
-                    },
-                    onBirthday = { step = OptionsStep.Birthday },
-                    onMerge = {
-                        editor.loadMergeTargets(person.id)
-                        step = OptionsStep.MergePick
-                    },
-                )
-                OptionsStep.Rename -> RenamePanel(
-                    person = person,
-                    onSave = { name ->
-                        editor.rename(person, name)
-                        onDismiss()
-                    },
-                    onCancel = { step = OptionsStep.Menu },
-                )
-                OptionsStep.Birthday -> BirthdayPickerPanel(
-                    initial = person.birthDate,
-                    onSave = { date ->
-                        editor.setBirthDate(person, date)
-                        onDismiss()
-                    },
-                    onClear = {
-                        editor.setBirthDate(person, null)
-                        onDismiss()
-                    },
-                )
-                OptionsStep.MergePick -> {
-                    val targets by editor.mergeTargets.collectAsStateWithLifecycle()
-                    PersonPickerPanel(
-                        title = stringResource(R.string.people_merge_into),
-                        people = targets,
-                        media = media,
-                        onPick = { step = OptionsStep.MergeConfirm(it) },
-                        onRetry = { editor.loadMergeTargets(person.id) },
-                    )
-                }
-                is OptionsStep.MergeConfirm -> MergeConfirmPanel(
-                    source = person,
-                    target = current.target,
+                    editor = editor,
                     merging = merging,
-                    onConfirm = { editor.merge(person, current.target) },
-                    onCancel = { step = OptionsStep.MergePick },
+                    onStep = { step = it },
+                    onDismiss = onDismiss,
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun OptionsStepContent(
+    step: OptionsStep,
+    person: PersonItem,
+    media: MediaUrls,
+    editor: PersonEditor,
+    merging: Boolean,
+    onStep: (OptionsStep) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    when (step) {
+        OptionsStep.Menu -> MenuPanel(
+            person = person,
+            media = media,
+            onRename = { onStep(OptionsStep.Rename) },
+            onFavorite = {
+                editor.setFavorite(person, !person.isFavorite)
+                onDismiss()
+            },
+            onHide = {
+                editor.setHidden(person, !person.isHidden)
+                onDismiss()
+            },
+            onBirthday = { onStep(OptionsStep.Birthday) },
+            onMerge = {
+                editor.loadMergeTargets(person.id)
+                onStep(OptionsStep.MergePick)
+            },
+        )
+        OptionsStep.Rename -> RenamePanel(
+            person = person,
+            onSave = { name ->
+                editor.rename(person, name)
+                onDismiss()
+            },
+            onCancel = { onStep(OptionsStep.Menu) },
+        )
+        OptionsStep.Birthday -> BirthdayPickerPanel(
+            initial = person.birthDate,
+            onSave = { date ->
+                editor.setBirthDate(person, date)
+                onDismiss()
+            },
+            onClear = {
+                editor.setBirthDate(person, null)
+                onDismiss()
+            },
+        )
+        OptionsStep.MergePick -> {
+            val targets by editor.mergeTargets.collectAsStateWithLifecycle()
+            PersonPickerPanel(
+                title = stringResource(R.string.people_merge_into),
+                people = targets,
+                media = media,
+                onPick = { onStep(OptionsStep.MergeConfirm(it)) },
+                onRetry = { editor.loadMergeTargets(person.id) },
+            )
+        }
+        is OptionsStep.MergeConfirm -> MergeConfirmPanel(
+            source = person,
+            target = step.target,
+            merging = merging,
+            onConfirm = { editor.merge(person, step.target) },
+            onCancel = { onStep(OptionsStep.MergePick) },
+        )
     }
 }
 

@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
@@ -179,6 +181,15 @@ private fun PickerList(all: List<PersonItem>, media: MediaUrls, onPick: (PersonI
 private class HeldKey {
     var down = false
 }
+
+/**
+ * Keeps D-pad focus inside a panel: a move that would leave it (Left from the first column, Up from the first row) does
+ * nothing, instead of landing on the screen behind the panel, which is still there under the dimmed backdrop. Focus can
+ * still be moved into and out of the panel with a [androidx.compose.ui.focus.FocusRequester].
+ */
+fun Modifier.trapFocus(): Modifier = this
+    .focusProperties { onExit = { cancelFocusChange() } }
+    .focusGroup()
 
 /**
  * The two ways a remote asks for a context menu: the Menu key, and holding OK. [onOptions] runs at once for Menu and, for

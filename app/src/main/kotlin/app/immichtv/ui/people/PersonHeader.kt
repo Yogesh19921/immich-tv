@@ -32,6 +32,7 @@ import app.immichtv.core.media.MediaUrls
 import app.immichtv.di.SessionServices
 import app.immichtv.di.SessionServices.DataKind
 import app.immichtv.ui.common.HeaderAction
+import app.immichtv.ui.common.countLabel
 import app.immichtv.ui.components.AppIcons
 import app.immichtv.ui.theme.ImmichColors
 import java.time.LocalDate
@@ -90,8 +91,11 @@ fun PersonHeaderActions(
 
 /**
  * Wraps a person's own screen: loads the person, provides what its header needs and shows the options panel over it.
- * [content] draws the screen (a `CollectionScreen`) with the [title] to use (the person's name, [fallbackTitle] until it
- * is known) and the header actions to put into the scaffold's actions slot.
+ * [content] draws the screen (a `CollectionScreen`) with
+ * - the [title] to use: the person's name ("Unknown" without one), [fallbackTitle] until the person is loaded,
+ * - a [subtitle] with the number of photos the server counts for the person (null until known), meant as the
+ *   screen's `subtitleFallback` while its own count is still loading,
+ * - the header actions to put into the scaffold's actions slot.
  *
  * @param onMerged the person was merged into [target] and no longer exists: leave their screen (open the target's)
  */
@@ -102,7 +106,7 @@ fun PersonDetailHost(
     services: SessionServices,
     onMerged: (target: PersonItem) -> Unit,
     modifier: Modifier = Modifier,
-    content: @Composable (title: String, headerActions: @Composable () -> Unit) -> Unit,
+    content: @Composable (title: String, subtitle: String?, headerActions: @Composable () -> Unit) -> Unit,
 ) {
     val viewModel: PersonDetailViewModel = viewModel(
         key = "person:$personId",
@@ -116,25 +120,39 @@ fun PersonDetailHost(
             }
         },
     )
+    PersonDetailContent(viewModel, services.media, fallbackTitle, onMerged, modifier, content)
+}
+
+/** [PersonDetailHost] once the view model exists. */
+@Composable
+internal fun PersonDetailContent(
+    viewModel: PersonDetailViewModel,
+    media: MediaUrls,
+    fallbackTitle: String,
+    onMerged: (target: PersonItem) -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable (title: String, subtitle: String?, headerActions: @Composable () -> Unit) -> Unit,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val person = state.person
     var optionsOpen by remember { mutableStateOf(false) }
     val optionsFocus = remember { FocusRequester() }
     val toast by rememberToast(viewModel.editor.messages)
     val title = if (person != null) personName(person) else fallbackTitle
+    val subtitle = state.photoCount?.let { countLabel(R.plurals.immich_items_count, it) }
 
     Box(modifier.fillMaxSize()) {
-        content(title) {
+        content(title, subtitle) {
             PersonHeaderActions(
                 person = person,
-                media = services.media,
+                media = media,
                 onOptions = { optionsOpen = true },
                 optionsFocus = optionsFocus,
             )
         }
         PersonOptionsPanel(
             person = person?.takeIf { optionsOpen },
-            media = services.media,
+            media = media,
             editor = viewModel.editor,
             onDismiss = { optionsOpen = false },
             onMerged = {

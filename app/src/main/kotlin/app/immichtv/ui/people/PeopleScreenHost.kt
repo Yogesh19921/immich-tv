@@ -17,6 +17,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.immichtv.core.data.PersonItem
+import app.immichtv.core.media.MediaUrls
 import app.immichtv.di.SessionServices
 import app.immichtv.di.SessionServices.DataKind
 import app.immichtv.ui.common.Load
@@ -53,19 +54,35 @@ fun PeopleScreenHost(
             }
         },
     )
+    PeopleScreenContent(viewModel, services.media, onTab, onSearch, onSettings, onOpenPerson, onNamePeople, modifier)
+}
+
+/** [PeopleScreenHost] once the view model exists: the screen, the options panel over it and the toast. */
+@Composable
+internal fun PeopleScreenContent(
+    viewModel: PeopleViewModel,
+    media: MediaUrls,
+    onTab: (TopTab) -> Unit,
+    onSearch: () -> Unit,
+    onSettings: () -> Unit,
+    onOpenPerson: (PersonItem) -> Unit,
+    onNamePeople: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val editor = viewModel.editor
     val people = (state.list as? Load.Loaded)?.value.orEmpty()
 
     var optionsFor by remember { mutableStateOf<String?>(null) }
     var neighbor by remember { mutableStateOf<String?>(null) }
-    var focusPerson by remember { mutableStateOf<String?>(null) }
+    var focusPeople by remember { mutableStateOf<List<String>>(emptyList()) }
     val optionsPerson = people.firstOrNull { it.id == optionsFor }
 
-    // After the panel, focus goes back to the person it was opened for, or to the next one when they are gone.
+    // After the panel, focus goes back to the person it was opened for, or to the next one when they are gone (the
+    // screen picks the first of the two that is in the list once the edit has reached it).
     fun closeOptions() {
         val id = optionsFor ?: return
-        focusPerson = if (people.any { it.id == id }) id else neighbor
+        focusPeople = listOfNotNull(id, neighbor)
         optionsFor = null
     }
     // A person who disappears from the list while their options are open (hidden, merged) closes the panel.
@@ -77,7 +94,7 @@ fun PeopleScreenHost(
     Box(modifier.fillMaxSize()) {
         PeopleScreen(
             state = state.list,
-            media = services.media,
+            media = media,
             onRetry = viewModel::reload,
             onTab = onTab,
             onSearch = onSearch,
@@ -92,12 +109,12 @@ fun PeopleScreenHost(
                 neighbor = neighborOf(people, person.id)
                 optionsFor = person.id
             },
-            focusPerson = focusPerson,
-            onFocusPersonHandled = { focusPerson = null },
+            focusPeople = focusPeople,
+            onFocusPeopleHandled = { focusPeople = emptyList() },
         )
         PersonOptionsPanel(
             person = optionsPerson,
-            media = services.media,
+            media = media,
             editor = editor,
             onDismiss = ::closeOptions,
             onMerged = { closeOptions() },

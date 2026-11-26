@@ -38,6 +38,7 @@ import androidx.tv.material3.Text
 import app.immichtv.R
 import app.immichtv.core.data.PersonItem
 import app.immichtv.core.data.actions.AssetFace
+import app.immichtv.core.media.MediaUrls
 import app.immichtv.di.SessionServices
 import app.immichtv.di.SessionServices.DataKind
 import app.immichtv.ui.common.Load
@@ -84,6 +85,18 @@ fun FaceEditorHost(
             }
         },
     )
+    FaceEditorContent(viewModel, assetId, services.media, onClose, modifier)
+}
+
+/** [FaceEditorHost] once the view model exists. */
+@Composable
+internal fun FaceEditorContent(
+    viewModel: FaceEditorViewModel,
+    assetId: String,
+    media: MediaUrls,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val people by viewModel.people.collectAsStateWithLifecycle()
     val toast by rememberToast(viewModel.messages)
@@ -122,32 +135,38 @@ fun FaceEditorHost(
             state.faces is Load.Loading -> LoadingState(Modifier.fillMaxSize())
             state.faces is Load.Failed -> FaceMessage(stringResource(R.string.error_loading), stringResource(R.string.retry), viewModel::load)
             faces.isNullOrEmpty() -> FaceMessage(stringResource(R.string.people_faces_none))
-            else -> FaceEditorOverlay(assetId, services.media, faces, state.selected)
+            else -> FaceEditorOverlay(assetId, media, faces, state.selected)
         }
 
+        // Read the state here, not inside the panel's content: the content is kept while the panel slides out.
         val face = state.face
-        PanelOverlay(visible = state.panel != FaceEditorViewModel.Panel.NONE && face != null, onDismiss = { viewModel.back() }) {
+        val panel = state.panel
+        val busy = state.busy
+        val pickable = people.without(face?.personId)
+        PanelOverlay(visible = panel != FaceEditorViewModel.Panel.NONE && face != null, onDismiss = { viewModel.back() }) {
             if (face != null) {
-                when (state.panel) {
-                    FaceEditorViewModel.Panel.NONE -> Unit
-                    FaceEditorViewModel.Panel.ACTIONS -> FaceActionsPanel(
-                        face = face,
-                        onChoose = viewModel::showPicker,
-                        onCreate = viewModel::showNewPerson,
-                        onClose = { viewModel.back() },
-                    )
-                    FaceEditorViewModel.Panel.PICK -> PersonPickerPanel(
-                        title = stringResource(R.string.immich_select_person),
-                        people = people.without(face.personId),
-                        media = services.media,
-                        onPick = viewModel::assign,
-                        onRetry = viewModel::loadPeople,
-                    )
-                    FaceEditorViewModel.Panel.NEW_PERSON -> NewPersonPanel(
-                        busy = state.busy,
-                        onCreate = viewModel::createPerson,
-                        onCancel = { viewModel.back() },
-                    )
+                Box(Modifier.trapFocus()) {
+                    when (panel) {
+                        FaceEditorViewModel.Panel.NONE -> Unit
+                        FaceEditorViewModel.Panel.ACTIONS -> FaceActionsPanel(
+                            face = face,
+                            onChoose = viewModel::showPicker,
+                            onCreate = viewModel::showNewPerson,
+                            onClose = { viewModel.back() },
+                        )
+                        FaceEditorViewModel.Panel.PICK -> PersonPickerPanel(
+                            title = stringResource(R.string.immich_select_person),
+                            people = pickable,
+                            media = media,
+                            onPick = viewModel::assign,
+                            onRetry = viewModel::loadPeople,
+                        )
+                        FaceEditorViewModel.Panel.NEW_PERSON -> NewPersonPanel(
+                            busy = busy,
+                            onCreate = viewModel::createPerson,
+                            onCancel = { viewModel.back() },
+                        )
+                    }
                 }
             }
         }

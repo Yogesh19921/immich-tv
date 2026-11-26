@@ -21,6 +21,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.tv.material3.Text
 import app.immichtv.R
+import app.immichtv.core.media.MediaUrls
 import app.immichtv.di.SessionServices
 import app.immichtv.di.SessionServices.DataKind
 import app.immichtv.ui.components.AppIcons
@@ -69,6 +70,17 @@ fun PersonPhotoPanel(
             }
         },
     )
+    PersonPhotoContent(viewModel, services.media, onClose, modifier)
+}
+
+/** [PersonPhotoPanel] once the view model exists. */
+@Composable
+internal fun PersonPhotoContent(
+    viewModel: PersonPhotoViewModel,
+    media: MediaUrls,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val problem by rememberToast(viewModel.messages)
     val context = LocalContext.current
@@ -76,12 +88,12 @@ fun PersonPhotoPanel(
     LaunchedEffect(state) {
         val done = state as? PersonPhotoViewModel.State.Done ?: return@LaunchedEffect
         // Whoever shows the old picture (the home row, the People tab) fetches the new one next time.
-        withContext(Dispatchers.IO) { evictPersonPicture(context, services.media.personThumbnail(done.person.id)) }
+        withContext(Dispatchers.IO) { evictPersonPicture(context, media.personThumbnail(done.person.id)) }
         delay(DONE_SHOWN_MS)
         onClose()
     }
 
-    SidePanel(stringResource(R.string.people_use_as_photo), modifier) {
+    SidePanel(stringResource(R.string.people_use_as_photo), modifier.trapFocus()) {
         problem?.let { Text(it.resolve(), fontSize = 14.sp, color = ImmichColors.Error, modifier = Modifier.padding(horizontal = 6.dp)) }
         when (val current = state) {
             PersonPhotoViewModel.State.Loading -> FocusHolder { LoadingState() }
@@ -101,7 +113,7 @@ fun PersonPhotoPanel(
                     itemsIndexed(current.people, key = { _, person -> person.id }) { index, person ->
                         PersonRow(
                             person = person,
-                            media = services.media,
+                            media = media,
                             onClick = { viewModel.use(person) },
                             modifier = if (index == 0) Modifier.focusRequester(firstFocus) else Modifier,
                         )

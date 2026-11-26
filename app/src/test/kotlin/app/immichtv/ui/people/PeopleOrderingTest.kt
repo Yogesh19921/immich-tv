@@ -89,4 +89,12 @@ class PeopleOrderingTest {
         assertEquals(listOf("a", "b"), filterPeople(people, "  ").ids())
         assertEquals(emptyList<String>(), filterPeople(people, "zz").ids())
     }
+
+    @Test
+    fun theViewedPersonComesFromThePersonCollectionsSourceKey() {
+        assertEquals("abc-123", personIdOfSourceKey("collection:person:abc-123"))
+        assertNull(personIdOfSourceKey("collection:person:"))
+        assertNull(personIdOfSourceKey("collection:album:abc-123"))
+        assertNull(personIdOfSourceKey("timeline:all"))
+    }
 }

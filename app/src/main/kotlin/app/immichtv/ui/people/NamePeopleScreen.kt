@@ -65,12 +65,18 @@ fun NamePeopleHost(services: SessionServices, onClose: () -> Unit, modifier: Mod
             }
         },
     )
+    NamePeopleContent(viewModel, services.media, onClose, modifier)
+}
+
+/** [NamePeopleHost] once the view model exists. */
+@Composable
+internal fun NamePeopleContent(viewModel: NamePeopleViewModel, media: MediaUrls, onClose: () -> Unit, modifier: Modifier = Modifier) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val toast by rememberToast(viewModel.messages)
     Box(modifier.fillMaxSize()) {
         NamePeopleScreen(
             state = state,
-            media = services.media,
+            media = media,
             onNext = viewModel::next,
             onSkip = viewModel::skip,
             onBack = viewModel::back,

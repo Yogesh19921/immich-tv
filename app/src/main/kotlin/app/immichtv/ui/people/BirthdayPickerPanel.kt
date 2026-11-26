@@ -20,6 +20,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
@@ -64,6 +66,8 @@ fun BirthdayPickerPanel(
 ) {
     var picker by remember { mutableStateOf(BirthdayPickerState.of(initial, today)) }
     val firstFocus = rememberInitialFocus()
+    // Right from the year goes to Save, not to whichever button is nearer.
+    val saveFocus = remember { FocusRequester() }
     SidePanel(stringResource(R.string.people_birthday), modifier) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(horizontal = 6.dp)) {
             DateColumn(
@@ -93,10 +97,11 @@ fun BirthdayPickerPanel(
                 text = { it.toString() },
                 onStep = { picker = picker.step(DateField.YEAR, it) },
                 onConfirm = { onSave(picker.date) },
+                modifier = Modifier.focusProperties { right = saveFocus },
                 accelerate = true,
             )
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                PickerButton(AppIcons.Check, stringResource(R.string.immich_save)) { onSave(picker.date) }
+                PickerButton(AppIcons.Check, stringResource(R.string.immich_save), Modifier.focusRequester(saveFocus)) { onSave(picker.date) }
                 if (initial != null) PickerButton(AppIcons.Close, stringResource(R.string.immich_remove), onClick = onClear)
             }
         }
@@ -179,11 +184,11 @@ private fun PickerValue(value: String?, current: Boolean) {
 }
 
 @Composable
-private fun PickerButton(icon: ImageVector, label: String, onClick: () -> Unit) {
+private fun PickerButton(icon: ImageVector, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(10.dp)
     Column(
-        modifier = Modifier
+        modifier = modifier
             .width(60.dp)
             .background(if (focused) Color.White.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.06f), shape)
             .then(if (focused) Modifier.border(2.dp, ImmichColors.FocusOutline, shape) else Modifier)

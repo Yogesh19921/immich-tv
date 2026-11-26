@@ -55,6 +55,7 @@ import app.immichtv.ui.components.rememberFocusMemory
 import app.immichtv.ui.components.requestFocusWhenReady
 import app.immichtv.ui.theme.Dimens
 import app.immichtv.ui.theme.ImmichColors
+import kotlinx.coroutines.delay
 
 private const val COLUMNS = 4
 private const val HIDDEN_ALPHA = 0.45f
@@ -70,8 +71,9 @@ private const val HIDDEN_ALPHA = 0.45f
  * @param unnamedCount how many people the naming flow would ask about; [onNamePeople] opens it, and its button only
  *   shows while this is above zero
  * @param onPersonOptions the user asked for the options of a person; null turns the gesture off
- * @param focusPerson a person to move focus to as soon as it is free again (after a panel closed), by id; call
- *   [onFocusPersonHandled] once done. A person that is gone is ignored
+ * @param focusPeople people (by id, the best choice first) to move focus to as soon as it is free again, after a panel
+ *   closed: the first one that is in the list gets it, scrolling there if needed, so the second choice can be the
+ *   person next to the first, who takes over when the first one is gone. [onFocusPeopleHandled] is called when done
  */
 @Composable
 fun PeopleScreen(
@@ -88,8 +90,8 @@ fun PeopleScreen(
     onShowHiddenChange: ((Boolean) -> Unit)? = null,
     onNamePeople: (() -> Unit)? = null,
     onPersonOptions: ((PersonItem) -> Unit)? = null,
-    focusPerson: String? = null,
-    onFocusPersonHandled: () -> Unit = {},
+    focusPeople: List<String> = emptyList(),
+    onFocusPeopleHandled: () -> Unit = {},
 ) {
     val people = (state as? Load.Loaded)?.value
     TopLevelScaffold(
@@ -122,8 +124,8 @@ fun PeopleScreen(
                         media = media,
                         onOpenPerson = onOpenPerson,
                         onPersonOptions = onPersonOptions,
-                        focusPerson = focusPerson,
-                        onFocusPersonHandled = onFocusPersonHandled,
+                        focusPeople = focusPeople,
+                        onFocusPeopleHandled = onFocusPeopleHandled,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -199,8 +201,8 @@ private fun PeopleChip(icon: ImageVector, label: String, onClick: () -> Unit, mo
 
 /**
  * The grid of person panels. It behaves like `FocusGrid` (first panel focused when the tab opens, focus restored when
- * coming back) and can also move focus to a given person once it is free ([focusPerson]), scrolling there if needed:
- * a person who was edited may have moved far from where they were.
+ * coming back) and can also move focus to one of [focusPeople] once it is free, scrolling there if needed: a person who
+ * was edited may have moved far from where they were, or be gone.
  */
 @Composable
 private fun PeopleGrid(
@@ -208,23 +210,26 @@ private fun PeopleGrid(
     media: MediaUrls,
     onOpenPerson: (PersonItem) -> Unit,
     onPersonOptions: ((PersonItem) -> Unit)?,
-    focusPerson: String?,
-    onFocusPersonHandled: () -> Unit,
+    focusPeople: List<String>,
+    onFocusPeopleHandled: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val memory = rememberFocusMemory()
     val gridState: LazyGridState = rememberLazyGridState()
     val wanted = remember { FocusRequester() }
+    val focusTarget = focusPeople.firstOrNull { id -> people.any { it.id == id } }
     LaunchedEffect(Unit) { memory.requestInitialFocus() }
-    LaunchedEffect(focusPerson, people) {
-        val id = focusPerson ?: return@LaunchedEffect
-        val index = people.indexOfFirst { it.id == id }
-        if (index < 0) {
-            onFocusPersonHandled()
-            return@LaunchedEffect
+    LaunchedEffect(focusPeople, people) {
+        if (focusPeople.isEmpty()) return@LaunchedEffect
+        val index = people.indexOfFirst { it.id == focusTarget }
+        if (index >= 0) {
+            if (gridState.layoutInfo.visibleItemsInfo.none { it.index == index }) gridState.scrollToItem(index)
+            wanted.requestFocusWhenReady()
+            // The edit that caused this may still be on its way into [people]; if the list changes now, this effect
+            // starts over with it and the focus goes to the right person.
+            delay(FOCUS_SETTLE_MS)
         }
-        if (gridState.layoutInfo.visibleItemsInfo.none { it.index == index }) gridState.scrollToItem(index)
-        if (wanted.requestFocusWhenReady()) onFocusPersonHandled()
+        onFocusPeopleHandled()
     }
     LazyVerticalGrid(
         columns = GridCells.Fixed(COLUMNS),
@@ -241,11 +246,13 @@ private fun PeopleGrid(
                 faceUrl = media.personThumbnail(person.id),
                 onClick = { onOpenPerson(person) },
                 onOptions = onPersonOptions?.let { open -> { open(person) } },
-                modifier = if (person.id == focusPerson) tracking.focusRequester(wanted) else tracking,
+                modifier = if (person.id == focusTarget) tracking.focusRequester(wanted) else tracking,
             )
         }
     }
 }
+
+private const val FOCUS_SETTLE_MS = 250L
 
 /** One person: round face and name on a slate panel; a star in the corner for a favorite, dimmed while hidden. */
 @Composable
