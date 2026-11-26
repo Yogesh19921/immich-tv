@@ -31,6 +31,8 @@ import app.immichtv.di.SessionServices
 import app.immichtv.slideshow.SlideshowRoute
 import app.immichtv.slideshow.SlideshowScreen
 import app.immichtv.ui.albums.AlbumsScreen
+import app.immichtv.ui.albums.AlbumsViewModel
+import app.immichtv.ui.albums.ServicesGateway
 import app.immichtv.ui.common.LoaderViewModel
 import app.immichtv.ui.common.SourceViewModel
 import app.immichtv.ui.components.TopTab
@@ -182,10 +184,8 @@ fun MainNav(container: AppContainer, services: SessionServices) {
         }
 
         composable<AlbumsRoute> {
-            val viewModel: LoaderViewModel<List<app.immichtv.core.data.AlbumItem>> = viewModel(
-                factory = viewModelFactory {
-                    initializer { LoaderViewModel { repo.albums().sortedByDescending { it.endDate ?: it.startDate } } }
-                },
+            val viewModel: AlbumsViewModel = viewModel(
+                factory = viewModelFactory { initializer { AlbumsViewModel(ServicesGateway(services)) } },
             )
             val state by viewModel.state.collectAsStateWithLifecycle()
             AlbumsScreen(
@@ -196,6 +196,8 @@ fun MainNav(container: AppContainer, services: SessionServices) {
                 onSearch = onSearch,
                 onSettings = onSettings,
                 onOpenAlbum = { nav.navigate(CollectionRoute(Collections.ALBUM + it.id, it.name)) },
+                services = services,
+                onAlbumCreated = { nav.navigate(CollectionRoute(Collections.ALBUM + it.id, it.name)) },
             )
         }
 
@@ -294,6 +296,8 @@ fun MainNav(container: AppContainer, services: SessionServices) {
                 onSlideshow = if (route.kind == Collections.TRASH) null else {
                     { nav.navigate(SlideshowListRoute(viewModel.source.key, 0)) }
                 },
+                albumId = route.kind.takeIf { it.startsWith(Collections.ALBUM) }?.removePrefix(Collections.ALBUM),
+                onAlbumGone = { nav.popBackStack() },
             )
         }
 

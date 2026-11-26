@@ -64,6 +64,8 @@ import app.immichtv.core.data.TagItem
 import app.immichtv.core.media.ImageSize
 import app.immichtv.core.media.MediaUrls
 import app.immichtv.ui.common.Formatters
+import app.immichtv.ui.albums.AlbumIcons
+import app.immichtv.ui.albums.AssetActivityPanel
 import app.immichtv.ui.components.ActionListPanel
 import app.immichtv.ui.components.AppIcons
 import app.immichtv.ui.components.ConfirmPanel
@@ -389,6 +391,9 @@ private fun PanelHost(
                 )
             }
         }
+        ViewerPanel.Comments -> (viewModel.context as? ViewerContext.Album)?.let {
+            AssetActivityPanel(it.albumId, item.id, viewModel.services)
+        }
         is ViewerPanel.Confirm -> {
             val (message, label) = when (panel.action) {
                 ConfirmAction.TRASH -> stringResource(if (viewModel.trashEnabled) R.string.viewer_confirm_trash else R.string.viewer_confirm_trash_permanent) to stringResource(R.string.immich_delete)
@@ -455,6 +460,13 @@ private fun buildOptions(
                 add(PanelAction(AppIcons.PhotoLibrary, stringResource(R.string.immich_add_to_album)) { viewModel.showPanel(ViewerPanel.AlbumPicker) })
             }
             if (context is ViewerContext.Album) {
+                val albumOptions by viewModel.albumOptions.collectAsStateWithLifecycle()
+                if (albumOptions.comments) {
+                    add(PanelAction(AlbumIcons.Comment, stringResource(R.string.albums_comments)) { viewModel.showPanel(ViewerPanel.Comments) })
+                }
+                if (albumOptions.setCover) {
+                    add(PanelAction(AppIcons.Photo, stringResource(R.string.immich_set_as_album_cover)) { viewModel.setAlbumCover(item) })
+                }
                 add(
                     PanelAction(AppIcons.Close, stringResource(R.string.immich_remove_from_album)) {
                         viewModel.showPanel(ViewerPanel.Confirm(ConfirmAction.REMOVE_FROM_ALBUM))
