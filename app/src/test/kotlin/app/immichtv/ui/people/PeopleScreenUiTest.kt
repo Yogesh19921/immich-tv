@@ -1,5 +1,8 @@
 package app.immichtv.ui.people
 
+import android.os.SystemClock
+import android.view.InputDevice
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -96,6 +99,46 @@ class PeopleScreenUiTest {
 
         assertGone("Change name")
         rule.assertFocusedText("Mia")
+    }
+
+    @Test
+    fun holdingOkOpensTheOptionsOnReleaseAndTheReleaseDoesNotClickTheirFirstRow() {
+        show()
+        val downTime = SystemClock.uptimeMillis()
+        fun center(action: Int, repeat: Int = 0, flags: Int = 0) = KeyEvent(
+            downTime, downTime + repeat * 50L, action, KeyEvent.KEYCODE_DPAD_CENTER, repeat, 0, 0, 0, flags, InputDevice.SOURCE_DPAD,
+        )
+
+        rule.runOnUiThread {
+            rule.activity.dispatchKeyEvent(center(KeyEvent.ACTION_DOWN))
+            rule.activity.dispatchKeyEvent(center(KeyEvent.ACTION_DOWN, repeat = 1, flags = KeyEvent.FLAG_LONG_PRESS))
+            rule.activity.dispatchKeyEvent(center(KeyEvent.ACTION_DOWN, repeat = 2))
+        }
+        rule.settle()
+        assertGone("Change name")
+
+        rule.runOnUiThread { rule.activity.dispatchKeyEvent(center(KeyEvent.ACTION_UP)) }
+        rule.settle()
+
+        rule.assertFocusedText("Change name")
+        assertTrue("the person's own page was not opened", opened.isEmpty())
+        rule.onNode(hasSetTextAction()).assertDoesNotExist()
+    }
+
+    @Test
+    fun aShortOkPressStillOpensThePersonsPhotos() {
+        show()
+        val downTime = SystemClock.uptimeMillis()
+        fun center(action: Int) =
+            KeyEvent(downTime, downTime + 40, action, KeyEvent.KEYCODE_DPAD_CENTER, 0, 0, 0, 0, 0, InputDevice.SOURCE_DPAD)
+
+        rule.runOnUiThread {
+            rule.activity.dispatchKeyEvent(center(KeyEvent.ACTION_DOWN))
+            rule.activity.dispatchKeyEvent(center(KeyEvent.ACTION_UP))
+        }
+        rule.settle()
+
+        assertEquals(listOf("z"), opened)
     }
 
     @Test

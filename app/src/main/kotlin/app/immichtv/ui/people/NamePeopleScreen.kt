@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -147,6 +148,7 @@ private fun NamingStep(
 ) {
     var name by remember { mutableStateOf(queue.nameOfCurrent()) }
     val fieldFocus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
     LaunchedEffect(Unit) { fieldFocus.requestFocusWhenReady() }
     Row(
         modifier = Modifier.fillMaxSize().padding(horizontal = Dimens.ScreenPaddingHorizontal),
@@ -170,7 +172,10 @@ private fun NamingStep(
                 onValueChange = { name = it },
                 placeholder = stringResource(R.string.immich_add_a_name),
                 imeAction = ImeAction.Done,
-                onImeAction = { onNext(name) },
+                onImeAction = {
+                    keyboard?.hide()
+                    onNext(name)
+                },
                 enabled = !saving,
                 modifier = Modifier.focusRequester(fieldFocus),
             )
