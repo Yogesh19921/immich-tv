@@ -29,7 +29,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
@@ -144,8 +143,7 @@ internal fun FilterPanel(kind: FilterKind, viewModel: SearchViewModel, media: Me
 private const val MAX_RATING = 5
 
 /** Keeps the D-pad inside the panel: a key press at its edge does nothing instead of moving focus to the screen behind it. */
-@OptIn(ExperimentalComposeUiApi::class)
-private fun Modifier.focusTrap(): Modifier = focusProperties { exit = { FocusRequester.Cancel } }.focusGroup()
+private fun Modifier.focusTrap(): Modifier = focusProperties { onExit = { cancelFocusChange() } }.focusGroup()
 
 // ---- Multi-select lists --------------------------------------------------------------------
 
