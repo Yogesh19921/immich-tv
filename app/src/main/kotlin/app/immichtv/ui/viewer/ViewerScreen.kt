@@ -59,8 +59,11 @@ import app.immichtv.core.data.PersonItem
 import app.immichtv.core.media.ImageSize
 import app.immichtv.core.media.MediaUrls
 import app.immichtv.ui.common.Formatters
+import app.immichtv.ui.components.ActionListPanel
 import app.immichtv.ui.components.AppIcons
+import app.immichtv.ui.components.ConfirmPanel
 import app.immichtv.ui.components.LoadingState
+import app.immichtv.ui.components.PanelAction
 import app.immichtv.ui.components.requestFocusWhenReady
 import app.immichtv.ui.theme.ImmichColors
 import coil3.compose.AsyncImage

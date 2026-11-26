@@ -55,106 +55,14 @@ import app.immichtv.ui.common.countLabel
 import app.immichtv.ui.components.AppIcons
 import app.immichtv.ui.components.LoadingState
 import app.immichtv.ui.components.MessageState
+import app.immichtv.ui.components.PanelRow
 import app.immichtv.ui.components.PersonCard
+import app.immichtv.ui.components.SidePanel
 import app.immichtv.ui.components.TvTextField
 import app.immichtv.ui.components.rememberInitialFocus
 import app.immichtv.ui.theme.ImmichColors
 import coil3.compose.AsyncImage
 import java.util.Locale
-
-private val PanelWidth = 340.dp
-
-/** The dark column that slides in from the right of the viewer: a title over [content]. */
-@Composable
-fun SidePanel(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        modifier = modifier
-            .fillMaxHeight()
-            .width(PanelWidth)
-            .background(ImmichColors.Surface.copy(alpha = 0.97f))
-            .padding(start = 16.dp, end = 12.dp, top = 24.dp, bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(title, fontSize = 21.sp, fontWeight = FontWeight.SemiBold, color = ImmichColors.TextPrimary, modifier = Modifier.padding(start = 6.dp, bottom = 4.dp))
-        content()
-    }
-}
-
-/** One focusable line of a panel: optional icon, label and a small detail underneath. */
-@Composable
-fun PanelRow(
-    label: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    icon: ImageVector? = null,
-    detail: String? = null,
-    destructive: Boolean = false,
-) {
-    var focused by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(8.dp)
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = 46.dp)
-            .background(if (focused) Color.White.copy(alpha = 0.16f) else Color.Transparent, shape)
-            .then(if (focused) Modifier.border(2.dp, ImmichColors.FocusOutline, shape) else Modifier)
-            .onFocusChanged { focused = it.isFocused }
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        if (icon != null) {
-            Image(
-                imageVector = icon,
-                contentDescription = null,
-                colorFilter = ColorFilter.tint(if (destructive) ImmichColors.Error else ImmichColors.Primary),
-                modifier = Modifier.size(24.dp),
-            )
-        }
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                label,
-                fontSize = 17.sp,
-                color = if (destructive) ImmichColors.Error else ImmichColors.TextPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (detail != null) Text(detail, fontSize = 12.sp, color = ImmichColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-    }
-}
-
-/** An entry of the Options panel. */
-data class PanelAction(val icon: ImageVector, val label: String, val destructive: Boolean = false, val onClick: () -> Unit)
-
-/** The Options panel: a list of actions, the first one focused. */
-@Composable
-fun ActionListPanel(title: String, actions: List<PanelAction>) {
-    val firstFocus = rememberInitialFocus()
-    SidePanel(title) {
-        actions.forEachIndexed { index, action ->
-            PanelRow(
-                label = action.label,
-                icon = action.icon,
-                destructive = action.destructive,
-                onClick = action.onClick,
-                modifier = if (index == 0) Modifier.focusRequester(firstFocus) else Modifier,
-            )
-        }
-    }
-}
-
-/** "Are you sure?" with the safe choice (cancel) focused. */
-@Composable
-fun ConfirmPanel(title: String, message: String, confirmLabel: String, onConfirm: () -> Unit, onCancel: () -> Unit) {
-    val cancelFocus = rememberInitialFocus()
-    SidePanel(title) {
-        Text(message, fontSize = 15.sp, color = ImmichColors.TextSecondary, modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp))
-        PanelRow(stringResource(R.string.immich_cancel), onClick = onCancel, icon = AppIcons.Close, modifier = Modifier.focusRequester(cancelFocus))
-        PanelRow(confirmLabel, onClick = onConfirm, icon = AppIcons.Delete, destructive = true)
-    }
-}
 
 /** Pick one of the albums the user can add to, or start a new one. */
 @Composable
