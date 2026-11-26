@@ -27,6 +27,16 @@ data object PlacesRoute
 @Serializable
 data object LibraryRoute
 
+/** The PIN-protected locked folder. */
+@Serializable
+data object LockedFolderRoute
+
+@Serializable
+data object SharedLinksRoute
+
+@Serializable
+data object PartnersRoute
+
 @Serializable
 data object SearchRoute
 

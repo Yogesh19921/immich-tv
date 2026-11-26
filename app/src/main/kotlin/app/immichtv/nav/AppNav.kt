@@ -46,6 +46,7 @@ import app.immichtv.ui.library.FoldersScreen
 import app.immichtv.ui.library.LibraryEntry
 import app.immichtv.ui.library.LibraryScreen
 import app.immichtv.ui.library.TagsScreen
+import app.immichtv.ui.locked.LockedFolderHost
 import app.immichtv.ui.login.LoginScreen
 import app.immichtv.ui.login.LoginViewModel
 import app.immichtv.ui.map.MapScreenHost
@@ -59,7 +60,10 @@ import app.immichtv.ui.search.SearchScreen
 import app.immichtv.ui.search.SearchViewModel
 import app.immichtv.ui.settings.SettingsHost
 import app.immichtv.ui.settings.previewRoute
+import app.immichtv.ui.sharing.PartnersHost
+import app.immichtv.ui.sharing.SharedLinksHost
 import app.immichtv.ui.theme.ImmichTvTheme
+import app.immichtv.ui.trash.TrashHost
 import app.immichtv.ui.viewer.ViewerScreen
 import app.immichtv.ui.viewer.ViewerViewModel
 import kotlinx.coroutines.launch
@@ -252,12 +256,29 @@ fun MainNav(container: AppContainer, services: SessionServices) {
                         LibraryEntry.Trash -> nav.navigate(CollectionRoute(Collections.TRASH, entry.id))
                         LibraryEntry.Folders -> nav.navigate(FolderRoute(""))
                         LibraryEntry.Tags -> nav.navigate(TagsRoute)
+                        LibraryEntry.LockedFolder -> nav.navigate(LockedFolderRoute)
+                        LibraryEntry.SharedLinks -> nav.navigate(SharedLinksRoute)
+                        LibraryEntry.Partners -> nav.navigate(PartnersRoute)
                         LibraryEntry.Map -> nav.navigate(MapRoute())
                         LibraryEntry.Slideshow -> nav.navigate(SlideshowRoute(SlideshowRoute.Kind.RANDOM))
                     }
                 },
             )
         }
+
+        composable<LockedFolderRoute> {
+            LockedFolderHost(
+                services = services,
+                registry = registry,
+                columns = columns,
+                onOpenViewer = openViewer,
+                onSlideshow = { key -> nav.navigate(SlideshowListRoute(key, 0)) },
+            )
+        }
+
+        composable<SharedLinksRoute> { SharedLinksHost(services) }
+
+        composable<PartnersRoute> { PartnersHost(services) }
 
         // A SurfaceView does not follow its parent's alpha, so the map must not be faded in or out.
         composable<MapRoute>(
@@ -309,7 +330,16 @@ fun MainNav(container: AppContainer, services: SessionServices) {
                     headerActions = actions,
                 )
             }
-            if (personId != null) {
+            if (route.kind == Collections.TRASH) {
+                TrashHost(
+                    services = services,
+                    source = viewModel.source,
+                    registry = registry,
+                    columns = columns,
+                    onOpenViewer = openViewer,
+                    onRetry = viewModel::refresh,
+                )
+            } else if (personId != null) {
                 PersonDetailHost(
                     personId = personId,
                     fallbackTitle = title,

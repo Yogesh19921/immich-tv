@@ -41,6 +41,9 @@ enum class LibraryEntry(val id: String, @StringRes val label: Int, val icon: Ima
     Trash("trash", R.string.immich_trash, AppIcons.Delete),
     Folders("folders", R.string.immich_folders, AppIcons.Folder),
     Tags("tags", R.string.immich_tags, AppIcons.Label),
+    LockedFolder("locked", R.string.immich_locked_folder, AppIcons.Lock),
+    SharedLinks("shared_links", R.string.immich_shared_links, AppIcons.Link),
+    Partners("partners", R.string.immich_partners, AppIcons.People),
     Map("map", R.string.immich_map, AppIcons.Map),
     Slideshow("slideshow", R.string.immich_slideshow, AppIcons.Slideshow),
     ;
