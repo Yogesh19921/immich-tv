@@ -28,9 +28,11 @@ data class AlbumMember(val userId: String, val name: String, val email: String, 
 
 data class PersonItem(
     val id: String,
+    /** Empty while the person has not been named. */
     val name: String,
     val isFavorite: Boolean = false,
     val isHidden: Boolean = false,
+    val birthDate: LocalDate? = null,
 )
 
 data class PeoplePage(val people: List<PersonItem>, val hasNext: Boolean)
