@@ -51,7 +51,7 @@ with shapes the Immich spec does not contain yet (inline enums, keyword names, .
 | `extraModels` | Schema names to generate even if no generated operation references them. |
 | `int64Properties` | `fnmatch` patterns over `Schema.property`; matching `integer` properties become `Long` (see below). |
 | `parameterRenames` | `"operationId.param": "kotlinName"`, for parameters whose wire name is a Kotlin keyword or awkward. |
-| `propertyOverrides` | `"Schema.property": {"required": false}` or `{"nullable": true}` makes a property optional (`T? = null`), to absorb servers that deviate from the spec or are older than it. `"reason"` is copied into the property's KDoc. |
+| `propertyOverrides` | `"Schema.property": {"required": false}` or `{"nullable": true}` makes a property optional (`T? = null`), to absorb servers that deviate from the spec or are older than it. `{"type": "JsonElement"}` retypes a request property so it can be cleared with `JsonNull` (see the `explicitNulls` quirk below). `"reason"` is copied into the property's KDoc. |
 | `minServerVersion` | Oldest server the app supports. Operations added after it get an "Added in vX; older servers answer 404" note in their KDoc. |
 | `annotateDeprecated` | `true` adds `@Deprecated` to properties the spec marks deprecated (default: only a KDoc note, because the app still needs several of them). |
 
@@ -82,7 +82,8 @@ Skipped automatically, whatever the tags say (all of this is printed at the end 
 - success responses that are not JSON (thumbnails, original download, video playback, HLS playlists and segments,
   profile images, person thumbnails). The app builds those media URLs itself;
 - deprecated operations with a non-deprecated replacement, unless listed in `keepDeprecatedOperations`
-  (`getServerFeatures` and `getServerConfig` are kept: 3.4.2 still serves them and `getPublicConfig` is Alpha);
+  (`getServerFeatures` and `getServerConfig` are kept: 3.4.2 still serves them and `getPublicConfig` is Alpha;
+  `mergePersonLegacy` is kept because servers before v3.2.1 only know that route and not `mergePeople`);
 - the OAuth flow (`/oauth/*`), which relies on browser redirects.
 
 ## What is generated
@@ -153,6 +154,8 @@ Verified against the public demo server with `ImmichLiveContractTest` and the go
 - `SharedLinkResponseDto.password` is `""` rather than `null` when unset; `ServerConfigDto.oauthAccountManagementUrl`
   can be `""`.
 - Byte sizes exceed 32 bits (a 4 GiB `archiveSize`, 20 GB `quotaUsageInBytes`): they are `Long` (see `int64Properties`).
-- `explicitNulls = false` means a nullable request property cannot be sent as an explicit JSON `null` (for example to
-  clear an album description); such calls need a hand-built body.
+- `explicitNulls = false` means a nullable request property cannot be sent as an explicit JSON `null`, which is how
+  the server clears a value. Properties that need it are retyped to `JsonElement` through `propertyOverrides`
+  (`PersonUpdateDto.birthDate`, `SharedLinkEditDto.expiresAt` and `.password`): send `JsonNull` to clear, a
+  `JsonPrimitive` to set, `null` to leave the value alone. Other fields clear with an empty string (descriptions).
 - Enum `entries` include the trailing `UNKNOWN`; filter it out when listing choices in the UI.

@@ -5,11 +5,17 @@
 package app.immichtv.core.api.generated
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 
 @Serializable
 data class PersonUpdateDto(
-    /** Person date of birth */
-    val birthDate: String? = null,
+    /**
+     * Person date of birth
+     *
+     * Typed as `JsonElement` on purpose: send JsonNull to clear the birth date, because ImmichJson
+     * omits Kotlin nulls.
+     */
+    val birthDate: JsonElement? = null,
     /** Person color (hex) */
     val color: String? = null,
     /** Asset ID used for feature face thumbnail */

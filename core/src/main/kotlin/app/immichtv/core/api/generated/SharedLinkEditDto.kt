@@ -5,6 +5,7 @@
 package app.immichtv.core.api.generated
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 
 @Serializable
 data class SharedLinkEditDto(
@@ -14,10 +15,20 @@ data class SharedLinkEditDto(
     val allowUpload: Boolean? = null,
     /** Link description */
     val description: String? = null,
-    /** Expiration date */
-    val expiresAt: String? = null,
-    /** Link password */
-    val password: String? = null,
+    /**
+     * Expiration date
+     *
+     * Typed as `JsonElement` on purpose: send JsonNull to make the link never expire, because
+     * ImmichJson omits Kotlin nulls.
+     */
+    val expiresAt: JsonElement? = null,
+    /**
+     * Link password
+     *
+     * Typed as `JsonElement` on purpose: send JsonNull to remove the password, because ImmichJson
+     * omits Kotlin nulls.
+     */
+    val password: JsonElement? = null,
     /** Show metadata */
     val showMetadata: Boolean? = null,
     /** Custom URL slug */

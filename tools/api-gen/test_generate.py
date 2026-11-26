@@ -136,6 +136,20 @@ class GeneratorTest(unittest.TestCase):
         _, included, _, _ = generate_files({"keepDeprecatedOperations": ["getOld"]})
         self.assertIn("getOld", [o.id for o in included])
 
+    def test_property_overrides_relax_or_retype_a_property(self):
+        files, _, _, gen = generate_files({"propertyOverrides": {
+            "Thing.id": {"required": False, "reason": "older servers omit it"},
+            "Thing.text": {"type": "JsonElement", "reason": "send JsonNull to clear it"},
+            "Thing.nothing": {"required": False},
+        }})
+        thing = files["Thing.kt"]
+        self.assertIn("    val id: String? = null,\n", thing)
+        self.assertIn("Optional although the spec requires it: older servers omit it.", thing)
+        self.assertIn("    val text: JsonElement? = null,\n", thing)  # explicit nulls need a JsonElement
+        self.assertIn("Typed as `JsonElement` on purpose: send JsonNull to clear it.", thing)
+        self.assertIn("import kotlinx.serialization.json.JsonElement\n", thing)
+        self.assertTrue(any("Thing.nothing" in w for w in gen.warnings))  # stale override is reported
+
     def test_unreferenced_schemas_are_pruned_unless_all_models_are_requested(self):
         self.assertNotIn("Unused.kt", self.files)
         files, _, _, _ = generate_files({"models": "all"})

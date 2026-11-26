@@ -631,6 +631,11 @@ class Generator:
             self.generated_props.add("%s.%s" % (name, pname))
             override = self.prop_override(name, pname)
             kt = self.map_type(pschema, name + upper_first(to_lower_camel(pname)), fctx, "%s.%s" % (name, pname))
+            forced_type = override.get("type")
+            if forced_type:  # e.g. JsonElement, so that a request can send an explicit JSON null
+                if forced_type == "JsonElement":
+                    fctx.imports.add(JSON_ELEMENT_IMPORT)
+                kt = KType(forced_type, kt.nullable, kind="json" if forced_type == "JsonElement" else "plain")
             if override.get("nullable"):
                 kt = kt.with_nullable(True)
             is_required = override.get("required", pname in required)
@@ -649,6 +654,7 @@ class Generator:
                 doc,
                 "Deprecated in the Immich API." if deprecated else None,
                 "Optional although the spec requires it%s." % (": " + reason if reason else "") if relaxed else None,
+                "Typed as `%s` on purpose%s." % (forced_type, ": " + reason if reason else "") if forced_type else None,
             ])
             if deprecated and self.annotate_deprecated:
                 text += '    @Deprecated("Deprecated in the Immich API.")\n'
@@ -860,7 +866,7 @@ class Generator:
         for key in sorted(self.prop_overrides):
             if key not in all_props:
                 self.warnings.append("propertyOverrides entry %r matches no property in the spec" % key)
-            unknown = set(self.prop_overrides[key]) - {"required", "nullable", "reason"}
+            unknown = set(self.prop_overrides[key]) - {"required", "nullable", "type", "reason"}
             if unknown:
                 self.warnings.append("propertyOverrides entry %r has unknown keys %s" % (key, sorted(unknown)))
         for key in sorted(self.param_renames):
