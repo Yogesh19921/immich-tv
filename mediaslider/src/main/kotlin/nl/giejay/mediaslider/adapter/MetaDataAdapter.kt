@@ -9,7 +9,7 @@ import android.widget.BaseAdapter
 import android.widget.RelativeLayout
 import android.widget.TextView
 import com.google.gson.JsonObject
-import com.zeuskartik.mediaslider.R
+import nl.giejay.mediaslider.R // IMMICH-TV: namespace is nl.giejay.mediaslider (upstream: com.zeuskartik.mediaslider)
 import nl.giejay.mediaslider.model.MetaDataType
 import nl.giejay.mediaslider.model.SliderItem
 import nl.giejay.mediaslider.util.MetaDataConverter

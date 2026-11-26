@@ -24,3 +24,4 @@ rootProject.name = "ImmichTV"
 
 include(":app")
 include(":core")
+include(":mediaslider")

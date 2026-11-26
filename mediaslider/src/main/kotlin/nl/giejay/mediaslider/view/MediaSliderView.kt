@@ -24,7 +24,7 @@ import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.viewpager.widget.ViewPager
 import com.google.common.collect.Iterables
 import com.google.common.collect.Lists
-import com.zeuskartik.mediaslider.R
+import nl.giejay.mediaslider.R // IMMICH-TV: namespace is nl.giejay.mediaslider (upstream: com.zeuskartik.mediaslider)
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job

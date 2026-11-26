@@ -6,7 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import android.view.View
 import android.widget.Toast
-import com.zeuskartik.mediaslider.R
+import nl.giejay.mediaslider.R // IMMICH-TV: namespace is nl.giejay.mediaslider (upstream: com.zeuskartik.mediaslider)
 
 class ExternalPlayerButtonControllerPlugin(
     private val placement: ControllerButtonPlacement = ControllerButtonPlacement.RIGHT_OF,

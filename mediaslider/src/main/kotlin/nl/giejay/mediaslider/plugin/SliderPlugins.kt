@@ -10,7 +10,7 @@ import android.widget.ImageButton
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import com.zeuskartik.mediaslider.R
+import nl.giejay.mediaslider.R // IMMICH-TV: namespace is nl.giejay.mediaslider (upstream: com.zeuskartik.mediaslider)
 import kotlinx.coroutines.CoroutineScope
 import nl.giejay.mediaslider.adapter.MetaDataAdapter
 import nl.giejay.mediaslider.config.MediaSliderConfiguration

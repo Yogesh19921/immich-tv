@@ -4,7 +4,7 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.ListView
 import androidx.constraintlayout.widget.ConstraintLayout
-import com.zeuskartik.mediaslider.R
+import nl.giejay.mediaslider.R // IMMICH-TV: namespace is nl.giejay.mediaslider (upstream: com.zeuskartik.mediaslider)
 import android.os.Handler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

@@ -1,7 +1,7 @@
 package nl.giejay.mediaslider.model
 
 import android.content.Context
-import com.zeuskartik.mediaslider.R
+import nl.giejay.mediaslider.R // IMMICH-TV: namespace is nl.giejay.mediaslider (upstream: com.zeuskartik.mediaslider)
 
 enum class MetaDataType(val titleResId: Int, val defaultFontSize: Int) {
     ALBUM_NAME(R.string.album_name, 18),
