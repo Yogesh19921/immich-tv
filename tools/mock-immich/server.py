@@ -150,7 +150,7 @@ def asset_dto(a, with_exif=True):
         "originalMimeType": "video/mp4" if a["video"] else "image/jpeg", "thumbhash": THUMBHASH,
         "fileCreatedAt": iso(taken), "fileModifiedAt": iso(taken), "localDateTime": iso(taken), "updatedAt": iso(a["created"]),
         "isFavorite": a["favorite"], "isArchived": a["visibility"] == "archive", "isTrashed": a["trashed"],
-        "visibility": a["visibility"], "duration": "0:00:12.000" if a["video"] else None,
+        "visibility": a["visibility"], "duration": 12000 if a["video"] else None,
         "livePhotoVideoId": a["live"], "tags": [tag_dto(DATA.tags[t]) for t in a["tags"] if t in DATA.tags],
         "people": [person_dto(DATA.people[p]) for p in a["people"] if p in DATA.people],
         "checksum": "0E8xbDaUfp8ztkRksmhC9lB7C5c=", "stack": stack_dto(a), "isOffline": False, "hasMetadata": True,
@@ -567,7 +567,7 @@ def _bucket(h, m, q, b):
         "localOffsetHours", "createdAt", "ownerId", "projectionType", "ratio", "status", "thumbhash", "city", "country",
         "latitude", "longitude", "stack")}
     for a in items:
-        cols["duration"].append("0:00:12.000" if a["video"] else None)
+        cols["duration"].append(12000 if a["video"] else None)
         cols["id"].append(a["id"])
         cols["visibility"].append(a["visibility"])
         cols["isFavorite"].append(a["favorite"])

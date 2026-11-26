@@ -38,6 +38,7 @@ object Collections {
     const val ALBUM = "album:"
     const val PERSON = "person:"
     const val PLACE = "place:"
+    const val AREA = "area:"
 
     /** Builds the [AssetSource] behind [kind] (one of the constants above, with its id appended). */
     fun source(kind: String, repo: ImmichRepository, scope: CoroutineScope): AssetSource {
@@ -50,6 +51,7 @@ object Collections {
             kind.startsWith(TAG) -> repo.timeline(key, TimelineFilter.tag(kind.removePrefix(TAG)), scope)
             kind.startsWith(ALBUM) -> repo.timeline(key, TimelineFilter.album(kind.removePrefix(ALBUM)), scope)
             kind.startsWith(PERSON) -> repo.timeline(key, TimelineFilter.person(kind.removePrefix(PERSON)), scope)
+            kind.startsWith(AREA) -> repo.timeline(key, TimelineFilter.area(kind.removePrefix(AREA)), scope)
             kind.startsWith(PLACE) -> repo.assetsInCity(key, kind.removePrefix(PLACE), scope)
             kind.startsWith(FOLDER) -> {
                 val path = kind.removePrefix(FOLDER)

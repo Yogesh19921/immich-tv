@@ -1,13 +1,18 @@
 package app.immichtv.nav
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -38,6 +43,7 @@ import app.immichtv.ui.library.LibraryScreen
 import app.immichtv.ui.library.TagsScreen
 import app.immichtv.ui.login.LoginScreen
 import app.immichtv.ui.login.LoginViewModel
+import app.immichtv.ui.map.MapScreenHost
 import app.immichtv.ui.people.PeopleScreen
 import app.immichtv.ui.photos.TopSourceScreen
 import app.immichtv.ui.places.PlacesScreen
@@ -55,22 +61,24 @@ import kotlinx.coroutines.launch
 fun ImmichTvRoot(container: AppContainer) {
     val services by container.services.collectAsStateWithLifecycle()
     ImmichTvTheme {
-        val current = services
-        if (current == null) {
-            val viewModel: LoginViewModel = viewModel(
-                factory = viewModelFactory { initializer { LoginViewModel(container.auth, container.sessionStore) } },
-            )
-            val state by viewModel.state.collectAsStateWithLifecycle()
-            LoginScreen(
-                state = state,
-                onServerChange = viewModel::onServerChange,
-                onEmailChange = viewModel::onEmailChange,
-                onPasswordChange = viewModel::onPasswordChange,
-                onSignIn = viewModel::signIn,
-                onTryDemo = viewModel::tryDemo,
-            )
-        } else {
-            key(current) { MainNav(container, current) }
+        Box(modifier = Modifier.fillMaxSize().backKeyGoesBack()) {
+            val current = services
+            if (current == null) {
+                val viewModel: LoginViewModel = viewModel(
+                    factory = viewModelFactory { initializer { LoginViewModel(container.auth, container.sessionStore) } },
+                )
+                val state by viewModel.state.collectAsStateWithLifecycle()
+                LoginScreen(
+                    state = state,
+                    onServerChange = viewModel::onServerChange,
+                    onEmailChange = viewModel::onEmailChange,
+                    onPasswordChange = viewModel::onPasswordChange,
+                    onSignIn = viewModel::signIn,
+                    onTryDemo = viewModel::tryDemo,
+                )
+            } else {
+                key(current) { MainNav(container, current) }
+            }
         }
     }
 }
@@ -219,10 +227,12 @@ fun MainNav(container: AppContainer, services: SessionServices) {
         }
 
         composable<LibraryRoute> {
+            val capabilities by services.capabilities.collectAsStateWithLifecycle()
             LibraryScreen(
                 onTab = onTab,
                 onSearch = onSearch,
                 onSettings = onSettings,
+                showMap = BuildConfig.MAP_ENABLED && capabilities.map,
                 onOpen = { entry ->
                     when (entry) {
                         LibraryEntry.Favorites -> nav.navigate(CollectionRoute(Collections.FAVORITES, entry.id))
@@ -231,8 +241,24 @@ fun MainNav(container: AppContainer, services: SessionServices) {
                         LibraryEntry.Trash -> nav.navigate(CollectionRoute(Collections.TRASH, entry.id))
                         LibraryEntry.Folders -> nav.navigate(FolderRoute(""))
                         LibraryEntry.Tags -> nav.navigate(TagsRoute)
+                        LibraryEntry.Map -> nav.navigate(MapRoute)
+                        LibraryEntry.Slideshow -> nav.navigate(SlideshowRoute(SlideshowRoute.Kind.RANDOM))
                     }
                 },
+            )
+        }
+
+        // A SurfaceView does not follow its parent's alpha, so the map must not be faded in or out.
+        composable<MapRoute>(
+            enterTransition = { EnterTransition.None },
+            exitTransition = { ExitTransition.None },
+            popEnterTransition = { EnterTransition.None },
+            popExitTransition = { ExitTransition.None },
+        ) {
+            MapScreenHost(
+                client = services.client,
+                onOpenArea = { bbox, title -> nav.navigate(CollectionRoute(Collections.AREA + bbox, title)) },
+                onClose = { nav.popBackStack() },
             )
         }
 

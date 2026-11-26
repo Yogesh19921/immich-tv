@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
@@ -40,6 +41,8 @@ enum class LibraryEntry(val id: String, @StringRes val label: Int, val icon: Ima
     Trash("trash", R.string.immich_trash, AppIcons.Delete),
     Folders("folders", R.string.immich_folders, AppIcons.Folder),
     Tags("tags", R.string.immich_tags, AppIcons.Label),
+    Map("map", R.string.immich_map, AppIcons.Map),
+    Slideshow("slideshow", R.string.immich_slideshow, AppIcons.Slideshow),
     ;
 
     companion object {
@@ -54,9 +57,11 @@ fun LibraryScreen(
     onSearch: () -> Unit,
     onSettings: () -> Unit,
     onOpen: (LibraryEntry) -> Unit,
+    showMap: Boolean = true,
 ) {
+    val entries = remember(showMap) { LibraryEntry.entries.filter { it != LibraryEntry.Map || showMap } }
     TopLevelScaffold(selected = TopTab.Library, onTab = onTab, onSearch = onSearch, onSettings = onSettings) {
-        FocusGrid(items = LibraryEntry.entries, keyOf = { it.id }, columns = 4) { entry, focus ->
+        FocusGrid(items = entries, keyOf = { it.id }, columns = 4) { entry, focus ->
             NavTile(
                 label = stringResource(entry.label),
                 icon = entry.icon,

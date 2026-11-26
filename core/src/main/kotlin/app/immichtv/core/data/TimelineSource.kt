@@ -56,6 +56,9 @@ data class TimelineFilter(
         fun trash() = TimelineFilter(isTrashed = true, visibility = null)
 
         fun locked() = TimelineFilter(visibility = Visibility.LOCKED)
+
+        /** The photos inside a map area; [bbox] is `west,south,east,north`. */
+        fun area(bbox: String) = TimelineFilter(bbox = bbox, withStacked = true, withPartners = true)
     }
 }
 
