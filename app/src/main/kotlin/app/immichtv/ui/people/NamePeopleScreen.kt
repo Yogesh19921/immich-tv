@@ -151,9 +151,10 @@ private fun NamingStep(
     val keyboard = LocalSoftwareKeyboardController.current
     LaunchedEffect(Unit) { fieldFocus.requestFocusWhenReady() }
     Row(
-        modifier = Modifier.fillMaxSize().padding(horizontal = Dimens.ScreenPaddingHorizontal),
+        // Aligned at the top, so that the field stays where it is when the Previous button appears.
+        modifier = Modifier.fillMaxSize().padding(start = Dimens.ScreenPaddingHorizontal, end = Dimens.ScreenPaddingHorizontal, top = 48.dp),
         horizontalArrangement = Arrangement.spacedBy(48.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.Top,
     ) {
         PersonFace(media.personThumbnail(person.id), 220.dp)
         Column(modifier = Modifier.width(400.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

@@ -203,7 +203,6 @@ private fun MenuPanel(
         PanelRow(
             label = stringResource(if (person.birthDate == null) R.string.people_add_birthday else R.string.people_edit_birthday),
             icon = PeopleIcons.Cake,
-            detail = person.birthDate?.let { stringResource(R.string.immich_person_birthdate, Formatters.date(it).orEmpty()) },
             onClick = onBirthday,
         )
         PanelRow(stringResource(R.string.people_merge_into), icon = PeopleIcons.Merge, onClick = onMerge)

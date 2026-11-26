@@ -10,6 +10,9 @@ Replaces the built-in `GET /api/people` and the person thumbnail, and adds:
     GET  /api/faces?id={assetId}      the faces of a photo, with believable boxes
     PUT  /api/faces/{personId}        {"id": faceId}: give the face to that person
 
+The library has the 5 people of the main mock (Mia, Noah and Ava are named, two are not) plus "Old Friend": hidden and
+without photos, only listed with `withHidden=true`.
+
 The faces are made up lazily from the people the mock library already has: every photo with people has one face per
 person (laid out left to right in the 1440 px preview, which is the size the real server detects faces in), and every
 third photo has an extra unassigned face. Photos without people have no faces, so "No faces found" can be tried too.
@@ -23,12 +26,20 @@ import random
 import uuid
 
 PREVIEW_LONG_SIDE = 1440
+HIDDEN_PERSON = {"id": "00000000-9e00-0000-0000-0000000000ff", "name": "Old Friend", "hidden": True, "favorite": False, "birth": None}
 
 
 def install(server):
     route = server.route
 
     # ---- State ----------------------------------------------------------------------------------
+
+    def seed():
+        """Adds one hidden person without photos, so that "Show hidden people" has something to show from the start."""
+        data = server.DATA
+        if not getattr(data, "people_seeded", False):
+            data.people_seeded = True
+            data.people.setdefault(HIDDEN_PERSON["id"], dict(HIDDEN_PERSON))
 
     def preview_size(a):
         w, h = a["w"], a["h"]
@@ -102,6 +113,7 @@ def install(server):
 
     @route("GET", r"/api/people")
     def _people(h, m, q, b):
+        seed()
         everybody = list(server.DATA.people.values())
         counts = {p["id"]: len(person_assets(p["id"])) for p in everybody}
         # What the real server does: favorites first, then named people, then the most photographed; hidden people last.
