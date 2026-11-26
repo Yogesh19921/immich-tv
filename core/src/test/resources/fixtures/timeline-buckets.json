@@ -1,0 +1,26 @@
+[
+  {
+    "timeBucket": "2025-04-01",
+    "count": 4
+  },
+  {
+    "timeBucket": "2025-03-01",
+    "count": 8
+  },
+  {
+    "timeBucket": "2025-02-01",
+    "count": 4
+  },
+  {
+    "timeBucket": "2025-01-01",
+    "count": 117
+  },
+  {
+    "timeBucket": "2024-12-01",
+    "count": 12
+  },
+  {
+    "timeBucket": "2024-11-01",
+    "count": 18
+  }
+]

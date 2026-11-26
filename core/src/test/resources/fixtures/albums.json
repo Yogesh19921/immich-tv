@@ -1,0 +1,122 @@
+[
+  {
+    "albumName": "Holiday",
+    "description": "Auto-generated album based on the query \"Holiday\"",
+    "albumThumbnailAssetId": "f10fd233-75f1-40e0-b72a-772d30a80f79",
+    "createdAt": "2026-01-22T11:37:44.309Z",
+    "updatedAt": "2026-01-22T11:37:44.309Z",
+    "id": "f0b9c2d8-e4cc-4bdb-9c36-cda764479bd0",
+    "albumUsers": [
+      {
+        "user": {
+          "id": "6bbe2767-7851-461a-aa2d-afbd3460aa85",
+          "email": "demo@immich.app",
+          "name": "Jane Doe",
+          "profileImagePath": "",
+          "avatarColor": "yellow",
+          "profileChangedAt": "2026-01-20T15:13:30.207092+00:00"
+        },
+        "role": "owner"
+      }
+    ],
+    "shared": false,
+    "hasSharedLink": false,
+    "startDate": "2002-01-20T00:00:00.000Z",
+    "endDate": "2025-04-06T00:00:00.000Z",
+    "assetCount": 497,
+    "isActivityEnabled": true,
+    "order": "desc",
+    "lastModifiedAssetTimestamp": "2026-11-25T23:16:20.426Z"
+  },
+  {
+    "albumName": "Birthday",
+    "description": "Auto-generated album based on the query \"Birthday\"",
+    "albumThumbnailAssetId": "d715a40a-c0a6-46e2-b666-9a68c01acdab",
+    "createdAt": "2026-01-22T11:37:44.210Z",
+    "updatedAt": "2026-01-22T11:37:44.210Z",
+    "id": "55019048-f2f8-445b-9cd2-b4d154281b52",
+    "albumUsers": [
+      {
+        "user": {
+          "id": "6bbe2767-7851-461a-aa2d-afbd3460aa85",
+          "email": "demo@immich.app",
+          "name": "Jane Doe",
+          "profileImagePath": "",
+          "avatarColor": "yellow",
+          "profileChangedAt": "2026-01-20T15:13:30.207092+00:00"
+        },
+        "role": "owner"
+      }
+    ],
+    "shared": false,
+    "hasSharedLink": false,
+    "startDate": "2002-01-22T00:00:00.000Z",
+    "endDate": "2012-06-29T00:00:00.000Z",
+    "assetCount": 499,
+    "isActivityEnabled": true,
+    "order": "desc",
+    "lastModifiedAssetTimestamp": "2026-11-25T23:01:05.629Z"
+  },
+  {
+    "albumName": "City",
+    "description": "Auto-generated album based on the query \"City\"",
+    "albumThumbnailAssetId": "7132513d-3cdb-49cb-b56c-179c24a526a3",
+    "createdAt": "2026-01-22T11:37:43.238Z",
+    "updatedAt": "2026-01-22T14:51:48.962Z",
+    "id": "49026c04-24be-499c-ada3-e974bcba0741",
+    "albumUsers": [
+      {
+        "user": {
+          "id": "6bbe2767-7851-461a-aa2d-afbd3460aa85",
+          "email": "demo@immich.app",
+          "name": "Jane Doe",
+          "profileImagePath": "",
+          "avatarColor": "yellow",
+          "profileChangedAt": "2026-01-20T15:13:30.207092+00:00"
+        },
+        "role": "owner"
+      },
+      {
+        "user": {
+          "id": "0025cccf-27ca-4973-9be1-ffb549b10441",
+          "email": "alex@immich.app",
+          "name": "Alex",
+          "profileImagePath": "",
+          "avatarColor": "gray",
+          "profileChangedAt": "2026-01-22T14:51:07.763781+00:00"
+        },
+        "role": "editor"
+      },
+      {
+        "user": {
+          "id": "b48e7dcb-dbf9-4297-b8a9-aaf0bfae2080",
+          "email": "jason@immich.app",
+          "name": "Jason",
+          "profileImagePath": "",
+          "avatarColor": "pink",
+          "profileChangedAt": "2026-01-22T14:51:08.225831+00:00"
+        },
+        "role": "editor"
+      },
+      {
+        "user": {
+          "id": "033dda4c-5009-4475-afa5-dcc8ed2e5885",
+          "email": "zack@immich.app",
+          "name": "Zack",
+          "profileImagePath": "",
+          "avatarColor": "orange",
+          "profileChangedAt": "2026-01-22T14:51:08.010204+00:00"
+        },
+        "role": "editor"
+      }
+    ],
+    "shared": true,
+    "hasSharedLink": false,
+    "startDate": "2002-01-14T00:00:00.000Z",
+    "endDate": "2025-04-27T00:00:00.000Z",
+    "assetCount": 496,
+    "isActivityEnabled": true,
+    "order": "desc",
+    "lastModifiedAssetTimestamp": "2026-11-25T23:01:05.616Z"
+  }
+]

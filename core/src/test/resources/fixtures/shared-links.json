@@ -1,0 +1,48 @@
+[
+  {
+    "id": "99b40031-cbd6-461d-a7b9-71d139784c5c",
+    "description": null,
+    "password": "",
+    "userId": "6bbe2767-7851-461a-aa2d-afbd3460aa85",
+    "key": "dummy-shared-link-key",
+    "type": "INDIVIDUAL",
+    "createdAt": "2026-11-25T23:28:08.552Z",
+    "expiresAt": null,
+    "assets": [
+      {
+        "id": "90449c04-417c-4d74-b444-ca31b0590ec9",
+        "createdAt": "2026-01-20T15:24:00.502858+00:00",
+        "ownerId": "6bbe2767-7851-461a-aa2d-afbd3460aa85",
+        "libraryId": null,
+        "type": "IMAGE",
+        "originalPath": "/data/upload/6bbe2767-7851-461a-aa2d-afbd3460aa85/e9/04/e9045cda-1be0-4380-93a4-ed44690d5d3e.jpg",
+        "originalFileName": "d0fc8f6e-811a-42a8-9220-b1d202c02595.jpg",
+        "originalMimeType": "image/jpeg",
+        "thumbhash": "Z+cJFwJdh3dviHdteYd6SHhmCGmckMYH",
+        "fileCreatedAt": "2006-11-01T17:25:10+00:00",
+        "fileModifiedAt": "2025-04-29T16:19:23.071+00:00",
+        "localDateTime": "2006-11-01T17:25:10+00:00",
+        "updatedAt": "2026-11-25T23:01:04.08453+00:00",
+        "isFavorite": false,
+        "isArchived": false,
+        "isTrashed": false,
+        "visibility": "timeline",
+        "duration": null,
+        "livePhotoVideoId": null,
+        "people": [],
+        "checksum": "Lknar1RYAdq82roIo8ixhgjYWBs=",
+        "isOffline": false,
+        "hasMetadata": true,
+        "duplicateId": null,
+        "resized": true,
+        "width": 500,
+        "height": 500,
+        "isEdited": false
+      }
+    ],
+    "allowUpload": false,
+    "allowDownload": true,
+    "showMetadata": true,
+    "slug": null
+  }
+]

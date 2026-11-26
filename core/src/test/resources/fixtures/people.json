@@ -1,0 +1,43 @@
+{
+  "people": [
+    {
+      "id": "a109aeb4-8dc0-4366-9276-a5c5a9303560",
+      "name": "The 11x Developer",
+      "birthDate": null,
+      "thumbnailPath": "/data/thumbs/6bbe2767-7851-461a-aa2d-afbd3460aa85/a1/09/a109aeb4-8dc0-4366-9276-a5c5a9303560.jpeg",
+      "isHidden": false,
+      "isFavorite": false,
+      "updatedAt": "2026-11-25T23:01:06.848879+00:00",
+      "otherPeople": [],
+      "sharedBy": [],
+      "sharedWith": []
+    },
+    {
+      "id": "359ae887-bdd7-4738-9c9a-940c0e89448a",
+      "name": "The Rabbit",
+      "birthDate": null,
+      "thumbnailPath": "/data/thumbs/6bbe2767-7851-461a-aa2d-afbd3460aa85/35/9a/359ae887-bdd7-4738-9c9a-940c0e89448a.jpeg",
+      "isHidden": false,
+      "isFavorite": false,
+      "updatedAt": "2026-11-25T23:01:06.847464+00:00",
+      "otherPeople": [],
+      "sharedBy": [],
+      "sharedWith": []
+    },
+    {
+      "id": "a863858d-d4a7-429f-9e1a-6bd5309d3e76",
+      "name": "The Gate Keeper",
+      "birthDate": null,
+      "thumbnailPath": "/data/thumbs/6bbe2767-7851-461a-aa2d-afbd3460aa85/a8/63/a863858d-d4a7-429f-9e1a-6bd5309d3e76.jpeg",
+      "isHidden": false,
+      "isFavorite": false,
+      "updatedAt": "2026-11-25T23:01:06.847496+00:00",
+      "otherPeople": [],
+      "sharedBy": [],
+      "sharedWith": []
+    }
+  ],
+  "hasNextPage": true,
+  "total": 668,
+  "hidden": 0
+}

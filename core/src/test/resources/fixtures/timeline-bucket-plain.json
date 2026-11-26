@@ -1,0 +1,113 @@
+{
+  "duration": [
+    null,
+    null,
+    null,
+    null
+  ],
+  "id": [
+    "6418c37d-35b0-4011-882d-36946bc00eb7",
+    "11b84a96-f89e-4059-988f-67cb50a807dd",
+    "a37649fb-4a2c-4ef4-967a-d1fec6689ba0",
+    "2c5bb067-8541-407d-8d31-2f9ce6f30e2c"
+  ],
+  "visibility": [
+    "timeline",
+    "timeline",
+    "timeline",
+    "timeline"
+  ],
+  "isFavorite": [
+    false,
+    false,
+    false,
+    false
+  ],
+  "isImage": [
+    true,
+    true,
+    true,
+    true
+  ],
+  "isTrashed": [
+    false,
+    false,
+    false,
+    false
+  ],
+  "livePhotoVideoId": [
+    null,
+    null,
+    null,
+    null
+  ],
+  "fileCreatedAt": [
+    "2025-04-30T00:13:05",
+    "2025-04-27T09:22:02",
+    "2025-04-06T05:23:00",
+    "2025-04-05T15:40:03"
+  ],
+  "localOffsetHours": [
+    0,
+    2,
+    2,
+    3
+  ],
+  "createdAt": [
+    "2026-01-20T15:23:58.024159",
+    "2026-01-20T15:20:31.224631",
+    "2026-01-20T15:20:56.787593",
+    "2026-01-20T15:20:15.281789"
+  ],
+  "ownerId": [
+    "6bbe2767-7851-461a-aa2d-afbd3460aa85",
+    "6bbe2767-7851-461a-aa2d-afbd3460aa85",
+    "6bbe2767-7851-461a-aa2d-afbd3460aa85",
+    "6bbe2767-7851-461a-aa2d-afbd3460aa85"
+  ],
+  "projectionType": [
+    null,
+    null,
+    null,
+    null
+  ],
+  "ratio": [
+    1.244,
+    0.667,
+    0.68,
+    0.667
+  ],
+  "status": [
+    "active",
+    "active",
+    "active",
+    "active"
+  ],
+  "thumbhash": [
+    "JggiBoCHeIePeIiFd3h3iIeIAAAAAAA=",
+    "XDkGFQS+aHlwmmTXauFjrK2gwgkq",
+    "DfgRDQIIl4Z4GMeYd3iXmPeJfZ/o",
+    "SOgFDQAKyIV4aJh3iHiIiBiAew9V"
+  ],
+  "city": [
+    null,
+    "Monterosso al Mare",
+    "Ramacca",
+    "Ogre"
+  ],
+  "country": [
+    null,
+    "Italy",
+    "Italy",
+    "Latvia"
+  ],
+  "stack": [
+    null,
+    [
+      "9c106ab1-b763-4471-8689-bde8b604ee5f",
+      "3"
+    ],
+    null,
+    null
+  ]
+}

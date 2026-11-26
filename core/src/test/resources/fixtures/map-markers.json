@@ -1,0 +1,42 @@
+[
+  {
+    "id": "11b84a96-f89e-4059-988f-67cb50a807dd",
+    "lat": 44.146094,
+    "lon": 9.643879,
+    "city": "Monterosso al Mare",
+    "state": "Liguria",
+    "country": "Italy"
+  },
+  {
+    "id": "4e688842-f043-4c9a-84e6-4e41c63e330a",
+    "lat": 45.44185,
+    "lon": 11.073532,
+    "city": "Montorio",
+    "state": "Veneto",
+    "country": "Italy"
+  },
+  {
+    "id": "a37649fb-4a2c-4ef4-967a-d1fec6689ba0",
+    "lat": 37.39793,
+    "lon": 14.658782,
+    "city": "Ramacca",
+    "state": "Sicily",
+    "country": "Italy"
+  },
+  {
+    "id": "2c5bb067-8541-407d-8d31-2f9ce6f30e2c",
+    "lat": 56.879635,
+    "lon": 24.603189,
+    "city": "Ogre",
+    "state": "Ogre",
+    "country": "Latvia"
+  },
+  {
+    "id": "52bb7073-8008-47f4-867b-4bb9ae40aaff",
+    "lat": -16.819372,
+    "lon": 145.633184,
+    "city": "Kuranda",
+    "state": "Queensland",
+    "country": "Australia"
+  }
+]
