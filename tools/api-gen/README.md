@@ -134,7 +134,25 @@ properties that stay `Int` although their range is wider, to review after a spec
 - KDoc from `summary`/`description`/parameter descriptions, plus the HTTP line, required permission and
   `x-immich-state` when it is not Stable.
 
-## Generated output at a glance (Immich 3.4.2)
+## Server quirks seen on Immich 3.4.2 (what the DTOs deliberately do not hide)
 
-`python3 tools/api-gen/generate.py` prints the exact numbers: operations generated, operations skipped and why, and
-how many of the spec's schemas were pruned because no generated operation reaches them.
+Verified against the public demo server with `ImmichLiveContractTest` and the golden fixtures:
+
+- **Timestamps are `String`s in several shapes**: `2026-01-20T15:13:30.207Z`, `2024-10-28T14:29:17.79+00:00` (0 to 6
+  fractional digits, `+00:00` instead of `Z`), and, in the columnar timeline bucket, zone-less values such as
+  `2025-03-23T12:20:05` or `2026-01-20T15:23:58.024159`. `birthDate` and `timeBucket` are date-only (`2025-04-01`),
+  although the `timeBucket` parameter doc claims `YYYY-MM-DDT00:00:00.000Z`: pass back what `getTimeBuckets` returned.
+- `duration` is a number of milliseconds (`null` for images); older Immich versions sent a string such as
+  `0:00:05.000000`.
+- The timeline bucket carries an undocumented `status` column (ignored) and its `stack` entries are
+  `[stackId, assetCount]` string pairs. `city`/`country` come back even without `withCoordinates`, `latitude`/`longitude`
+  only with it, so all four are optional.
+- In search results `total` is the size of the page, not of the whole result; `nextPage` (a string) is deprecated in
+  favour of `nextCursor`. The top-level filters of `MetadataSearchDto` (`personIds`, `takenAfter`, ...) are deprecated
+  since v3.2.0 in favour of `filter` but are still honoured, and are the only option on v3.0/v3.1 servers.
+- `SharedLinkResponseDto.password` is `""` rather than `null` when unset; `ServerConfigDto.oauthAccountManagementUrl`
+  can be `""`.
+- Byte sizes exceed 32 bits (a 4 GiB `archiveSize`, 20 GB `quotaUsageInBytes`): they are `Long` (see `int64Properties`).
+- `explicitNulls = false` means a nullable request property cannot be sent as an explicit JSON `null` (for example to
+  clear an album description); such calls need a hand-built body.
+- Enum `entries` include the trailing `UNKNOWN`; filter it out when listing choices in the UI.
