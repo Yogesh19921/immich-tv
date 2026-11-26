@@ -25,6 +25,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import app.immichtv.BuildConfig
 import app.immichtv.R
+import app.immichtv.core.data.map.GeoPoint
 import app.immichtv.di.AppContainer
 import app.immichtv.di.SessionServices
 import app.immichtv.slideshow.SlideshowRoute
@@ -83,6 +84,9 @@ fun ImmichTvRoot(container: AppContainer) {
     }
 }
 
+/** Zoom level of the map when it opens on a single photo's location (street level of a city). */
+private const val PLACE_ZOOM = 13.0
+
 private fun NavController.navigateTab(tab: TopTab) {
     when (tab) {
         TopTab.Home -> popBackStack<HomeRoute>(inclusive = false)
@@ -133,6 +137,7 @@ fun MainNav(container: AppContainer, services: SessionServices) {
                 onSearch = onSearch,
                 onSettings = onSettings,
                 onOpenViewer = openViewer,
+                onPlayMemory = { key -> nav.navigate(SlideshowListRoute(key, 0)) },
                 onOpenAlbum = { nav.navigate(CollectionRoute(Collections.ALBUM + it.id, it.name)) },
                 onOpenPerson = { nav.navigate(CollectionRoute(Collections.PERSON + it.id, it.name)) },
                 onOpenPlace = { nav.navigate(CollectionRoute(Collections.PLACE + it.city, it.city)) },
@@ -241,7 +246,7 @@ fun MainNav(container: AppContainer, services: SessionServices) {
                         LibraryEntry.Trash -> nav.navigate(CollectionRoute(Collections.TRASH, entry.id))
                         LibraryEntry.Folders -> nav.navigate(FolderRoute(""))
                         LibraryEntry.Tags -> nav.navigate(TagsRoute)
-                        LibraryEntry.Map -> nav.navigate(MapRoute)
+                        LibraryEntry.Map -> nav.navigate(MapRoute())
                         LibraryEntry.Slideshow -> nav.navigate(SlideshowRoute(SlideshowRoute.Kind.RANDOM))
                     }
                 },
@@ -254,9 +259,13 @@ fun MainNav(container: AppContainer, services: SessionServices) {
             exitTransition = { ExitTransition.None },
             popEnterTransition = { EnterTransition.None },
             popExitTransition = { ExitTransition.None },
-        ) {
+        ) { entry ->
+            val route = entry.toRoute<MapRoute>()
+            val center = if (route.latitude != null && route.longitude != null) GeoPoint(route.latitude, route.longitude) else null
             MapScreenHost(
                 client = services.client,
+                initialCenter = center,
+                initialZoom = if (center != null) PLACE_ZOOM else null,
                 onOpenArea = { bbox, title -> nav.navigate(CollectionRoute(Collections.AREA + bbox, title)) },
                 onClose = { nav.popBackStack() },
             )
@@ -359,7 +368,7 @@ fun MainNav(container: AppContainer, services: SessionServices) {
                 LaunchedEffect(Unit) { nav.popBackStack() }
             } else {
                 val viewModel: ViewerViewModel = viewModel(
-                    factory = viewModelFactory { initializer { ViewerViewModel(route.sourceKey, source, services) } },
+                    factory = viewModelFactory { initializer { ViewerViewModel(route.sourceKey, source, services, registry) } },
                 )
                 ViewerScreen(
                     viewModel = viewModel,
@@ -372,6 +381,12 @@ fun MainNav(container: AppContainer, services: SessionServices) {
                     onOpenAlbum = { nav.navigate(CollectionRoute(Collections.ALBUM + it.id, it.name)) },
                     onClose = { nav.popBackStack() },
                     onStartSlideshow = { index -> nav.navigate(SlideshowListRoute(route.sourceKey, index)) },
+                    onOpenSource = openViewer,
+                    onShowOnMap = if (BuildConfig.MAP_ENABLED) {
+                        { latitude, longitude -> nav.navigate(MapRoute(latitude, longitude)) }
+                    } else {
+                        null
+                    },
                 )
             }
         }

@@ -125,6 +125,18 @@ class Data:
 
 
 DATA = Data()
+
+# Plugins append callables taking a fresh Data to seed their own state; they run at startup and after /__reset.
+RESET_HOOKS = []
+
+
+def reset_data():
+    global DATA
+    DATA = Data()
+    for hook in RESET_HOOKS:
+        hook(DATA)
+
+
 LOCK = threading.RLock()
 
 
@@ -228,6 +240,14 @@ def visible(a, q):
 
 def timeline_assets(q):
     items = [a for a in DATA.assets.values() if visible(a, q)]
+    if q.get("withStacked") == "true":
+        # The server shows a stack as its primary photo only (the lowest index here).
+        def hidden(a):
+            if not a["stack"]:
+                return False
+            members = [x for x in DATA.assets.values() if x["stack"] == a["stack"] and visible(x, q)]
+            return a is not min(members, key=lambda x: x["index"])
+        items = [a for a in items if not hidden(a)]
     key = (lambda a: a["created"]) if q.get("orderBy") == "createdAt" else (lambda a: a["taken"])
     items.sort(key=key, reverse=q.get("order", "desc") != "asc")
     return items
@@ -433,7 +453,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/__log":
             return self._send(200, DATA.log)
         if path == "/__reset":
-            DATA = Data()
+            reset_data()
             _image_cache.clear()
             return self._send(200, {"ok": True})
         if path == "/__expire":
@@ -836,10 +856,10 @@ def load_plugins():
     """Imports every tools/mock-immich/routes_*.py and calls its install(server): the way to add endpoints.
 
     A plugin registers routes with `server.route(method, regex)` (same signature as the built-in handlers:
-    `fn(handler, match, query, body)` returning a dict/list (200), `None` (204) or `(status, payload[, ctype])`)
-    and reads or changes state through `server.DATA` (reset by POST /__reset: always go through `server.DATA`,
-    never keep a reference to it). Extra state a plugin needs should live on `server.DATA` too, created lazily
-    with `getattr(server.DATA, "my_state", None)`, so that /__reset clears it.
+    `fn(handler, match, query, body)` returning a dict/list (200), `None` (204) or `(status, payload[, ctype[, headers]])`)
+    and reads or changes state through `server.DATA` (replaced by POST /__reset: always go through `server.DATA`,
+    never keep a reference to it). State a plugin needs lives on `server.DATA` too (plain attributes), seeded by a
+    function it appends to `server.RESET_HOOKS` (called with the fresh Data at startup and after every reset).
     """
     import importlib.util
 
@@ -856,6 +876,8 @@ def load_plugins():
         del ROUTES[before:]
         ROUTES[0:0] = added
         print(f"loaded plugin {path.name} ({len(added)} routes)", flush=True)
+    for hook in RESET_HOOKS:
+        hook(DATA)
 
 
 def main():

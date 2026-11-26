@@ -28,6 +28,15 @@
     <string name="viewer_confirm_remove_from_album">Remove this item from the album? It stays in your library.</string>
     <string name="viewer_hint_options">Options</string>
     <string name="viewer_hint_info">Info</string>
+    <string name="viewer_description_saved">Description saved</string>
+    <string name="viewer_edit_description">Edit description</string>
+    <string name="viewer_moved_to_locked">Moved to the locked folder</string>
+    <string name="viewer_removed_from_locked">Removed from the locked folder</string>
+    <string name="viewer_unstacked">Photos unstacked</string>
+    <string name="viewer_unstack">Unstack</string>
+    <string name="viewer_new_tag">New tag…</string>
+    <string name="viewer_confirm_unstack">Unstack these photos? They stay in your library as separate photos.</string>
+    <string name="viewer_zoom_hint">Arrows move · OK zooms further · Back resets</string>
 
     <!-- Settings -->
     <string name="settings_signed_in_as">Signed in as</string>

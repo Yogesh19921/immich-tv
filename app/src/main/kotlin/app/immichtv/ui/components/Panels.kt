@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -123,19 +125,24 @@ fun PanelRow(
 /** An entry of an options panel. */
 data class PanelAction(val icon: ImageVector, val label: String, val destructive: Boolean = false, val onClick: () -> Unit)
 
-/** An options panel: a list of actions, the first one focused. */
+/** An options panel: a list of actions, the first one focused. The list scrolls when it is taller than the screen. */
 @Composable
 fun ActionListPanel(title: String, actions: List<PanelAction>) {
     val firstFocus = rememberInitialFocus()
     SidePanel(title) {
-        actions.forEachIndexed { index, action ->
-            PanelRow(
-                label = action.label,
-                icon = action.icon,
-                destructive = action.destructive,
-                onClick = action.onClick,
-                modifier = if (index == 0) Modifier.focusRequester(firstFocus) else Modifier,
-            )
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            itemsIndexed(actions) { index, action ->
+                PanelRow(
+                    label = action.label,
+                    icon = action.icon,
+                    destructive = action.destructive,
+                    onClick = action.onClick,
+                    modifier = if (index == 0) Modifier.focusRequester(firstFocus) else Modifier,
+                )
+            }
         }
     }
 }

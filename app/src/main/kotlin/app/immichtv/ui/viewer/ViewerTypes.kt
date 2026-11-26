@@ -36,11 +36,14 @@ sealed interface ViewerPanel {
     data object Info : ViewerPanel
     data object AlbumPicker : ViewerPanel
     data object NewAlbum : ViewerPanel
+    data object Tags : ViewerPanel
+    data object NewTag : ViewerPanel
+    data object Description : ViewerPanel
     data class Confirm(val action: ConfirmAction) : ViewerPanel
 }
 
 /** Actions that ask "are you sure?" first. */
-enum class ConfirmAction { TRASH, DELETE_PERMANENTLY, REMOVE_FROM_ALBUM }
+enum class ConfirmAction { TRASH, DELETE_PERMANENTLY, REMOVE_FROM_ALBUM, UNSTACK }
 
 /** A message for a toast, resolved to text in the UI so the view model needs no Context. */
 class UiText(@StringRes val id: Int, vararg val args: Any)

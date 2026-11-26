@@ -54,6 +54,7 @@ fun HomeScreen(
     onSearch: () -> Unit,
     onSettings: () -> Unit,
     onOpenViewer: (sourceKey: String, index: Int) -> Unit,
+    onPlayMemory: (sourceKey: String) -> Unit,
     onOpenAlbum: (AlbumItem) -> Unit,
     onOpenPerson: (PersonItem) -> Unit,
     onOpenPlace: (PlaceItem) -> Unit,
@@ -126,7 +127,7 @@ fun HomeScreen(
                                 captionSize = 26,
                                 modifier = focusModifier("memories", memoryItem.id, isFirstRow = true, isFirstItem = memoryItem.id == ui.memories.first().id),
                                 onFocus = { noteFocus("memories", memoryItem.id, url) },
-                                onClick = { openMemory(memoryItem, registry, onOpenViewer) },
+                                onClick = { playMemory(memoryItem, viewModel, registry, onPlayMemory) },
                             )
                         }
                     }
@@ -259,8 +260,15 @@ fun HomeScreen(
 
 private const val FAVORITES_KEY = "home:favorites"
 
-private fun openMemory(memory: MemoryItem, registry: AssetSourceRegistry, onOpenViewer: (String, Int) -> Unit) {
+/** Plays a memory as an auto-advancing story (the slideshow over the memory's photos) and marks it as seen. */
+private fun playMemory(
+    memory: MemoryItem,
+    viewModel: HomeViewModel,
+    registry: AssetSourceRegistry,
+    onPlayMemory: (sourceKey: String) -> Unit,
+) {
     val key = "memory:${memory.id}"
     registry.put(StaticAssetSource(key, memory.assets))
-    onOpenViewer(key, 0)
+    viewModel.markMemorySeen(memory.id)
+    onPlayMemory(key)
 }

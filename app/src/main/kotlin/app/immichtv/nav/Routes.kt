@@ -50,6 +50,6 @@ data class PlayerRoute(val assetId: String)
 @Serializable
 data class SlideshowListRoute(val sourceKey: String, val startIndex: Int)
 
-/** The interactive map of geotagged photos. */
+/** The interactive map of geotagged photos, optionally starting at one place (the photo being viewed). */
 @Serializable
-data object MapRoute
+data class MapRoute(val latitude: Double? = null, val longitude: Double? = null)
