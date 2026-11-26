@@ -15,6 +15,7 @@ import kotlinx.serialization.json.JsonElement
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -24,6 +25,8 @@ import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 import retrofit2.HttpException
+import retrofit2.Retrofit
+import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import java.util.concurrent.TimeUnit
 
 /** Proves [ImmichApiFactory] sends the URLs, query parameters and bodies the Immich API expects. */
@@ -259,5 +262,20 @@ class ImmichApiFactoryTest {
         )
         authenticated.pingServer()
         assertEquals("Bearer test-token", takeRequest().headers["Authorization"])
+    }
+
+    // ---- the generated interface as a whole -----------------------------------------------------------------
+
+    @Test
+    fun everyGeneratedOperationIsAValidRetrofitServiceMethod() {
+        // Retrofit only checks a method (annotations, parameter and return types, converters) on its first call,
+        // so a bad signature would otherwise crash at runtime. Eager validation checks all of them at once.
+        val retrofit = Retrofit.Builder()
+            .baseUrl("http://localhost/api/")
+            .addConverterFactory(ImmichJson.asConverterFactory("application/json; charset=UTF-8".toMediaType()))
+            .validateEagerly(true)
+            .build()
+
+        retrofit.create(ImmichApi::class.java)
     }
 }
