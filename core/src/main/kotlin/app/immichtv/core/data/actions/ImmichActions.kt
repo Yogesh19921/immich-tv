@@ -23,6 +23,7 @@ import app.immichtv.core.api.generated.PartnerCreateDto
 import app.immichtv.core.api.generated.PartnerUpdateDto
 import app.immichtv.core.api.generated.PersonCreateDto
 import app.immichtv.core.api.generated.PersonUpdateDto
+import app.immichtv.core.api.generated.PinCodeSetupDto
 import app.immichtv.core.api.generated.ReactionLevel
 import app.immichtv.core.api.generated.ReactionType
 import app.immichtv.core.api.generated.SessionUnlockDto
@@ -128,6 +129,9 @@ class ImmichActions(
     suspend fun emptyTrash() {
         apiCall { api.emptyTrash() }
     }
+
+    /** Brings everything in the trash back to the library, including assets that were never loaded; returns how many it restored. */
+    suspend fun restoreAllFromTrash(): Int = apiCall { api.restoreTrash() }.count
 
     private suspend fun bulkUpdate(ids: List<String>, dto: (List<String>) -> AssetBulkUpdateDto) {
         val clean = ids.distinct()
@@ -510,6 +514,14 @@ class ImmichActions(
     /** Closes the locked folder again. */
     suspend fun lock() {
         apiCall { api.lockAuthSession() }
+    }
+
+    /**
+     * Gives the user a PIN code for the locked folder (4 to 6 digits; the apps use 6). The server answers HTTP 400 when
+     * the user already has one. Setting a PIN does not open the locked folder: follow with [unlockWithPin].
+     */
+    suspend fun setupPinCode(pin: String) {
+        apiCall { api.setupPinCode(PinCodeSetupDto(pinCode = pin)) }
     }
 
     // ---- Helpers ---------------------------------------------------------------------------

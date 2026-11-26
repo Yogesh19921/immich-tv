@@ -28,6 +28,8 @@ gson = "2.15.0"
 # no Vulkan requirement. The plain android-sdk artifact is the Vulkan build (manifest requires
 # android.hardware.vulkan.version), which the Fire TV Stick may lack.
 maplibre = "13.8.0"
+# :app QR code encoder for shared links (the decoder half of the library is only used by tests)
+zxing = "3.5.4"
 
 [libraries]
 androidx-compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
@@ -79,6 +81,9 @@ glide-okhttp3-integration = { module = "com.github.bumptech.glide:okhttp3-integr
 
 # :app map
 maplibre-android = { module = "org.maplibre.gl:android-sdk-opengl", version.ref = "maplibre" }
+
+# :app shared-link QR codes (Apache-2.0; pure Java, no reflection, so R8 keeps only what the encoder uses)
+zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

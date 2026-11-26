@@ -192,6 +192,15 @@ class ImmichActionsTest {
     }
 
     @Test
+    fun restoreAllFromTrashPostsWithoutABodyAndReturnsTheCount() = runTest {
+        respondJson("""{"count":7}""")
+
+        assertEquals(7, actions.restoreAllFromTrash())
+
+        expectRequest("POST", "trash/restore")
+    }
+
+    @Test
     fun bulkAssetActionsSkipEmptyListsAndSendDuplicatesOnce() = runTest {
         actions.setFavorite(emptyList(), true)
         actions.setArchived(emptyList(), true)
@@ -976,6 +985,15 @@ class ImmichActionsTest {
         expectRequest("POST", "auth/session/lock")
     }
 
+    @Test
+    fun setupPinCodeSendsThePin() = runTest {
+        respondEmpty(code = 201)
+
+        actions.setupPinCode("123456")
+
+        expectRequest("POST", "auth/pin-code", body = """{"pinCode":"123456"}""")
+    }
+
     // ---- Failures --------------------------------------------------------------------------
 
     @Test
@@ -1015,6 +1033,7 @@ class ImmichActionsTest {
             call("deletePermanently") { deletePermanently(listOf("a")) },
             call("restoreFromTrash") { restoreFromTrash(listOf("a")) },
             call("emptyTrash") { emptyTrash() },
+            call("restoreAllFromTrash") { restoreAllFromTrash() },
             call("createAlbum") { createAlbum("name") },
             call("renameAlbum") { renameAlbum("alb", "name") },
             call("deleteAlbum") { deleteAlbum("alb") },
@@ -1060,6 +1079,7 @@ class ImmichActionsTest {
             call("authStatus") { authStatus() },
             call("unlockWithPin") { unlockWithPin("1234") },
             call("lock") { lock() },
+            call("setupPinCode") { setupPinCode("123456") },
         )
         val declared = ImmichActions::class.java.declaredMethods
             .filter { Modifier.isPublic(it.modifiers) && !it.isSynthetic }

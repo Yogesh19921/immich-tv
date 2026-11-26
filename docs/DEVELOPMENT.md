@@ -107,6 +107,9 @@ The Fire TV Stick 4K is reachable over ADB (`FIRETV`, default `10.10.0.99:5555`,
   screen done.
 - A `SurfaceView` (the map) ignores its parent's alpha, so give such destinations no enter/exit transition.
 - Glide (inside the slideshow library) must be initialised on the main thread (`SlideshowNetworking.install`).
+- A 401 alone does not end the session: Immich also answers 401 to a valid session (the locked folder's timeline before
+  its PIN was entered), so `AuthInterceptor` asks `POST auth/validateToken` first and only signs out when that is refused
+  too. The pictures of locked photos answer 400 instead.
 - A `TextFieldState` text field only holds an input session (so only `LocalSoftwareKeyboardController.show()` can open
   the keyboard) while `KeyboardOptions.showKeyboardOnFocus` is true. `TvTextField` keeps it false while the D-pad just
   passes over a field and flips it on when Select is pressed; do not use bare `BasicTextField` for user input.
