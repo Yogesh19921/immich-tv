@@ -21,12 +21,25 @@ interface SlideshowBackend : TimelineBackend {
     suspend fun randomAssets(count: Int): List<AssetItem>
 }
 
-/** [SlideshowBackend] over the signed-in server: timeline buckets for ordered sources, `search/random` for the rest. */
-class ImmichSlideshowBackend(private val client: ImmichClient) :
-    SlideshowBackend,
-    TimelineBackend by ImmichTimelineBackend(client.api) {
-    override suspend fun randomAssets(count: Int): List<AssetItem> = client.repository.randomAssets(count)
+/**
+ * [SlideshowBackend] over the signed-in server: timeline buckets for ordered sources, `search/random` for the rest.
+ * Without [includePartners] (the Settings switch) the photos partners share are left out: the main timeline is asked
+ * without them, and the random results are filtered by owner.
+ */
+class ImmichSlideshowBackend(private val client: ImmichClient, private val includePartners: Boolean = true) : SlideshowBackend {
+    private val timeline = ImmichTimelineBackend(client.api)
+
+    override suspend fun buckets(filter: TimelineFilter): List<TimelineBucket> = timeline.buckets(filter.allowingPartners(includePartners))
+
+    override suspend fun bucket(filter: TimelineFilter, bucketKey: String): List<AssetItem> =
+        timeline.bucket(filter.allowingPartners(includePartners), bucketKey)
+
+    override suspend fun randomAssets(count: Int): List<AssetItem> =
+        client.repository.randomAssets(count).let { if (includePartners) it else it.ownedBy(client.session.userId) }
 }
+
+/** Only the assets of [userId]: what a random search returns minus the photos partners share. Assets with no known owner stay. */
+internal fun List<AssetItem>.ownedBy(userId: String): List<AssetItem> = filter { it.ownerId == null || it.ownerId == userId }
 
 /**
  * Turns a [SlideshowSource] into batches of assets for the slider, on demand.

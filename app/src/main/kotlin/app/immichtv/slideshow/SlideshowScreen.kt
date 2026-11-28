@@ -77,13 +77,14 @@ private fun SlideshowContent(
 ) {
     val context = LocalContext.current
     val settings = remember { SlideshowSettingsRepository.get(context).slideshow.value }
+    val includePartners = remember { container.settings.showPartnerPhotos.value }
     var attempt by remember { mutableIntStateOf(0) }
     val state by produceState<LoadState>(LoadState.Loading, source, startIndex, attempt) {
         value = LoadState.Loading
         // Glide's setup must run on the main thread, which is where a producer starts; only the network part moves off it.
         SlideshowNetworking.install(context, container.okHttp, settings.lowMemory)
         value = withContext(Dispatchers.Default) {
-            open(source, client, settings, startIndex)
+            open(source, client, settings, startIndex, includePartners)
         }
     }
 
@@ -119,8 +120,14 @@ private fun RetryMessage(onRetry: () -> Unit) {
     LaunchedEffect(Unit) { focus.requestFocus() }
 }
 
-private suspend fun open(source: SlideshowSource, client: ImmichClient, settings: SlideshowSettings, startIndex: Int): LoadState {
-    val loader = SlideshowLoader(source, ImmichSlideshowBackend(client), settings.loaderOptions(inApp = true), startIndex)
+private suspend fun open(
+    source: SlideshowSource,
+    client: ImmichClient,
+    settings: SlideshowSettings,
+    startIndex: Int,
+    includePartners: Boolean,
+): LoadState {
+    val loader = SlideshowLoader(source, ImmichSlideshowBackend(client, includePartners), settings.loaderOptions(inApp = true), startIndex)
     return try {
         val first = loader.next()
         if (first.items.isEmpty()) LoadState.Empty else LoadState.Ready(loader, first)

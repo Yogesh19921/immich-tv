@@ -100,7 +100,7 @@ class AppContainer(private val app: Application) {
     private fun startSession(session: Session) {
         val client = ImmichClient(session, okHttp)
         _client.value = client
-        _services.value = SessionServices(client, sources)
+        _services.value = SessionServices(client, sources, settings.showPartnerPhotos)
     }
 
     private fun endSession() {

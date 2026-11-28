@@ -93,7 +93,12 @@ internal object SettingsRows {
                 checked = i.fullQuality,
                 detail = res(R.string.settings_full_quality_detail),
             ),
-            Toggle(RowId.SHOW_PARTNERS, res(R.string.settings_show_partners), i.showPartners),
+            Toggle(
+                id = RowId.SHOW_PARTNERS,
+                label = res(R.string.settings_show_partners),
+                checked = i.showPartners,
+                detail = res(R.string.settings_show_partners_detail),
+            ),
             Toggle(
                 id = RowId.COMPAT_VIDEO,
                 label = res(R.string.settings_compat_video),

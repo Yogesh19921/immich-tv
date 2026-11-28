@@ -19,6 +19,7 @@
 
     <!-- Photos & videos -->
     <string name="settings_full_quality_detail">Opens the original, not a 1440 px preview: sharper, but slower</string>
+    <string name="settings_show_partners_detail">In Photos, Home and the slideshow. Each partner must also have “Show in timeline” on in Immich.</string>
     <string name="settings_compat_video">Video compatibility mode</string>
     <string name="settings_compat_video_detail">Try this if videos look squeezed, stretched or sideways on your TV</string>
 

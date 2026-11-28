@@ -84,7 +84,11 @@ class ImmichDreamService : DreamService(), MediaSliderListener {
         val container = (application as ImmichTvApp).container
         val textureForVideos = container.settings.compatVideo.value
         val playback = settings.playback
-        val loader = SlideshowLoader(settings.toSource(), ImmichSlideshowBackend(signedIn), playback.loaderOptions(inApp = false))
+        val loader = SlideshowLoader(
+            settings.toSource(),
+            ImmichSlideshowBackend(signedIn, container.settings.showPartnerPhotos.value),
+            playback.loaderOptions(inApp = false),
+        )
         val first = withContext(Dispatchers.Default) { firstBatch(loader) }
         when {
             first == null -> exitWith(R.string.immich_errors_failed_to_load_assets)

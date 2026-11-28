@@ -10,7 +10,10 @@ Fire TV, wearing Immich's colors.
 ## What it does
 
 - **Home**: memories, people, places, albums and favourites rows with a hero backdrop.
-- **Photos** (the whole timeline, year and month chips, a date label that follows focus) and **Videos**.
+- **Photos** (the whole timeline, year and month chips, a date label that follows focus) and **Videos**. The photos
+  your partners share with you are part of the timeline, the slideshow and the screensaver (*Settings > Photos & videos >
+  Show partners' photos*, on by default). Immich only includes a partner whose *Show in timeline* switch is on (in the
+  Immich app or web: *Settings > Partner sharing*); this app is view-only and cannot change that.
 - **Albums** (yours and shared ones; filter and sort), **People**, **Places**.
 - **Library**: favourites, recently added, archive, folders, tags, the PIN-protected locked folder, map, slideshow.
 - **Search**: smart (CLIP) search, file name, description and text-in-photo search, with filters for people, place,
@@ -44,7 +47,7 @@ album, people, tag and sharing management, multi-select). That code exists in th
 
 ```bash
 adb connect <fire-tv-ip>:5555
-adb install -r dist/immich-tv-0.1.2.apk
+adb install -r dist/immich-tv-0.1.3.apk
 adb shell cmd package compile -m speed -f app.immichtv    # do this after every install
 ```
 

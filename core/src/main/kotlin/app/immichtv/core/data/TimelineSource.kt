@@ -33,6 +33,9 @@ data class TimelineFilter(
 ) {
     enum class Visibility { TIMELINE, ARCHIVE, HIDDEN, LOCKED }
 
+    /** This filter, with the photos partners share left out unless [allowed] (a filter that never asked for them is unchanged). */
+    fun allowingPartners(allowed: Boolean): TimelineFilter = if (allowed || withPartners != true) this else copy(withPartners = false)
+
     /**
      * The filters behind the app's photo lists. Every grid and the slideshow build theirs from here, so the
      * same position means the same photo in both.
@@ -209,6 +212,13 @@ class TimelineSource(
     suspend fun setNewestFirst(newestFirst: Boolean) {
         if (filter.newestFirst == newestFirst) return
         filter = filter.copy(newestFirst = newestFirst)
+        refresh()
+    }
+
+    /** Includes (or leaves out) the photos partners share with the user and reloads if that changes anything. */
+    suspend fun setWithPartners(withPartners: Boolean) {
+        if (filter.withPartners == withPartners) return
+        filter = filter.copy(withPartners = withPartners)
         refresh()
     }
 

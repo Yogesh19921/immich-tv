@@ -25,7 +25,12 @@ import kotlinx.coroutines.launch
  * State that lives exactly as long as one signed-in session: the shared main timeline (used by the
  * home rows, the Photos grid and the viewer) and the server's capabilities. Closed on sign-out.
  */
-class SessionServices(val client: ImmichClient, private val registry: AssetSourceRegistry) {
+class SessionServices(
+    val client: ImmichClient,
+    private val registry: AssetSourceRegistry,
+    /** Whether the main timeline includes the photos partners share (the Settings switch); changes apply at once. */
+    private val showPartnerPhotos: StateFlow<Boolean> = MutableStateFlow(true),
+) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     val repository: ImmichRepository get() = client.repository
@@ -34,7 +39,7 @@ class SessionServices(val client: ImmichClient, private val registry: AssetSourc
 
     val mainTimeline: TimelineSource = client.repository.timeline(
         key = MAIN_TIMELINE_KEY,
-        filter = TimelineFilter.library(),
+        filter = TimelineFilter.library(withPartners = showPartnerPhotos.value),
         scope = scope,
     ).also { registry.put(it) }
 
@@ -66,6 +71,8 @@ class SessionServices(val client: ImmichClient, private val registry: AssetSourc
     init {
         scope.launch { mainTimeline.refresh() }
         scope.launch { runCatching { _capabilities.value = client.repository.capabilities() } }
+        // The switch in Settings: the timeline reloads when it changes (and does nothing for the value it started with).
+        scope.launch { showPartnerPhotos.collect { mainTimeline.setWithPartners(it) } }
     }
 
     fun refreshTimeline() {

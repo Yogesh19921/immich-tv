@@ -48,6 +48,33 @@ class TimelineSourceTest {
         assertEquals(false, backend.bucketFilters.last().newestFirst)
         assertEquals("a", backend.bucketFilters.last().albumId)
     }
+
+    @Test
+    fun setWithPartnersReloadsOnlyWhenTheSettingChanges() = runTest {
+        val backend = FakeBackend(listOf(2, 2))
+        val source = TimelineSource("t", backend, TimelineFilter.library(withPartners = true), this)
+        source.refresh()
+
+        source.setWithPartners(true)
+        assertEquals("already including partners: no reload", 1, backend.bucketFilters.size)
+
+        source.setWithPartners(false)
+        assertEquals(2, backend.bucketFilters.size)
+        assertEquals(false, backend.bucketFilters.last().withPartners)
+        assertEquals("the rest of the filter is kept", true, backend.bucketFilters.last().withStacked)
+
+        source.setWithPartners(true)
+        assertEquals(true, backend.bucketFilters.last().withPartners)
+    }
+
+    @Test
+    fun partnersAreOnlyLeftOutOfFiltersThatAskedForThem() {
+        assertEquals(false, TimelineFilter.library().allowingPartners(false).withPartners)
+        assertEquals(true, TimelineFilter.library().allowingPartners(true).withPartners)
+
+        val album = TimelineFilter.album("a")
+        assertEquals("an album never asked for partners", album, album.allowingPartners(false))
+    }
     @Test
     fun refreshLaysOutBucketsBackToBack() = runTest {
         val source = TimelineSource("t", FakeBackend(listOf(3, 5, 2)), TimelineFilter(), this)
