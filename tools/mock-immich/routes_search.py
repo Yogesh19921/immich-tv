@@ -30,10 +30,17 @@ CAMERAS = [
     ("Google", "Pixel 4a"),
     ("Apple", "iPhone 13 Pro"),
     ("Apple", "iPhone 15"),
-    ("Canon", "Canon EOS R5"),
+    ("Canon", "EOS R5"),
     ("SONY", "ILCE-7M3"),
 ]
 LENS = "Pixel 4a back camera 4.38mm f/1.7"
+LENSES = {  # the lens shown with each camera (the info panel must not pair a Pixel lens with an iPhone)
+    "Pixel 4a": LENS,
+    "iPhone 13 Pro": "iPhone 13 Pro back triple camera 5.7mm f/1.5",
+    "iPhone 15": "iPhone 15 back dual wide camera 6.86mm f/1.6",
+    "EOS R5": "RF24-70mm F2.8 L IS USM",
+    "ILCE-7M3": "FE 24-70mm F2.8 GM",
+}
 RATINGS = [None, 3, 4, 5, None, 2, 5, 1]
 HIDDEN_ASSETS = (150, 151)
 
@@ -155,6 +162,7 @@ def install(server):
         exif = dto.get("exifInfo")
         if exif is not None:
             exif["make"], exif["model"] = camera_of(a)
+            exif["lensModel"] = LENSES.get(exif["model"], LENS)
             exif["rating"] = rating_of(a)
         return dto
 

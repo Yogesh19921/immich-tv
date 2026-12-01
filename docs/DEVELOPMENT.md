@@ -110,6 +110,18 @@ both; `scripts/env.sh` combines them, and the device scripts stop with a message
   into, dropped frames).
   The decoder's view of a video is in the device log: `adb logcat | grep updateFormatChanged` prints its width x height.
   The public demo server (`demo.immich.app`) is a shared sandbox: **read-only use only**.
+  Pictures: the mock draws numbered tiles by default. `.venv-tools/bin/python tools/mock-immich/make_scenic_photos.py`
+  (Pillow in `.venv-tools`) draws 24 copyright-free landscapes in four shapes plus five anonymous avatars into
+  `tools/mock-immich/testdata/scenic/` (git-ignored); the mock then serves those instead, so screenshots look like a real
+  library without anyone's photos.
+- **Screenshots** (`docs/screenshots/`, used by the README): `MOCK_DATA=1 scripts/take-screenshots.sh` retakes all of them
+  from the test build signed in to the mock server. It refuses without `MOCK_DATA=1`: never run it on a real library, the
+  pictures end up in the repository. An Android TV emulator draws the same screens as a Fire TV:
+  `sdkmanager "emulator" "system-images;android-34;android-tv;arm64-v8a"`, then
+  `avdmanager create avd -n immichtv-shots -k "system-images;android-34;android-tv;arm64-v8a" -d tv_1080p` (1920 x 1080,
+  320 dpi), start it with `emulator -avd immichtv-shots -no-window -no-audio -gpu swiftshader_indirect`, install the
+  test build (`adb -s emulator-5554 install -r app/build/outputs/apk/perf/app-perf.apk`), sign in to `10.0.2.2:2283` (the
+  emulator's name for this computer) and run the script with `FIRETV=emulator-5554`.
 
 ## Known platform traps
 

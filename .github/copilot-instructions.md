@@ -30,8 +30,10 @@ and `FIRETV_PORT`, which you set in the untracked `scripts/local.env`; copy `scr
 - On the Fire TV: `scripts/deploy.sh perf` builds the R8 test build (package `app.immichtv.perf`), installs it, AOT-compiles
   it (`cmd package compile -m speed -f`, required on Android 7.1 or everything is janky) and launches it. Drive and
   inspect it with `scripts/keys.sh`, `scripts/screenshot.sh`, `scripts/video-matrix.sh`, `scripts/perf-scroll.sh`.
-- No real library needed: `/usr/bin/python3 tools/mock-immich/server.py --port 2283` (see the guide for test clips).
-  The public demo server (`demo.immich.app`) is a shared sandbox: read-only use only.
+- No real library needed: `/usr/bin/python3 tools/mock-immich/server.py --port 2283` (see the guide for test clips and the
+  drawn sample photos). The public demo server (`demo.immich.app`) is a shared sandbox: read-only use only.
+- README screenshots: `MOCK_DATA=1 scripts/take-screenshots.sh` (mock data only, never a real library; the pictures are
+  committed).
 - A computer with an Android emulator attached makes plain `adb` fail with "more than one device": use
   `ANDROID_SERIAL="$FIRETV"` or `adb -s "$FIRETV"`.
 

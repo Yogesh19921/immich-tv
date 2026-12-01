@@ -7,6 +7,20 @@ Fire TV, wearing Immich's colors.
 
 > See `NOTICE.md` for licensing and third-party credits. Not affiliated with the Immich project or Amazon.
 
+## Screenshots
+
+The pictures are samples drawn by `tools/mock-immich/make_scenic_photos.py` and served by the mock server, not a real
+library. They are taken on an Android TV emulator at 1920 x 1080 / 320 dpi, which draws the same screens as a Fire TV
+(`scripts/take-screenshots.sh` retakes them).
+
+| | |
+|---|---|
+| ![Home](docs/screenshots/home.jpg)<br>**Home**: memories, photos and albums over a backdrop of the picture in focus | ![Photos](docs/screenshots/photos.jpg)<br>**Photos**: the whole timeline with year and month chips, favourites and video lengths |
+| ![Albums](docs/screenshots/albums.jpg)<br>**Albums**: yours and shared ones, with filters and sorting | ![People](docs/screenshots/people.jpg)<br>**People**: named and unnamed faces |
+| ![Search](docs/screenshots/search.jpg)<br>**Search**: smart search and filters by people, place, camera, date and more | ![Viewer](docs/screenshots/viewer-info.jpg)<br>**Viewer**: full-screen photo with its details, location, camera, albums and tags |
+| ![Slideshow](docs/screenshots/slideshow.jpg)<br>**Slideshow** with the date and place of each photo | ![Cross-fade](docs/screenshots/slideshow-fade.jpg)<br>**Cross-fade** between two photos, in the slideshow and the screensaver |
+| ![Photos and videos settings](docs/screenshots/settings-photos.jpg)<br>**Settings**: grid size, original photos, partners' photos, video compatibility | ![Screensaver settings](docs/screenshots/settings-screensaver.jpg)<br>**Screensaver**: what to show, time per photo, fade speed, preview |
+
 ## What it does
 
 - **Home**: memories, people, places, albums and favourites rows with a hero backdrop.

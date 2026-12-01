@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Capture the Fire TV screen to a downscaled JPEG (the device renders 3840x2160 PNGs).
-#   scripts/screenshot.sh /tmp/shot.jpg [max-width]
+#   scripts/screenshot.sh /tmp/shot.jpg [max-width]      (SHOT_QUALITY=1-100, default 60)
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck source=scripts/env.sh
@@ -24,5 +24,5 @@ case "$FOCUS$DREAM" in
 esac
 
 adb -s "$FIRETV" exec-out screencap -p >"$TMP"
-sips -Z "$WIDTH" -s format jpeg -s formatOptions 60 "$TMP" --out "$OUT" >/dev/null
+sips -Z "$WIDTH" -s format jpeg -s formatOptions "${SHOT_QUALITY:-60}" "$TMP" --out "$OUT" >/dev/null
 echo "$OUT"

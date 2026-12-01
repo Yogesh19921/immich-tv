@@ -136,6 +136,9 @@ def install(server):
     @route("GET", r"/api/people/([^/]+)/thumbnail")
     def _thumbnail(h, m, q, b):
         person = server.DATA.people[m.group(1)]
+        avatar = server.scenic_person(person)
+        if avatar:
+            return (200, avatar, "image/jpeg")
         feature = person.get("feature")
         if feature in server.DATA.assets:
             return (200, server.render(server.DATA.assets[feature], 200), "image/png")

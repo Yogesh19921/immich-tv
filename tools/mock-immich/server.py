@@ -373,6 +373,37 @@ def person_image(p):
     return encode_png(200, 200, rows)
 
 
+# Drawn landscapes and avatars (make_scenic_photos.py) take the place of the numbered tiles when they were generated:
+# screenshots of the app then look like a real library without anyone's pictures in them.
+SCENIC_DIR = Path(__file__).resolve().parent / "testdata" / "scenic"
+SCENIC_SCENES = 24
+_scenic_cache = {}
+
+
+def _scenic_bytes(path):
+    if path not in _scenic_cache:
+        _scenic_cache[path] = path.read_bytes() if path.is_file() else None
+    return _scenic_cache[path]
+
+
+def render_asset(a, long_side):
+    """(bytes, content type) of an asset's picture: a drawn landscape of the asset's shape, else the numbered tile."""
+    ratio = a["w"] / a["h"]
+    shape = "34" if ratio < 0.9 else "43" if ratio < 1.42 else "32" if ratio < 1.65 else "169"
+    size = "thumb" if long_side <= 480 else "preview"
+    scenic = _scenic_bytes(SCENIC_DIR / f"s{(a['index'] * 7) % SCENIC_SCENES:02d}-{shape}-{size}.jpg")
+    return (scenic, "image/jpeg") if scenic else (render(a, long_side), "image/png")
+
+
+def scenic_person(p):
+    return _scenic_bytes(SCENIC_DIR / f"person-{int(p['id'][-1], 16) % 5}.jpg")
+
+
+def render_person(p):
+    avatar = scenic_person(p)
+    return (avatar, "image/jpeg") if avatar else (person_image(p), "image/png")
+
+
 # ---- HTTP -------------------------------------------------------------------------------------
 
 class Handler(BaseHTTPRequestHandler):
@@ -627,12 +658,14 @@ def _bucket(h, m, q, b):
 def _thumb(h, m, q, b):
     a = DATA.assets[m.group(1)]
     side = {"thumbnail": 320, "preview": 1440, "fullsize": 2400}.get(q.get("size", "thumbnail"), 320)
-    return (200, render(a, side), "image/png")
+    data, ctype = render_asset(a, side)
+    return (200, data, ctype)
 
 
 @route("GET", r"/api/assets/([^/]+)/original")
 def _original(h, m, q, b):
-    return (200, render(DATA.assets[m.group(1)], 2400), "image/png")
+    data, ctype = render_asset(DATA.assets[m.group(1)], 2400)
+    return (200, data, ctype)
 
 
 @route("GET", r"/api/assets/([^/]+)")
@@ -784,7 +817,8 @@ def _people(h, m, q, b):
 
 @route("GET", r"/api/people/([^/]+)/thumbnail")
 def _person_thumb(h, m, q, b):
-    return (200, person_image(DATA.people[m.group(1)]), "image/png")
+    data, ctype = render_person(DATA.people[m.group(1)])
+    return (200, data, ctype)
 
 
 @route("GET", r"/api/people/([^/]+)")
