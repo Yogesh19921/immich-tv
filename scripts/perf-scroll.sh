@@ -6,6 +6,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck source=scripts/env.sh
 source "$ROOT/scripts/env.sh"
+require_firetv
 
 PKG="${1:?usage: perf-scroll.sh <package> [count] [keycode] [interval]}"
 COUNT="${2:-40}"

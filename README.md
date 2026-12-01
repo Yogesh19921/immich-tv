@@ -75,13 +75,15 @@ size and rotation, the decoder and how the picture is drawn.
 ## Build
 
 ```bash
+cp scripts/local.env.example scripts/local.env   # once: set FIRETV_IP to your Fire TV's address (not committed)
 scripts/package.sh                       # R8-minified release APK -> dist/immich-tv-<version>.apk (+ checksum)
 scripts/deploy.sh                        # debug build -> install -> AOT compile -> launch on the Fire TV
 scripts/deploy.sh perf                   # R8 build with the debug key, the closest to what ships
-FIRETV=192.168.1.50:5555 scripts/deploy.sh   # another device
+FIRETV=192.168.1.50:5555 scripts/deploy.sh   # another device, without touching local.env
 ```
 
-`scripts/env.sh` pins JDK 17 and locates the Android SDK. The release APK is signed with your debug key unless you run
+`scripts/env.sh` pins JDK 17, locates the Android SDK and reads the device address (`FIRETV_IP`, `FIRETV_PORT`, or
+`FIRETV=host:port`) from the environment or `scripts/local.env`. The release APK is signed with your debug key unless you run
 `scripts/make-release-keystore.sh` first (then every release uses that key; back it up, an app signed with another key
 cannot update an installed one).
 

@@ -3,13 +3,14 @@
 #   scripts/deploy.sh            # debug build
 #   scripts/deploy.sh release    # R8-minified build (signed with the debug key unless keystore.properties exists)
 #   scripts/deploy.sh perf       # release-like build that keeps the debug screens, for profiling
-# Environment: FIRETV=host:port (default 10.10.0.99:5555), NO_LAUNCH=1 to skip launching, NO_AOT=1 to skip the
-# ahead-of-time compile step.
+# Environment: FIRETV_IP in scripts/local.env (or FIRETV=host:port, see scripts/env.sh), NO_LAUNCH=1 to skip launching,
+# NO_AOT=1 to skip the ahead-of-time compile step.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck source=scripts/env.sh
 source "$ROOT/scripts/env.sh"
+require_firetv
 
 VARIANT="${1:-debug}"
 case "$VARIANT" in

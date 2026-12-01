@@ -7,6 +7,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck source=scripts/env.sh
 source "$ROOT/scripts/env.sh"
+require_firetv
 
 DELAY="${KEY_DELAY:-0.45}"
 adb connect "$FIRETV" >/dev/null

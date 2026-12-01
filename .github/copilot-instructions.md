@@ -20,7 +20,8 @@ platform traps. Read `NOTICE.md` before touching vendored or third-party code (t
 
 ## Build, test, run
 
-Always `source scripts/env.sh` first (pins JDK 17, finds the Android SDK, sets `FIRETV`, the device's `host:port`).
+Always `source scripts/env.sh` first (pins JDK 17, finds the Android SDK, and builds `FIRETV` (`host:port`) from `FIRETV_IP`
+and `FIRETV_PORT`, which you set in the untracked `scripts/local.env`; copy `scripts/local.env.example`).
 
 - Unit tests: `./gradlew :core:testDebugUnitTest :mediaslider:testDebugUnitTest :app:testDebugUnitTest`. After touching
   anything behind `BuildConfig.MANAGE_ENABLED`, run `:app:testDebugUnitTest` again with `-Pimmichtv.manage=true`.

@@ -27,3 +27,5 @@ tools/mock-immich/testdata/
 # Local experiments / secrets
 .env
 *.local
+# Machine-specific script settings (copy scripts/local.env.example)
+scripts/local.env

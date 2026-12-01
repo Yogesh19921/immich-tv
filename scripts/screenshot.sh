@@ -5,6 +5,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck source=scripts/env.sh
 source "$ROOT/scripts/env.sh"
+require_firetv
 
 OUT="${1:?usage: screenshot.sh <out.jpg> [max-width]}"
 WIDTH="${2:-960}"
